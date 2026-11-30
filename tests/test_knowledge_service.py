@@ -281,3 +281,32 @@ class KnowledgeServiceErrorsAndDebugTest(KnowledgeServiceTestBase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class KnowledgeServiceModulesTest(unittest.TestCase):
+    """The split into mixins keeps the service's full surface, without overlaps."""
+
+    MOVED = {
+        "_normalize_temporal_metadata", "_normalize_result_datetime",
+        "_parse_absolute_datetime", "_parse_relative_datetime",
+        "_assign_temporal_statuses", "_assign_source_types", "_classify_source_type",
+        "_looks_like_generic_section", "_normalize", "_source_references",
+        "_debug_perf", "_print_duration_metric",
+    }
+
+    def test_moved_helpers_are_still_reachable_on_the_service(self):
+        for name in self.MOVED:
+            self.assertTrue(callable(getattr(KnowledgeService, name)), name)
+
+    def test_mixins_do_not_shadow_each_other_or_the_service(self):
+        from jarvis.knowledge.perf_debug import PerfDebugMixin
+        from jarvis.knowledge.sources import SourceClassificationMixin
+        from jarvis.knowledge.temporal import TemporalMetadataMixin
+
+        def own(cls):
+            return {name for name in vars(cls) if not name.startswith("__")}
+
+        parts = [own(TemporalMetadataMixin), own(SourceClassificationMixin), own(PerfDebugMixin)]
+        self.assertEqual(sum(map(len, parts)), len(set().union(*parts)))
+        self.assertEqual(set().union(*parts), self.MOVED)
+        self.assertFalse(own(KnowledgeService) & self.MOVED)

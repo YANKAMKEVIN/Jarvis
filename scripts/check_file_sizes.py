@@ -24,7 +24,6 @@ ALLOWED_OVERSIZE: dict[str, int] = {
     "src/jarvis/desktop/companion.py": 411,
     "src/jarvis/desktop/live_audio.py": 470,
     "src/jarvis/desktop/onboarding.py": 498,
-    "src/jarvis/knowledge/service.py": 619,
     "src/jarvis/memory/store.py": 538,
     "src/jarvis/planner/tasks.py": 411,
     "src/jarvis/tools/browser.py": 509,

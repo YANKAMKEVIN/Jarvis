@@ -33,7 +33,7 @@ jobs:
       - name: Offline tests and branch coverage
         run: python -m pytest -m 'not live' -q --cov=jarvis --cov-branch --cov-report=xml:coverage.xml --cov-report=json:coverage.json --junitxml=tests.xml
       - name: Search coverage gate
-        run: python -m coverage report --include='src/jarvis/knowledge/service.py,src/jarvis/knowledge/keyless.py,src/jarvis/capabilities/knowledge.py' --fail-under=90
+        run: python -m coverage report --include='src/jarvis/knowledge/service.py,src/jarvis/knowledge/temporal.py,src/jarvis/knowledge/sources.py,src/jarvis/knowledge/perf_debug.py,src/jarvis/knowledge/keyless.py,src/jarvis/capabilities/knowledge.py' --fail-under=90
       - name: Reminder recovery coverage gate
         run: python -m coverage report --include='src/jarvis/schedule/reminders.py' --fail-under=90
       - name: Scheduled delivery and erasure coverage gate

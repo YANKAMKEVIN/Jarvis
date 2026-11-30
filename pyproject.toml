@@ -44,6 +44,10 @@ files = [
     "src/jarvis/intents.py",
     "src/jarvis/security.py",
     "scripts/check_file_sizes.py",
+    "src/jarvis/knowledge/service.py",
+    "src/jarvis/knowledge/temporal.py",
+    "src/jarvis/knowledge/sources.py",
+    "src/jarvis/knowledge/perf_debug.py",
     "scripts/smoke_test.py",
     "scripts/smoke",
 ]
