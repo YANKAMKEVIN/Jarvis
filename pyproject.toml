@@ -50,6 +50,7 @@ files = [
     "src/jarvis/knowledge/perf_debug.py",
     "src/jarvis/tools/browser.py",
     "src/jarvis/tools/browser_scripts.py",
+    "src/jarvis/memory/records.py",
     "scripts/smoke_test.py",
     "scripts/smoke",
 ]
