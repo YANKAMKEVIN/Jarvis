@@ -87,6 +87,7 @@ unfixable = ["F401", "F841"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["jarvis"]
+combine-as-imports = true
 
 [tool.ruff.lint.per-file-ignores]
 # Test idioms: path setup before imports, inline lambda stubs, closures read in

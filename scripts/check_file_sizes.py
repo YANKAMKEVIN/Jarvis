@@ -20,16 +20,7 @@ MAX_LINES = 400
 SCANNED_DIRS = ("src", "scripts", "tests")
 
 # Explicit, decreasing list of the files still above MAX_LINES (path: ceiling).
-ALLOWED_OVERSIZE: dict[str, int] = {
-    "src/jarvis/capabilities/messaging.py": 569,
-    "src/jarvis/desktop/companion.py": 411,
-    "src/jarvis/desktop/live_audio.py": 470,
-    "src/jarvis/desktop/onboarding.py": 498,
-    "src/jarvis/planner/tasks.py": 411,
-    "src/jarvis/tools/keyboard.py": 465,
-    "src/jarvis/tools/mouse.py": 445,
-    "src/jarvis/usage/store.py": 506,
-}
+ALLOWED_OVERSIZE: dict[str, int] = {}
 
 
 def line_counts(root: Path = ROOT) -> dict[str, int]:

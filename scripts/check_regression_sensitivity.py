@@ -21,8 +21,8 @@ MUTATIONS = [
     (
         "unconfirmed_scheduled_send_accepted",
         "jarvis/schedule/runner.py",
-        "if getattr(sent,'ok',False) is True and data.get('state_confirmed') is True:",
-        "if getattr(sent,'ok',False) is True:",
+        'if getattr(sent, "ok", False) is True and data.get("state_confirmed") is True:',
+        'if getattr(sent, "ok", False) is True:',
         "tests/test_qa_scheduled_safety.py::test_unconfirmed_send_is_not_successful_or_retried",
     ),
     (
@@ -91,15 +91,15 @@ MUTATIONS = [
     (
         "document_consent_bypassed",
         "jarvis/capabilities/document.py",
-        "permission=REMOTE_DOCUMENT_PERMISSION.get()",
-        "return None\n        permission=REMOTE_DOCUMENT_PERMISSION.get()",
+        "permission = REMOTE_DOCUMENT_PERMISSION.get()",
+        "return None\n        permission = REMOTE_DOCUMENT_PERMISSION.get()",
         "tests/test_protection_contracts.py::test_document_text_never_leaves_without_effective_consent",
     ),
     (
         "quiet_audio_audible",
         "jarvis/desktop/live_audio.py",
-        "if self.quiet:pcm = bytes(len(data))",
-        "if False:pcm = bytes(len(data))",
+        "if self.quiet:\n            pcm = bytes(len(data))",
+        "if False:\n            pcm = bytes(len(data))",
         "tests/test_voice_resilience_contracts.py::test_playback_respects_quiet_and_echo_contract",
     ),
     (

@@ -8,8 +8,7 @@ If a script is changed on purpose, update the fingerprint in the same commit.
 import hashlib
 import unittest
 
-from jarvis.tools.browser import TAB_RECORD_SEPARATOR as BROWSER_SEPARATOR
-from jarvis.tools.browser import BrowserTools
+from jarvis.tools.browser import TAB_RECORD_SEPARATOR as BROWSER_SEPARATOR, BrowserTools
 from jarvis.tools.browser_scripts import TAB_RECORD_SEPARATOR, BrowserScriptsMixin
 
 FINGERPRINT = "69d1cf9202f9764f8b408fb3eae17be0fc4985386287cde5247e4f6602d54df3"

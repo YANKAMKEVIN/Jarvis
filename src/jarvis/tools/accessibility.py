@@ -47,11 +47,12 @@ from jarvis.tools.accessibility_common import (  # noqa: F401 -- re-exported
     strip_handles,
     validate_query,
 )
+from jarvis.tools.accessibility_snapshot import AccessibilitySnapshotMixin
 from jarvis.tools.lazy import LazyBackend
 
 
 @dataclass
-class AccessibilityTools:
+class AccessibilityTools(AccessibilitySnapshotMixin):
     backend: Any | None = None
 
     def __post_init__(self) -> None:
@@ -304,90 +305,6 @@ class AccessibilityTools:
         finally:
             self._release_snapshot_handles(snapshot if "snapshot" in locals() else None)
             self.backend.release(root)
-
-    def _snapshot_tree(
-        self,
-        root,
-        max_depth: int,
-        max_elements: int,
-        retain_matches: bool = False,
-    ) -> dict[str, Any]:
-        elements = []
-        diagnostics = []
-        truncated = False
-        focused_element = None
-
-        def visit(element, path: list[int], depth: int) -> None:
-            nonlocal truncated, focused_element
-
-            if len(elements) >= max_elements:
-                truncated = True
-                return
-
-            try:
-                snapshot = self._snapshot_element(element, path)
-            except AccessibilityError as error:
-                diagnostics.append(
-                    {
-                        "path": path,
-                        "error_code": error.code,
-                    }
-                )
-                return
-
-            if should_include_element(snapshot):
-                snapshot["element_id"] = f"ephemeral-{len(elements) + 1}"
-
-                if retain_matches:
-                    snapshot["_handle"] = self.backend.retain(element)
-
-                elements.append(snapshot)
-
-                if snapshot.get("focused"):
-                    focused_element = strip_handle(snapshot)
-
-            if depth >= max_depth:
-                return
-
-            try:
-                children = self.backend.children(element)
-            except AccessibilityError as error:
-                diagnostics.append(
-                    {
-                        "path": path,
-                        "error_code": error.code,
-                    }
-                )
-                return
-
-            for index, child in enumerate(children):
-                try:
-                    visit(child, [*path, index], depth + 1)
-                finally:
-                    self.backend.release(child)
-
-        visit(root, [], 0)
-
-        return {
-            "elements": elements if retain_matches else [strip_handle(item) for item in elements],
-            "count": len(elements),
-            "truncated": truncated,
-            "focused_element": focused_element,
-            "diagnostics": diagnostics,
-        }
-
-    def _snapshot_element(self, element, path: list[int]) -> dict[str, Any]:
-        return compact_element(dict(self.backend.element_snapshot(element, path)))
-
-    def _release_snapshot_handles(self, snapshot: dict[str, Any] | None) -> None:
-        if snapshot is None:
-            return
-
-        for element in snapshot.get("elements", []):
-            handle = element.get("_handle")
-
-            if handle is not None:
-                self.backend.release(handle)
 
     @staticmethod
     def validate_limits(max_depth: int, max_elements: int) -> tuple[int, int]:

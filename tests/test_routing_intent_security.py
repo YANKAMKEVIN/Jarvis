@@ -3,8 +3,7 @@
 import unicodedata
 
 import pytest
-from hypothesis import given
-from hypothesis import strategies as st
+from hypothesis import given, strategies as st
 
 from jarvis.intents import ALLOWED_ACTIONS, Intent, RiskLevel, create_intent
 from jarvis.routing import RequestRouter, RequestType, normalize_text

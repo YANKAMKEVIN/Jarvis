@@ -234,7 +234,9 @@ rédaction.
 ## Tests
 
 ```bash
-.venv/bin/python -m pip install -e '.[desktop,live,test,typecheck]'
+.venv/bin/python -m pip install -e '.[desktop,live,test,typecheck,lint]'
+.venv/bin/python -m ruff check src scripts tests          # lint
+.venv/bin/python -m ruff format --check src scripts tests # formatage (ruff format pour corriger)
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -m 'not live' -q
 .venv/bin/python scripts/check_file_sizes.py   # aucun fichier > 400 lignes hors liste
 .venv/bin/python -m mypy                       # typage progressif (fichiers listés dans pyproject.toml)
@@ -245,8 +247,11 @@ Garde-fous de structure, tous lancés par la CI :
 - `tests/test_live_tool_catalog.py` fige les noms, l'ordre et les schémas JSON
   des tools Live (`tests/fixtures/live_tool_catalog.json`). Après un changement
   volontaire du catalogue : `JARVIS_UPDATE_TOOL_CATALOG=1 pytest tests/test_live_tool_catalog.py`.
-- `scripts/check_file_sizes.py` refuse un nouveau fichier de plus de 400 lignes ;
-  les fichiers encore trop gros ont un plafond qui ne peut que baisser.
+- `scripts/check_file_sizes.py` refuse tout fichier de plus de 400 lignes. Le
+  code est d'abord formaté par ruff : impossible de passer sous la limite en
+  tassant plusieurs instructions sur une ligne.
+- ruff vérifie le lint (erreurs réelles, imports, chaînage des exceptions) et le
+  formatage ; la configuration est dans `pyproject.toml`.
 - mypy vérifie les modules listés dans `[tool.mypy]` ; un module y entre quand
   il est propre, sans exiger de corriger tout le dépôt d'un coup.
 
