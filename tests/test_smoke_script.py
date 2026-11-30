@@ -21,6 +21,8 @@ from jarvis.live.registry import create_live_registry
 
 
 SCRIPT = Path(smoke_test.__file__)
+# The scenarios themselves live in scripts/smoke/ next to the entry point.
+SCRIPT_FILES = [SCRIPT, *sorted((SCRIPT.parent / "smoke").glob("*.py"))]
 
 # Helper -> index of the positional argument holding the tool name.
 TOOL_CALLERS = {"call": 1, "call_ok": 1, "call_on": 2, "use": 0}
@@ -28,7 +30,8 @@ TOOL_CALLERS = {"call": 1, "call_ok": 1, "call_on": 2, "use": 0}
 
 def tool_names_used_by_script() -> set[str]:
     names: set[str] = set()
-    for node in ast.walk(ast.parse(SCRIPT.read_text(encoding="utf-8"))):
+    trees = [ast.parse(path.read_text(encoding="utf-8")) for path in SCRIPT_FILES]
+    for node in (node for tree in trees for node in ast.walk(tree)):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             index = TOOL_CALLERS.get(node.func.id)
             if index is not None and len(node.args) > index:
@@ -45,6 +48,17 @@ def tool_names_used_by_script() -> set[str]:
 
 
 class SmokeToolNamesTest(unittest.TestCase):
+    def test_scenarios_are_split_into_the_smoke_package(self):
+        modules = {path.stem for path in SCRIPT_FILES}
+        self.assertTrue({"core", "groups_system", "groups_apps", "groups_assistant",
+                         "groups_daily", "groups_tasks"} <= modules)
+        # Every group module is wired into the runner, none forgotten.
+        for path in SCRIPT_FILES[1:]:
+            for node in ast.parse(path.read_text(encoding="utf-8")).body:
+                if isinstance(node, ast.FunctionDef) and node.name.startswith("group_"):
+                    self.assertIs(smoke_test.GROUPS[node.name.removeprefix("group_")],
+                                  getattr(smoke_test, node.name))
+
     def test_every_tool_called_by_the_smoke_test_exists(self):
         registry = create_live_registry()
         exposed = {tool.info.name for tool in registry.livekit_tools()}

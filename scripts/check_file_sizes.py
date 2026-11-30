@@ -20,7 +20,6 @@ SCANNED_DIRS = ("src", "scripts", "tests")
 
 # Explicit, decreasing list of the files still above MAX_LINES (path: ceiling).
 ALLOWED_OVERSIZE: dict[str, int] = {
-    "scripts/smoke_test.py": 1735,
     "src/jarvis/capabilities/messaging.py": 569,
     "src/jarvis/desktop/companion.py": 411,
     "src/jarvis/desktop/live_audio.py": 470,

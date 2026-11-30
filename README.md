@@ -274,7 +274,10 @@ Enregistrement de l'écran) ou un écran déverrouillé sont marqués `SKIP`, ja
 `FAIL`. Si une étape de préparation échoue (ex. l'app n'est pas au premier
 plan), les étapes dépendantes sont ignorées : le test ne tape jamais à
 l'aveugle. La mémoire est testée sur une base temporaire. Code de
-sortie non nul en cas d'échec ; `--json` écrit un rapport.
+sortie non nul en cas d'échec ; `--json` écrit un rapport. Les scénarios sont
+rangés dans `scripts/smoke/` (un fichier par famille de groupes) ; la CI ne peut
+pas les exécuter, la recette à faire à la main est décrite dans
+[docs/testing-quality.md](docs/testing-quality.md#recette-sur-un-vrai-mac-à-faire-à-la-main).
 
 Le groupe `tasks` confie de vraies tâches au planificateur : lire puis régler
 le volume, copier un texte, créer un dossier et y déplacer un fichier, trouver

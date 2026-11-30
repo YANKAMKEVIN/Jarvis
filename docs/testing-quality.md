@@ -64,3 +64,14 @@ Les tests augmentent la capacité à détecter un défaut, sans garantir l’abs
 ## Tests en sous-processus et machine chargée
 
 Certains tests lancent un interpréteur neuf (signal Ctrl-C réel, préchargement du plugin Google Live). Sur un Mac de 8 Go chargé, `import livekit.plugins.google` prend à lui seul 18 à 27 s : un délai unique de 10 ou 20 s échouait alors au hasard. La fixture `run_after_ready` (`tests/conftest.py`) sépare les deux phases : l’enfant affiche `IMPORTS_DONE` une fois ses imports faits, le démarrage dispose d’un plafond de 120 s, et seule la suite garde le délai strict d’origine. Un blocage après le marqueur échoue donc toujours en 10 ou 20 s. Un nouveau test en sous-processus doit suivre ce modèle plutôt qu’allonger son délai.
+
+## Recette sur un vrai Mac (à faire à la main)
+
+La CI tourne sur un Mac virtuel de GitHub : elle exécute toute la suite hors ligne, la vérification des types et le garde-fou de taille, mais elle n’a ni permission Accessibilité, ni Enregistrement de l’écran, ni micro, ni session ouverte. Les contrôles suivants ne sont donc **vérifiés par aucun automate** et restent à faire sur le Mac de Kevin après une fusion importante :
+
+1. `PYTHONPATH=src .venv/bin/python scripts/smoke_test.py --json smoke.json` dans un Terminal qui a reçu Accessibilité et Enregistrement de l’écran, écran déverrouillé, sans toucher au Mac. Attendu : aucun `FAIL` ; un `SKIP` doit toujours nommer la permission ou le prérequis absent.
+2. `JARVIS_PLANNER_BACKEND=gemini PYTHONPATH=src .venv/bin/python scripts/smoke_test.py --group tasks` (clé Gemini présente) pour le planificateur réel.
+3. Application de bureau (`jarvis-desktop`) : démarrage, orbe, conversation vocale avec le micro réel, interruption à la voix, coupure du micro, fermeture propre.
+4. VoiceOver allumé : les boutons de l’application sont annoncés et utilisables au clavier.
+
+Depuis la passe 3, le smoke test est découpé : `scripts/smoke_test.py` garde la ligne de commande et le lanceur, les scénarios sont dans `scripts/smoke/` (`core.py` pour les observations indépendantes et l’appel des tools, puis `groups_system.py`, `groups_apps.py`, `groups_assistant.py`, `groups_daily.py`, `groups_tasks.py`). `tests/test_smoke_script.py` vérifie partout (sans Mac) que chaque tool appelé par ces fichiers existe dans le registre Live et que chaque groupe est branché au lanceur. Ce découpage n’a pas encore été exécuté sur un vrai Mac : la première recette ci-dessus le validera.

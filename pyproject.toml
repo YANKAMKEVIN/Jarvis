@@ -44,6 +44,8 @@ files = [
     "src/jarvis/intents.py",
     "src/jarvis/security.py",
     "scripts/check_file_sizes.py",
+    "scripts/smoke_test.py",
+    "scripts/smoke",
 ]
 follow_imports = "silent"
 ignore_missing_imports = true
