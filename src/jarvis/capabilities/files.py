@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Any
-
 from jarvis.capabilities.results import ToolResult
 from jarvis.intents import create_intent
 from jarvis.security import SecurityManager
@@ -16,9 +14,7 @@ class FilesCapability:
     ):
         self.security = security if security is not None else SecurityManager()
         self.filesystem_tools = (
-            filesystem_tools
-            if filesystem_tools is not None
-            else FileSystemTools()
+            filesystem_tools if filesystem_tools is not None else FileSystemTools()
         )
 
     def list_files(self, path: str | None = None) -> ToolResult:
@@ -239,10 +235,7 @@ class FilesCapability:
         if decision.requires_confirmation:
             return ToolResult.failure(
                 action=action,
-                message=(
-                    "Cette action necessite une confirmation non disponible "
-                    "en mode Live."
-                ),
+                message=("Cette action necessite une confirmation non disponible en mode Live."),
                 error_code="confirmation_required",
                 requires_confirmation=True,
                 reason=decision.reason,

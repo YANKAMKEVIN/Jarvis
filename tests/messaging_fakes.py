@@ -1,4 +1,5 @@
 """Shared fakes for the messaging capability tests: Messages window, UI tree, apps and keyboard."""
+
 from jarvis.capabilities.messaging import MessagingCapability
 from jarvis.capabilities.results import ToolResult
 
@@ -25,7 +26,9 @@ def message_bubble(description):
 class FakeWindows:
     def __init__(self, active=None, focus_confirmed=True):
         self.active = active or ToolResult.success(
-            action="get_active_window", message="ok", target_app="WhatsApp",
+            action="get_active_window",
+            message="ok",
+            target_app="WhatsApp",
         )
         self.focus_confirmed = focus_confirmed
         self.calls = []
@@ -36,31 +39,46 @@ class FakeWindows:
     def focus_window(self, app_name):
         self.calls.append(("focus_window", app_name))
         return ToolResult.success(
-            action="focus_window", message="ok",
-            state_confirmed=self.focus_confirmed, target_app=app_name,
+            action="focus_window",
+            message="ok",
+            state_confirmed=self.focus_confirmed,
+            target_app=app_name,
         )
 
     def maximize_window(self, app_name=None):
         self.calls.append(("maximize_window", app_name))
         return ToolResult.success(
-            action="maximize_window", message="ok", state_confirmed=True,
+            action="maximize_window",
+            message="ok",
+            state_confirmed=True,
         )
 
 
 class FakeUI:
-    def __init__(self, elements=None, inspect=None, inspects=None, focus_confirmed=True,
-                 send_button_present=True, composer_value_after="", activate_fail_queries=(),
-                 composer_misses=0):
+    def __init__(
+        self,
+        elements=None,
+        inspect=None,
+        inspects=None,
+        focus_confirmed=True,
+        send_button_present=True,
+        composer_value_after="",
+        activate_fail_queries=(),
+        composer_misses=0,
+    ):
         if inspects is not None:
             self._inspects = list(inspects)
         elif inspect is not None:
             self._inspects = [inspect]
         else:
-            self._inspects = [ToolResult.success(
-                action="inspect_ui", message="ok",
-                elements=elements if elements is not None else [header()],
-                truncated=False,
-            )]
+            self._inspects = [
+                ToolResult.success(
+                    action="inspect_ui",
+                    message="ok",
+                    elements=elements if elements is not None else [header()],
+                    truncated=False,
+                )
+            ]
         self.focus_confirmed = focus_confirmed
         self.send_button_present = send_button_present
         self.composer_value_after = composer_value_after
@@ -71,8 +89,10 @@ class FakeUI:
     def set_value(self, query, value, role=None):
         self.calls.append(("set_value", query, value))
         return ToolResult.success(
-            action="set_value", message="ok",
-            command_executed=True, state_confirmed=True,
+            action="set_value",
+            message="ok",
+            command_executed=True,
+            state_confirmed=True,
         )
 
     def activate_ui_element(self, query, role=None):
@@ -80,24 +100,34 @@ class FakeUI:
         if query == "ChatBar_ComposerTextView" and self._composer_misses > 0:
             self._composer_misses -= 1
             return ToolResult(
-                ok=False, action="activate_ui_element", message="ko",
-                data={}, error_code="ui_element_not_found",
+                ok=False,
+                action="activate_ui_element",
+                message="ko",
+                data={},
+                error_code="ui_element_not_found",
             )
         send_fail = query == "ChatBar_SendButton" and not self.send_button_present
         if send_fail or query in self.activate_fail_queries:
             return ToolResult(
-                ok=False, action="activate_ui_element", message="ko",
-                data={}, error_code="ui_element_not_found",
+                ok=False,
+                action="activate_ui_element",
+                message="ko",
+                data={},
+                error_code="ui_element_not_found",
             )
         return ToolResult.success(
-            action="activate_ui_element", message="ok",
-            command_executed=True, state_confirmed=False,
+            action="activate_ui_element",
+            message="ok",
+            command_executed=True,
+            state_confirmed=False,
         )
 
     def read_value(self, query, role=None):
         self.calls.append(("read_value", query))
         return ToolResult.success(
-            action="read_value", message="ok", value=self.composer_value_after,
+            action="read_value",
+            message="ok",
+            value=self.composer_value_after,
         )
 
     def inspect_ui(self, max_depth=4, max_elements=80):
@@ -109,8 +139,11 @@ class FakeUI:
     def focus_ui_element(self, query, role=None):
         self.calls.append(("focus_ui_element", query, role))
         return ToolResult.success(
-            action="focus_ui_element", message="ok",
-            state_confirmed=self.focus_confirmed, query_length=len(query), role=role,
+            action="focus_ui_element",
+            message="ok",
+            state_confirmed=self.focus_confirmed,
+            query_length=len(query),
+            role=role,
         )
 
 
@@ -133,13 +166,19 @@ class FakeKeyboard:
     def type_text(self, text):
         self.calls.append(("type_text", text))
         return ToolResult.success(
-            action="type_text", message="ok", command_executed=True, state_confirmed=False,
+            action="type_text",
+            message="ok",
+            command_executed=True,
+            state_confirmed=False,
         )
 
     def press_key(self, key):
         self.calls.append(("press_key", key))
         return ToolResult.success(
-            action="press_key", message="ok", command_executed=True, state_confirmed=False,
+            action="press_key",
+            message="ok",
+            command_executed=True,
+            state_confirmed=False,
         )
 
 
@@ -165,13 +204,17 @@ class SequencedWindows:
     def get_active_window(self):
         app = self._active_apps.pop(0) if self._active_apps else "WhatsApp"
         return ToolResult.success(
-            action="get_active_window", message="ok", target_app=app,
+            action="get_active_window",
+            message="ok",
+            target_app=app,
         )
 
     def focus_window(self, app_name):
         self.calls.append(("focus_window", app_name))
         confirmed = self._focus_confirms.pop(0) if self._focus_confirms else True
         return ToolResult.success(
-            action="focus_window", message="ok",
-            state_confirmed=confirmed, target_app=app_name,
+            action="focus_window",
+            message="ok",
+            state_confirmed=confirmed,
+            target_app=app_name,
         )

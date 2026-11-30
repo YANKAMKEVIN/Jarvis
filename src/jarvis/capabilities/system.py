@@ -5,7 +5,6 @@ from jarvis.intents import create_intent
 from jarvis.security import SecurityManager
 from jarvis.tools.macos import MacOSTools
 
-
 LOW_SPACE_PERCENT = 10
 
 
@@ -201,10 +200,7 @@ class SystemCapability:
     def _confirmation_required_result(action: str, reason: str) -> ToolResult:
         return ToolResult.failure(
             action=action,
-            message=(
-                "Cette action necessite une confirmation non disponible "
-                "en mode Live."
-            ),
+            message=("Cette action necessite une confirmation non disponible en mode Live."),
             error_code="confirmation_required",
             requires_confirmation=True,
             reason=reason,

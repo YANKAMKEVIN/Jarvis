@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
-
+from typing import Any
 
 MAX_RETURN_CHARS = 4000
 
@@ -54,11 +54,7 @@ class ClipboardTools:
             "state_confirmed": state_confirmed,
             "has_text": False if state_confirmed else bool(observed),
             "length": 0 if state_confirmed else len(observed),
-            "content_type": (
-                "no_text_detected"
-                if state_confirmed
-                else "text"
-            ),
+            "content_type": ("no_text_detected" if state_confirmed else "text"),
             **observed.verification_data,
         }
 
@@ -85,7 +81,7 @@ class ClipboardTools:
 
         return completed.stdout
 
-    def _read_raw_text_after_command(self) -> "_ObservedClipboardText":
+    def _read_raw_text_after_command(self) -> _ObservedClipboardText:
         try:
             return _ObservedClipboardText(self._read_raw_text())
         except ClipboardError as error:

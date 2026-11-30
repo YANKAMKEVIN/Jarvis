@@ -27,8 +27,9 @@ _DESCRIBE_PROMPT = f"{_CAMERA_RULES} Decris la scene : lieu, objets principaux, 
 
 
 class CameraCapability:
-    def __init__(self, camera: CameraCapture | None = None,
-                 vision_tools: VisionTools | None = None):
+    def __init__(
+        self, camera: CameraCapture | None = None, vision_tools: VisionTools | None = None
+    ):
         self.camera = camera if camera is not None else CameraCapture()
         self.vision_tools = vision_tools if vision_tools is not None else VisionTools()
 
@@ -36,8 +37,10 @@ class CameraCapability:
         action = "describe_camera"
         prompt = _DESCRIBE_PROMPT
         if isinstance(question, str) and question.strip():
-            prompt = (f"{_CAMERA_RULES} Reponds a cette question a partir de la photo : "
-                      f"{question.strip()[:300]}")
+            prompt = (
+                f"{_CAMERA_RULES} Reponds a cette question a partir de la photo : "
+                f"{question.strip()[:300]}"
+            )
         try:
             path = self.camera.capture()
         except CameraError as error:
@@ -45,14 +48,21 @@ class CameraCapability:
         try:
             analysis = self.vision_tools.analyze(str(path), prompt)
         except VisionError as error:
-            return ToolResult.failure(action, error.message,
-                                      error_code=error.code or "vision_failed")
+            return ToolResult.failure(
+                action, error.message, error_code=error.code or "vision_failed"
+            )
         except Exception as error:
-            return ToolResult.failure(action, f"Echec de l'analyse visuelle : {error}",
-                                      error_code="system_error")
+            return ToolResult.failure(
+                action, f"Echec de l'analyse visuelle : {error}", error_code="system_error"
+            )
         finally:
             Path(path).unlink(missing_ok=True)
-        return ToolResult.success(action, analysis["analysis"],
-                                  analysis=analysis["analysis"], source="camera",
-                                  model=analysis["model"], image_kept=False,
-                                  duration_ms=analysis["duration_ms"])
+        return ToolResult.success(
+            action,
+            analysis["analysis"],
+            analysis=analysis["analysis"],
+            source="camera",
+            model=analysis["model"],
+            image_kept=False,
+            duration_ms=analysis["duration_ms"],
+        )

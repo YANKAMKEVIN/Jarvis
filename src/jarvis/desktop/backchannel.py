@@ -5,14 +5,16 @@ scalar microphone level the UI already receives. Audio is half-duplex, so an
 audible "mm-hm" is impossible; a lean, a level-following pulse and a small nod
 at short pauses say the same thing without a sound.
 """
-from dataclasses import dataclass
+
 import math
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
 class BackchannelFrame:
     """attention: eased 0..1 lean toward the speaker; pulse: 0..1 smoothed
     voice level; nod: 0..1 head-dip envelope (0 at rest)."""
+
     attention: float = 0.0
     pulse: float = 0.0
     nod: float = 0.0
@@ -25,7 +27,7 @@ class LevelSmoother:
     """Envelope follower: quick attack, slow release, so syllables read as one
     breathing pulse rather than flicker."""
 
-    def __init__(self, attack=.035, release=.22):
+    def __init__(self, attack=0.035, release=0.22):
         self.attack, self.release = attack, release
         self.value = 0.0
 
@@ -47,28 +49,28 @@ class Backchannel:
     pauses briefly, well before the 1.1 s end-of-turn silence of the VAD.
     """
 
-    MIN_LEVEL = .012        # absolute speech threshold (RMS, 0..1)
-    FLOOR_RATIO = 3.0       # speech must stand this far above the noise floor
-    RELEASE_RATIO = .6      # hysteresis: stop below this fraction of the on-threshold
-    MIN_SPEECH = .5         # seconds of speech before a pause earns a nod
-    PAUSE_DELAY = .25       # silence before the nod starts
-    NOD_DURATION = .55
-    COOLDOWN = 1.6          # between two nod starts
+    MIN_LEVEL = 0.012  # absolute speech threshold (RMS, 0..1)
+    FLOOR_RATIO = 3.0  # speech must stand this far above the noise floor
+    RELEASE_RATIO = 0.6  # hysteresis: stop below this fraction of the on-threshold
+    MIN_SPEECH = 0.5  # seconds of speech before a pause earns a nod
+    PAUSE_DELAY = 0.25  # silence before the nod starts
+    NOD_DURATION = 0.55
+    COOLDOWN = 1.6  # between two nod starts
 
     def __init__(self):
-        self.smoother = LevelSmoother()                      # drives the visible pulse
-        self.detector = LevelSmoother(attack=.02, release=.08)  # decides speech vs pause
+        self.smoother = LevelSmoother()  # drives the visible pulse
+        self.detector = LevelSmoother(attack=0.02, release=0.08)  # decides speech vs pause
         self.reset()
 
     def reset(self):
         self.smoother.reset()
         self.detector.reset()
-        self.floor = .004
+        self.floor = 0.004
         self.speaking = False
         self.speech_time = self.silence_time = 0.0
         self.since_nod = self.COOLDOWN
         self.nod_time = None
-        self.heard = False      # the user spoke in the current turn
+        self.heard = False  # the user spoke in the current turn
         self.attention = 0.0
 
     def threshold(self):
@@ -77,16 +79,16 @@ class Backchannel:
     def _track_floor(self, level, dt):
         # Falls quickly into the gaps between words, rises slowly: speech barely
         # lifts it, a steady fan or hum is absorbed within a few seconds.
-        tau = .4 if level < self.floor else 6.0
+        tau = 0.4 if level < self.floor else 6.0
         self.floor += (level - self.floor) * (1 - math.exp(-dt / tau))
-        self.floor = max(.001, min(.05, self.floor))
+        self.floor = max(0.001, min(0.05, self.floor))
 
     def update(self, state, level, dt, enabled=True):
         if not enabled:
             self.reset()
             return NEUTRAL
-        dt = max(0.0, min(.25, dt))
-        listening = state == 'listening'
+        dt = max(0.0, min(0.25, dt))
+        listening = state == "listening"
         heard_level = level if listening else 0.0
         smooth = self.smoother.update(heard_level, dt)
         voice = self.detector.update(heard_level, dt)
@@ -101,8 +103,12 @@ class Backchannel:
                 self.silence_time = 0.0
             else:
                 self.silence_time += dt
-                if (self.speech_time >= self.MIN_SPEECH and self.silence_time >= self.PAUSE_DELAY
-                        and self.since_nod >= self.COOLDOWN and self.nod_time is None):
+                if (
+                    self.speech_time >= self.MIN_SPEECH
+                    and self.silence_time >= self.PAUSE_DELAY
+                    and self.since_nod >= self.COOLDOWN
+                    and self.nod_time is None
+                ):
                     self.nod_time = 0.0
                     self.since_nod = 0.0
                     self.speech_time = 0.0
@@ -115,7 +121,9 @@ class Backchannel:
             self.speech_time = self.silence_time = 0.0
             self.nod_time = None
         target = 1.0 if listening and self.heard else 0.0
-        self.attention += (target - self.attention) * (1 - math.exp(-dt / (.18 if target else .45)))
+        self.attention += (target - self.attention) * (
+            1 - math.exp(-dt / (0.18 if target else 0.45))
+        )
         nod = 0.0
         if self.nod_time is not None:
             self.nod_time += dt

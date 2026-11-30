@@ -1,7 +1,7 @@
-from dataclasses import dataclass, replace
-from datetime import date, datetime
 import re
 import unicodedata
+from dataclasses import dataclass, replace
+from datetime import date, datetime
 
 from jarvis.knowledge.models import (
     SearchMode,
@@ -196,10 +196,7 @@ def build_knowledge_benchmark_cases() -> list[KnowledgeBenchmarkCase]:
 
 
 def clone_sources(sources: tuple[SearchResult, ...]) -> list[SearchResult]:
-    return [
-        replace(source, engines=list(source.engines))
-        for source in sources
-    ]
+    return [replace(source, engines=list(source.engines)) for source in sources]
 
 
 def evaluate_response(
@@ -213,9 +210,7 @@ def evaluate_response(
         if not any(_normalize(term) in normalized for term in group)
     )
     forbidden_hits = tuple(
-        term
-        for term in benchmark_case.forbidden_terms
-        if _normalize(term) in normalized
+        term for term in benchmark_case.forbidden_terms if _normalize(term) in normalized
     )
 
     return BenchmarkVerdict(
@@ -228,9 +223,7 @@ def evaluate_response(
 def _normalize(text: str) -> str:
     text = text.lower()
     text = "".join(
-        char
-        for char in unicodedata.normalize("NFD", text)
-        if unicodedata.category(char) != "Mn"
+        char for char in unicodedata.normalize("NFD", text) if unicodedata.category(char) != "Mn"
     )
     text = re.sub(r"[^a-z0-9\s']", " ", text)
     text = text.replace("'", " ")

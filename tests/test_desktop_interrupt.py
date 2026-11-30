@@ -1,15 +1,17 @@
 """Exercise a real SIGINT in a separate Qt event loop, without macOS tools."""
+
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import pytest
+
 pytest.importorskip("PySide6")
 
 
 def test_ctrl_c_exits_even_with_reduced_motion(run_after_ready):
     source = Path(__file__).parents[1] / "src"
-    code = '''
+    code = """
 import os
 import signal
 from PySide6.QtCore import QTimer
@@ -29,11 +31,12 @@ QTimer.singleShot(100, lambda: os.kill(os.getpid(), signal.SIGINT))
 assert run(demo=True) == 0
 assert signal.getsignal(signal.SIGINT) is previous
 print("EXITED_CLEANLY")
-'''
+"""
     result = run_after_ready(
         [sys.executable, "-c", code],
         env={**os.environ, "PYTHONPATH": str(source), "QT_QPA_PLATFORM": "offscreen"},
-        marker="IMPORTS_DONE", timeout=10,
+        marker="IMPORTS_DONE",
+        timeout=10,
     )
     assert result.returncode == 0, result.stderr
     assert "EXITED_CLEANLY" in result.stdout

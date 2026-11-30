@@ -2,111 +2,23 @@ from __future__ import annotations
 
 import subprocess
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
+from jarvis.tools.keyboard_keys import (
+    HOTKEY_KEY_ALIASES as HOTKEY_KEY_ALIASES,
+    KEY_ALIASES as KEY_ALIASES,
+    KEY_CODES as KEY_CODES,
+    MODIFIER_ALIASES as MODIFIER_ALIASES,
+    SAFE_HOTKEYS as SAFE_HOTKEYS,
+    SAFE_KEYS as SAFE_KEYS,
+)
 
 MAX_TYPE_TEXT_CHARS = 1000
 
-SAFE_KEYS = {
-    "enter",
-    "escape",
-    "tab",
-    "space",
-    "arrow_up",
-    "arrow_down",
-    "arrow_left",
-    "arrow_right",
-}
-
-SAFE_HOTKEYS = {
-    ("command", "a"),
-    ("command", "c"),
-    ("command", "v"),
-    ("command", "z"),
-    ("command", "shift", "z"),
-    ("command", "f"),
-    ("command", "s"),
-}
 
 MODIFIERS = ("command", "control", "option", "shift")
-
-KEY_CODES = {
-    "enter": 36,
-    "escape": 53,
-    "tab": 48,
-    "space": 49,
-    "arrow_up": 126,
-    "arrow_down": 125,
-    "arrow_left": 123,
-    "arrow_right": 124,
-    # backspace is intentionally absent from SAFE_KEYS, so it is never reachable
-    # through the generic press_key/validate_key path. Its key code lives here
-    # only for the restricted delete_backward primitive below.
-    "backspace": 51,
-}
-
-KEY_ALIASES = {
-    "enter": "enter",
-    "return": "enter",
-    "retour": "enter",
-    "entree": "enter",
-    "escape": "escape",
-    "esc": "escape",
-    "echap": "escape",
-    "tab": "tab",
-    "tabulation": "tab",
-    "space": "space",
-    "espace": "space",
-    "arrowup": "arrow_up",
-    "arrow_up": "arrow_up",
-    "up": "arrow_up",
-    "haut": "arrow_up",
-    "fleche_haut": "arrow_up",
-    "arrowdown": "arrow_down",
-    "arrow_down": "arrow_down",
-    "down": "arrow_down",
-    "bas": "arrow_down",
-    "fleche_bas": "arrow_down",
-    "arrowleft": "arrow_left",
-    "arrow_left": "arrow_left",
-    "left": "arrow_left",
-    "gauche": "arrow_left",
-    "fleche_gauche": "arrow_left",
-    "arrowright": "arrow_right",
-    "arrow_right": "arrow_right",
-    "right": "arrow_right",
-    "droite": "arrow_right",
-    "fleche_droite": "arrow_right",
-}
-
-HOTKEY_KEY_ALIASES = {
-    **KEY_ALIASES,
-    "a": "a",
-    "c": "c",
-    "v": "v",
-    "z": "z",
-    "f": "f",
-    "s": "s",
-    "q": "q",
-    "w": "w",
-    "delete": "delete",
-    "del": "delete",
-    "backspace": "backspace",
-    "suppr": "delete",
-}
-
-MODIFIER_ALIASES = {
-    "cmd": "command",
-    "commande": "command",
-    "command": "command",
-    "ctrl": "control",
-    "control": "control",
-    "option": "option",
-    "alt": "option",
-    "shift": "shift",
-    "maj": "shift",
-}
 
 
 class KeyboardError(Exception):
@@ -229,11 +141,7 @@ class KeyboardTools:
                 "invalid_hotkey",
             )
 
-        ordered_modifiers = [
-            modifier
-            for modifier in MODIFIERS
-            if modifier in modifiers
-        ]
+        ordered_modifiers = [modifier for modifier in MODIFIERS if modifier in modifiers]
         normalized_hotkey = tuple(ordered_modifiers + [main_keys[0]])
 
         if normalized_hotkey not in SAFE_HOTKEYS:
@@ -256,11 +164,7 @@ class KeyboardTools:
                     "invalid_key",
                 )
 
-            parts = [
-                part
-                for part in item.replace("＋", "+").split("+")
-                if part.strip()
-            ]
+            parts = [part for part in item.replace("＋", "+").split("+") if part.strip()]
 
             if not parts:
                 raise KeyboardError(
@@ -328,17 +232,19 @@ class KeyboardTools:
         }
 
     def _read_frontmost_context(self) -> dict[str, Any]:
-        script = "\n".join([
-            'tell application "System Events"',
-            "set target_process to first application process whose frontmost is true",
-            "set app_name to name of target_process as text",
-            'set window_title to ""',
-            "try",
-            "if exists window 1 of target_process then set window_title to name of window 1 of target_process as text",
-            "end try",
-            "return app_name & linefeed & window_title",
-            "end tell",
-        ])
+        script = "\n".join(
+            [
+                'tell application "System Events"',
+                "set target_process to first application process whose frontmost is true",
+                "set app_name to name of target_process as text",
+                'set window_title to ""',
+                "try",
+                "if exists window 1 of target_process then set window_title to name of window 1 of target_process as text",
+                "end try",
+                "return app_name & linefeed & window_title",
+                "end tell",
+            ]
+        )
 
         try:
             output = self._run_osascript(script).stdout.splitlines()
@@ -369,21 +275,25 @@ class KeyboardTools:
         return "\n".join(lines)
 
     def _press_key_script(self, key: str) -> str:
-        return "\n".join([
-            'tell application "System Events"',
-            f"key code {KEY_CODES[key]}",
-            "end tell",
-        ])
+        return "\n".join(
+            [
+                'tell application "System Events"',
+                f"key code {KEY_CODES[key]}",
+                "end tell",
+            ]
+        )
 
     def _hotkey_script(self, keys: tuple[str, ...]) -> str:
         modifiers = keys[:-1]
         key = keys[-1]
         modifier_text = ", ".join(f"{modifier} down" for modifier in modifiers)
-        return "\n".join([
-            'tell application "System Events"',
-            f"keystroke {self._applescript_string(key)} using {{{modifier_text}}}",
-            "end tell",
-        ])
+        return "\n".join(
+            [
+                'tell application "System Events"',
+                f"keystroke {self._applescript_string(key)} using {{{modifier_text}}}",
+                "end tell",
+            ]
+        )
 
     def _run_osascript(self, script: str) -> subprocess.CompletedProcess[str]:
         try:

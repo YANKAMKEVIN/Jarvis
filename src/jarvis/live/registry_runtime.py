@@ -1,9 +1,11 @@
 """Runtime services of the Live tool registry."""
+
 import asyncio
 import functools
 import inspect
 import uuid
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from jarvis.activity import default_store as default_activity_store
 from jarvis.capabilities.knowledge import web_announcement_for
@@ -26,8 +28,11 @@ class RegistryRuntime(RegistryCapabilities):
             await self.timers.aclose()
         if self.tasks is not None:
             self.tasks.cancel_all()
-        pending = [task for task in (self._web_task, self._briefing_task)
-                   if task is not None and not task.done()]
+        pending = [
+            task
+            for task in (self._web_task, self._briefing_task)
+            if task is not None and not task.done()
+        ]
         for task in pending:
             task.cancel()
         if pending:
@@ -60,20 +65,28 @@ class RegistryRuntime(RegistryCapabilities):
         self.pending_actions.note_user_turn()
 
     async def _on_task_finished(self, goal: str, outcome: TaskOutcome) -> None:
-        await self._log_action(f"task_{outcome.status}", None,
-                               {"ok": outcome.status in ("completed", "needs_confirmation")})
+        await self._log_action(
+            f"task_{outcome.status}",
+            None,
+            {"ok": outcome.status in ("completed", "needs_confirmation")},
+        )
         # Mission history survives a restart (the live task does not): objective
         # and final status only, so the user can review past missions later.
         steps = getattr(outcome, "steps", None)
         await asyncio.get_running_loop().run_in_executor(
-            None, self.memory.log_mission, goal, outcome.status,
+            None,
+            self.memory.log_mission,
+            goal,
+            outcome.status,
             len(steps) if isinstance(steps, list) else 0,
         )
         if not hasattr(self, "task_announcement_lock"):
             self.task_announcement_lock = asyncio.Lock()
         async with self.task_announcement_lock:
             if self.task_notifier is not None:
-                await self.task_notifier(f"Concernant la mission « {goal} » : " + announcement_for(goal, outcome))
+                await self.task_notifier(
+                    f"Concernant la mission « {goal} » : " + announcement_for(goal, outcome)
+                )
 
     def _desktop_access(self, fn):
         @functools.wraps(fn)
@@ -82,12 +95,15 @@ class RegistryRuntime(RegistryCapabilities):
                 self.desktop_gate = DesktopGate()
             gate = self.desktop_gate
             if not gate.owned and gate.busy:
-                return {"ok": False, "error_code": "desktop_busy",
-                        "message": "Une mission utilise le bureau. Attends sa fin ou demande quelle mission annuler. Aucune action n'a ete lancee."}
+                return {
+                    "ok": False,
+                    "error_code": "desktop_busy",
+                    "message": "Une mission utilise le bureau. Attends sa fin ou demande quelle mission annuler. Aucune action n'a ete lancee.",
+                }
             async with gate.hold():
                 return await fn(*args, **kwargs)
-        return wrapper
 
+        return wrapper
 
     def _purge_personal_data(self, scope: str) -> ToolResult:
         counts: dict[str, int] = {}
@@ -123,8 +139,14 @@ class RegistryRuntime(RegistryCapabilities):
                 message=f"La recherche web a echoue : {error}",
                 error_code="system_error",
             )
-        self._activity({"phase": "result", "tool": "search_the_web",
-                        "id": "background:web", "result": result.to_livekit_dict()})
+        self._activity(
+            {
+                "phase": "result",
+                "tool": "search_the_web",
+                "id": "background:web",
+                "result": result.to_livekit_dict(),
+            }
+        )
         # Keep the answer verbatim so the user can ask to send it afterwards.
         if result.ok and result.data.get("external_knowledge_retrieved"):
             self._last_web_result_text = self._format_web_result_for_send(result)
@@ -151,7 +173,8 @@ class RegistryRuntime(RegistryCapabilities):
         if agenda is not None and agenda.ok:
             count = agenda.data.get("event_count", 0)
             agenda_line = (
-                f"{count} evenement(s) a l'agenda aujourd'hui" if count
+                f"{count} evenement(s) a l'agenda aujourd'hui"
+                if count
                 else "aucun evenement a l'agenda aujourd'hui"
             )
         else:
@@ -165,7 +188,8 @@ class RegistryRuntime(RegistryCapabilities):
             async with self.memory_lock:
                 preferred = await asyncio.to_thread(self.memory.preferred, "actualites")
             question = (
-                f"principales actualites {preferred} aujourd'hui" if preferred
+                f"principales actualites {preferred} aujourd'hui"
+                if preferred
                 else "principales actualites importantes aujourd'hui"
             )
         try:
@@ -174,8 +198,9 @@ class RegistryRuntime(RegistryCapabilities):
         except Exception:
             news_text = ""
 
-        await self._log_action("morning_briefing", None, ToolResult.success(
-            action="morning_briefing", message="ok"))
+        await self._log_action(
+            "morning_briefing", None, ToolResult.success(action="morning_briefing", message="ok")
+        )
         if self.task_notifier is None:
             return
         announcement = (
@@ -206,7 +231,11 @@ class RegistryRuntime(RegistryCapabilities):
         # reserved for capability calls.
         loop = asyncio.get_running_loop()
         await loop.run_in_executor(
-            None, self.memory.log_action, tool_name, target, result,
+            None,
+            self.memory.log_action,
+            tool_name,
+            target,
+            result,
         )
 
     def _journaled(
@@ -220,6 +249,7 @@ class RegistryRuntime(RegistryCapabilities):
         Only the tool name, a non-sensitive target (app name, URL host) and
         the outcome are kept; never text, message content or paths.
         """
+
         def decorate(fn):
             signature = inspect.signature(fn)
 
@@ -233,8 +263,9 @@ class RegistryRuntime(RegistryCapabilities):
                     phase = "cancelled" if isinstance(error, asyncio.CancelledError) else "error"
                     self._activity({"phase": phase, "tool": tool_name, "id": activity_id})
                     raise
-                self._activity({"phase": "result", "tool": tool_name,
-                                "id": activity_id, "result": result})
+                self._activity(
+                    {"phase": "result", "tool": tool_name, "id": activity_id, "result": result}
+                )
                 target = None
                 if target_arg is not None:
                     try:

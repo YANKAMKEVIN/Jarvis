@@ -1,4 +1,5 @@
 """Session-owned, reentrant desktop lease and cancellable FIFO waiting."""
+
 import asyncio
 from contextlib import asynccontextmanager
 

@@ -1,9 +1,9 @@
 """macOS tools: entering fullscreen and confirming the window state."""
+
 import unittest
 from unittest.mock import patch
 
 from jarvis.tools.macos import MacOSTools
-
 from macos_tools_fakes import (
     FakeCompletedProcess,
     MacOSToolsTestBase,
@@ -25,7 +25,7 @@ class MacOSToolsFullscreenTest(MacOSToolsTestBase):
         self.assertTrue(state["state_confirmed"])
         self.assertTrue(state["fullscreen"])
         self.assertEqual(state["requested_position"], "fullscreen")
-        self.assertIn('AXFullScreen', run.call_args_list[1].args[0][2])
+        self.assertIn("AXFullScreen", run.call_args_list[1].args[0][2])
 
     def test_move_window_fullscreen_observes_delayed_axfullscreen_confirmation(self):
         with patch("jarvis.tools.macos.time.sleep") as sleep:

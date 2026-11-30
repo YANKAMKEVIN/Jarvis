@@ -1,4 +1,5 @@
 import os
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
@@ -9,7 +10,13 @@ from PySide6.QtWidgets import QApplication, QLabel, QProgressBar
 
 from jarvis.desktop import dashboard
 from jarvis.desktop.dashboard import (
-    DAY, TABS, DashboardWindow, ago, duration, make_alerts_dashboard, make_jarvis_dashboard,
+    DAY,
+    TABS,
+    DashboardWindow,
+    ago,
+    duration,
+    make_alerts_dashboard,
+    make_jarvis_dashboard,
     pretty_tool,
 )
 
@@ -46,10 +53,16 @@ def test_jarvis_tab_shows_missions_tools_wakes_and_sessions(app):
         {"at": NOW - 30 * DAY, "goal": "Vieille mission", "status": "completed", "step_count": 2},
     ]
     tools = [{"name": "get_time", "count": 12}, {"name": "open_app", "count": 4}]
-    counts = {"tools_today": 5, "tools_week": 16, "wakes_today": 2, "wakes_week": 9,
-              "alerts_week": 1}
-    sessions = [{"project": "Jarvis", "total_tokens": 2_500_000, "duration_min": 42,
-                 "last_ts": NOW - 3600}]
+    counts = {
+        "tools_today": 5,
+        "tools_week": 16,
+        "wakes_today": 2,
+        "wakes_week": 9,
+        "alerts_week": 1,
+    }
+    sessions = [
+        {"project": "Jarvis", "total_tokens": 2_500_000, "duration_min": 42, "last_ts": NOW - 3600}
+    ]
     widget = make_jarvis_dashboard(missions, tools, counts, sessions, now=NOW)
     texts = _texts(widget)
     # Only the two missions of the week count; one in two succeeded.

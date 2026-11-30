@@ -30,67 +30,66 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from smoke.core import (  # noqa: E402
+    REQUIRES,
     CheckFailed,
+    Context,
     Skipped,
     StepResult,
-    Context,
     permissions,
-    REQUIRES,
-)
-from smoke.groups_system import (  # noqa: E402
-    group_system,
-    group_volume,
-    group_safe_mode,
-    group_clipboard,
-    group_files,
-    group_mouse,
-    group_screenshot,
-    group_apps,
 )
 from smoke.groups_apps import (  # noqa: E402
-    group_textedit,
-    group_safari,
     group_messaging,
-    group_whatsapp,
+    group_safari,
     group_telegram,
+    group_textedit,
+    group_whatsapp,
 )
 from smoke.groups_assistant import (  # noqa: E402
+    group_calendar,
+    group_clipboard_rewrite,
+    group_compute,
+    group_context,
+    group_diagnostics,
+    group_knowledge,
+    group_macros,
     group_memory,
     group_missions,
-    group_knowledge,
-    group_compute,
-    group_webread,
-    group_context,
-    group_shortcuts,
-    group_macros,
-    group_diagnostics,
     group_notes,
-    group_storage,
-    group_search,
     group_reminders,
-    group_clipboard_rewrite,
-    group_calendar,
+    group_search,
+    group_shortcuts,
+    group_storage,
+    group_webread,
 )
 from smoke.groups_daily import (  # noqa: E402
     group_briefing,
-    group_document,
-    group_vision_click,
-    group_scheduled,
-    group_privacy,
-    group_mail,
-    group_timers,
     group_checklists,
-    group_planning,
-    group_notes_v2,
+    group_document,
     group_document_v2,
-    group_usage,
+    group_mail,
     group_metrics,
+    group_notes_v2,
+    group_planning,
+    group_privacy,
+    group_scheduled,
     group_sessions,
+    group_timers,
+    group_usage,
+    group_vision_click,
+)
+from smoke.groups_system import (  # noqa: E402
+    group_apps,
+    group_clipboard,
+    group_files,
+    group_mouse,
+    group_safe_mode,
+    group_screenshot,
+    group_system,
+    group_volume,
 )
 from smoke.groups_tasks import (  # noqa: E402
     group_tasks,
 )
-
 
 GROUPS = {
     "system": group_system,
@@ -167,8 +166,9 @@ def run_group(ctx: Context, name: str) -> None:
             status, detail = "fail", f"{type(error).__name__}: {error}"
         if status == "fail" and critical:
             blocked.append(step_name)
-        result = StepResult(name, step_name, status, detail,
-                            int((time.monotonic() - started) * 1000))
+        result = StepResult(
+            name, step_name, status, detail, int((time.monotonic() - started) * 1000)
+        )
         ctx.results.append(result)
         mark = {"pass": "PASS", "fail": "FAIL", "skip": "SKIP"}[status]
         line = f"  [{mark}] {step_name} ({result.duration_ms} ms)"
@@ -177,15 +177,18 @@ def run_group(ctx: Context, name: str) -> None:
     print(f"\n== {name}", flush=True)
     missing = [p for p in REQUIRES.get(name, ()) if not ctx.perms.get(p)]
     if missing:
-        step("(groupe)", lambda: (_ for _ in ()).throw(
-            Skipped(f"prerequis manquant(s) : {', '.join(missing)}")))
+        step(
+            "(groupe)",
+            lambda: (_ for _ in ()).throw(Skipped(f"prerequis manquant(s) : {', '.join(missing)}")),
+        )
         return
     if "screen_unlocked" in REQUIRES.get(name, ()):
         unload_local_models()
     try:
         GROUPS[name](ctx, step)
     except Exception as error:
-        step("(setup)", lambda: (_ for _ in ()).throw(error))
+        failure = error
+        step("(setup)", lambda: (_ for _ in ()).throw(failure))
 
 
 def unload_local_models() -> None:
@@ -223,12 +226,17 @@ def unload_local_models() -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--group", action="append", choices=sorted(GROUPS),
-                        help="groupe a lancer (repetable) ; defaut : tous sauf ceux sur demande")
+    parser.add_argument(
+        "--group",
+        action="append",
+        choices=sorted(GROUPS),
+        help="groupe a lancer (repetable) ; defaut : tous sauf ceux sur demande",
+    )
     parser.add_argument("--list", action="store_true", help="liste les groupes")
     parser.add_argument("--json", type=Path, help="ecrit le rapport JSON ici")
-    parser.add_argument("--keep", action="store_true",
-                        help="garde le dossier de travail (captures, fichiers)")
+    parser.add_argument(
+        "--keep", action="store_true", help="garde le dossier de travail (captures, fichiers)"
+    )
     parser.add_argument("--yes", action="store_true", help="pas de compte a rebours")
     args = parser.parse_args()
 
@@ -256,8 +264,9 @@ def main() -> int:
     registry = create_live_registry()
     tools = {tool.info.name: tool for tool in registry.livekit_tools()}
     ctx = Context(tools=tools, workdir=workdir, perms=permissions(), registry=registry)
-    print("Permissions : " + ", ".join(
-        f"{k}={'oui' if v else 'NON'}" for k, v in ctx.perms.items()))
+    print(
+        "Permissions : " + ", ".join(f"{k}={'oui' if v else 'NON'}" for k, v in ctx.perms.items())
+    )
 
     if not args.yes and any(g in groups for g in ("textedit", "safari", "mouse", "apps")):
         print("Ce test pilote clavier, souris et apps. Ne touche pas au Mac.")
@@ -278,8 +287,9 @@ def main() -> int:
     print(f"\n{counts['pass']} ok, {counts['fail']} echec(s), {counts['skip']} ignore(s)")
 
     if args.json:
-        args.json.write_text(json.dumps(
-            [r.__dict__ for r in ctx.results], ensure_ascii=False, indent=2))
+        args.json.write_text(
+            json.dumps([r.__dict__ for r in ctx.results], ensure_ascii=False, indent=2)
+        )
 
     return 1 if counts["fail"] else 0
 

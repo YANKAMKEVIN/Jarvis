@@ -40,6 +40,7 @@ class FakePsutil:
 
 # --- probe ------------------------------------------------------------------
 
+
 def test_snapshot_shape():
     probe = SystemMetricsProbe(psutil_module=FakePsutil(), clock=lambda: 1000.0)
     s = probe.snapshot(cpu_interval=None)
@@ -57,12 +58,20 @@ def test_top_processes_by_memory_sorted():
 def test_app_name_folds_helpers_and_claude_code():
     from jarvis.tools.system_metrics import app_name
 
-    chrome = ("/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework"
-              ".framework/Helpers/Google Chrome Helper (Renderer).app/Contents/MacOS/x")
+    chrome = (
+        "/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework"
+        ".framework/Helpers/Google Chrome Helper (Renderer).app/Contents/MacOS/x"
+    )
     assert app_name("Google Chrome Helper (Renderer)", chrome) == "Google Chrome"
     assert app_name("2.1.303", "/Users/me/.local/bin/claude") == "Claude Code"
-    assert app_name("claude", "/Users/me/Library/Application Support/Claude/claude-code/"
-                              "2.1.309/abc/claude.app/Contents/MacOS/claude") == "Claude Code"
+    assert (
+        app_name(
+            "claude",
+            "/Users/me/Library/Application Support/Claude/claude-code/"
+            "2.1.309/abc/claude.app/Contents/MacOS/claude",
+        )
+        == "Claude Code"
+    )
     assert app_name("Python", None) == "Python"
 
 
@@ -71,19 +80,33 @@ def test_top_apps_sums_memory_per_app():
         def process_iter(self, attrs=None):
             mem = lambda n: types.SimpleNamespace(rss=n)
             data = [
-                {"pid": 1, "name": "Google Chrome", "memory_info": mem(1_000_000_000),
-                 "exe": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"},
-                {"pid": 2, "name": "Google Chrome Helper (Renderer)", "memory_info": mem(600_000_000),
-                 "exe": "/Applications/Google Chrome.app/Contents/Frameworks/H.app/Contents/MacOS/H"},
-                {"pid": 3, "name": "Xcode", "memory_info": mem(1_200_000_000),
-                 "exe": "/Applications/Xcode.app/Contents/MacOS/Xcode"},
+                {
+                    "pid": 1,
+                    "name": "Google Chrome",
+                    "memory_info": mem(1_000_000_000),
+                    "exe": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                },
+                {
+                    "pid": 2,
+                    "name": "Google Chrome Helper (Renderer)",
+                    "memory_info": mem(600_000_000),
+                    "exe": "/Applications/Google Chrome.app/Contents/Frameworks/H.app/Contents/MacOS/H",
+                },
+                {
+                    "pid": 3,
+                    "name": "Xcode",
+                    "memory_info": mem(1_200_000_000),
+                    "exe": "/Applications/Xcode.app/Contents/MacOS/Xcode",
+                },
                 {"pid": 4, "name": "kernel_task", "memory_info": None, "exe": None},
             ]
             return [types.SimpleNamespace(info=d) for d in data]
 
     rows = SystemMetricsProbe(psutil_module=AppsPsutil()).top_apps(limit=5)
     assert [(r["name"], r["bytes"], r["processes"]) for r in rows] == [
-        ("Google Chrome", 1_600_000_000, 2), ("Xcode", 1_200_000_000, 1)]
+        ("Google Chrome", 1_600_000_000, 2),
+        ("Xcode", 1_200_000_000, 1),
+    ]
     assert rows[0]["value"] == 10.0  # 1.6 GB of the fake 16 GB
 
 
@@ -97,15 +120,28 @@ def test_probe_without_psutil_reports_unavailable():
 
 # --- store ------------------------------------------------------------------
 
+
 @pytest.fixture
 def store(tmp_path):
     return MetricsStore(db_path=tmp_path / "m.db", clock=lambda: 10_000.0)
 
 
 def _sample(ts, cpu, mem=50.0):
-    return {"ts": ts, "cpu": cpu, "mem": mem, "mem_used": 1, "mem_total": 2,
-            "swap": 0.0, "disk": 70.0, "disk_used": 1, "disk_total": 2,
-            "net_sent": 0, "net_recv": 0, "load1": 1.5, "battery": 90.0}
+    return {
+        "ts": ts,
+        "cpu": cpu,
+        "mem": mem,
+        "mem_used": 1,
+        "mem_total": 2,
+        "swap": 0.0,
+        "disk": 70.0,
+        "disk_used": 1,
+        "disk_total": 2,
+        "net_sent": 0,
+        "net_recv": 0,
+        "load1": 1.5,
+        "battery": 90.0,
+    }
 
 
 def test_record_latest_and_count(store):
@@ -140,11 +176,12 @@ def test_retention_drops_old_samples(tmp_path):
     s = MetricsStore(db_path=tmp_path / "m.db", clock=lambda: 10_000_000.0)
     s.record(_sample(10_000_000 - 1_000_000, 30))  # ~11.5 days old: kept
     # Force an old row then reconnect to trigger retention sweep.
-    s.record(_sample(100.0, 99))                    # ancient: swept on next connect
+    s.record(_sample(100.0, 99))  # ancient: swept on next connect
     assert s.count() == 1
 
 
 # --- sampler ----------------------------------------------------------------
+
 
 def test_sampler_records_a_sample(store):
     probe = SystemMetricsProbe(psutil_module=FakePsutil(), clock=lambda: 10_000.0)

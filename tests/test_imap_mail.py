@@ -7,8 +7,8 @@ from jarvis.tools.mail import MailError, MailTools
 
 class FakeImapClient:
     def __init__(self, unseen, headers):
-        self.unseen = unseen          # list[bytes]
-        self.headers = headers        # {bytes id: bytes raw header}
+        self.unseen = unseen  # list[bytes]
+        self.headers = headers  # {bytes id: bytes raw header}
         self.logged_in = None
         self.selected = None
         self.logged_out = False
@@ -30,13 +30,16 @@ class FakeImapClient:
 
 
 def header(subject, sender, date="Mon, 16 Oct 2026 09:00:00 +0000"):
-    return (f"Subject: {subject}\r\nFrom: {sender}\r\nDate: {date}\r\n\r\n").encode("utf-8")
+    return (f"Subject: {subject}\r\nFrom: {sender}\r\nDate: {date}\r\n\r\n").encode()
 
 
 def reader_with(client, **kw):
     return ImapMailReader(
-        host="imap.example.com", username="me@example.com",
-        connector=lambda h, p: client, password_lookup=lambda: "app-pw", **kw,
+        host="imap.example.com",
+        username="me@example.com",
+        connector=lambda h, p: client,
+        password_lookup=lambda: "app-pw",
+        **kw,
     )
 
 
@@ -65,7 +68,8 @@ class ImapReaderTests(unittest.TestCase):
 
     def test_no_password_raises(self):
         reader = ImapMailReader(
-            host="imap.x", username="me@x",
+            host="imap.x",
+            username="me@x",
             connector=lambda h, p: FakeImapClient([], {}),
             password_lookup=lambda: None,
         )
@@ -78,8 +82,10 @@ class ImapReaderTests(unittest.TestCase):
             raise OSError("refused")
 
         reader = ImapMailReader(
-            host="imap.x", username="me@x",
-            connector=boom, password_lookup=lambda: "pw",
+            host="imap.x",
+            username="me@x",
+            connector=boom,
+            password_lookup=lambda: "pw",
         )
         with self.assertRaises(MailError) as ctx:
             reader.list_unread()
@@ -123,16 +129,20 @@ class MailImapFallbackTests(unittest.TestCase):
     def test_imap_bad_credentials_surface_not_silent_fallback(self):
         def bad_login_client(host, port):
             c = FakeImapClient([b"1"], {b"1": header("x", "y")})
+
             def fail_login(u, p):
                 raise OSError("auth failed")
+
             c.login = fail_login
             return c
 
         cap = MailCapability(
             mail_tools=MailTools(runner=lambda s: (0, "", "")),
             imap_reader=ImapMailReader(
-                host="imap.x", username="me@x",
-                connector=bad_login_client, password_lookup=lambda: "pw",
+                host="imap.x",
+                username="me@x",
+                connector=bad_login_client,
+                password_lookup=lambda: "pw",
             ),
         )
         result = cap.list_unread()

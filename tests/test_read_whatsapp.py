@@ -16,7 +16,8 @@ class FakeVision:
         return ToolResult.success(
             action="ask_about_screen",
             message="Conversation avec Marie : elle propose de dejeuner demain.",
-            target=target, app=app_name,
+            target=target,
+            app=app_name,
         )
 
 
@@ -27,7 +28,10 @@ class FakeWindows:
     def focus_window(self, app_name):
         self.calls.append(("focus_window", app_name))
         return ToolResult.success(
-            action="focus_window", message="ok", state_confirmed=True, target_app=app_name,
+            action="focus_window",
+            message="ok",
+            state_confirmed=True,
+            target_app=app_name,
         )
 
 

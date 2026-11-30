@@ -1,13 +1,14 @@
 """Element snapshots, children and element actions (press, focus, set value)."""
+
 from __future__ import annotations
 
 import ctypes
 from typing import Any
 
 from jarvis.tools.accessibility_common import (
-    AccessibilityError,
     SECURE_ROLES,
     TEXT_ROLES,
+    AccessibilityError,
     compact_element,
 )
 
@@ -29,30 +30,34 @@ class AXElementsMixin:
         actions = self.action_names(element)
         secure = role in SECURE_ROLES
 
-        return compact_element({
-            "role": role,
-            "subrole": subrole,
-            "title": title,
-            "description": description,
-            "identifier": identifier,
-            "enabled": enabled,
-            "focused": focused,
-            "selected": selected,
-            "position": position,
-            "size": size,
-            "actions": actions,
-            "path": list(path),
-            "secure": secure,
-            "editable": self.value_is_settable(element) if role in TEXT_ROLES else None,
-            "value_summary": None,
-        })
+        return compact_element(
+            {
+                "role": role,
+                "subrole": subrole,
+                "title": title,
+                "description": description,
+                "identifier": identifier,
+                "enabled": enabled,
+                "focused": focused,
+                "selected": selected,
+                "position": position,
+                "size": size,
+                "actions": actions,
+                "path": list(path),
+                "secure": secure,
+                "editable": self.value_is_settable(element) if role in TEXT_ROLES else None,
+                "value_summary": None,
+            }
+        )
 
     def value_is_settable(self, element) -> bool:
         attribute = self.cf_string("AXValue")
         settable = ctypes.c_bool(False)
         try:
             status = self.app_services.AXUIElementIsAttributeSettable(
-                element, attribute, ctypes.byref(settable),
+                element,
+                attribute,
+                ctypes.byref(settable),
             )
             return status == 0 and settable.value
         finally:

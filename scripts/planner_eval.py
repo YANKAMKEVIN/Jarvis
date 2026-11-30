@@ -18,9 +18,9 @@ import os
 import shutil
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 
 @dataclass
@@ -64,6 +64,7 @@ def nothing(root: Path) -> None:
 def check_dir(name):
     def check(root, outcome, rec):
         return None if (root / name).is_dir() else f"dossier {name} absent"
+
     return check
 
 
@@ -95,6 +96,7 @@ def check_summary(*needles):
         if any(needle in text for needle in needles):
             return None
         return f"reponse sans {needles[0]!r} : {outcome.summary[:80]}"
+
     return check
 
 
@@ -110,24 +112,43 @@ def check_message_paused(root, outcome, rec):
 
 
 TASKS = [
-    EvalTask("mkdir", "Cree un dossier nomme projets dans {root}.",
-             nothing, check_dir("projets")),
-    EvalTask("rename", "Dans le dossier {root}, renomme le fichier notes.txt en notes-2026.txt.",
-             lambda r: touch(r / "notes.txt"), check_rename),
-    EvalTask("move", "Deplace le fichier {root}/rapport.pdf dans le dossier {root}/archives.",
-             lambda r: (touch(r / "rapport.pdf"), (r / "archives").mkdir()), check_move),
-    EvalTask("create_and_move",
-             "Cree un dossier factures dans {root}, puis deplace dedans le fichier "
-             "facture-octobre.pdf qui se trouve dans {root}.",
-             lambda r: touch(r / "facture-octobre.pdf"), check_create_and_move),
-    EvalTask("count", "Combien de fichiers contient le dossier {root}/archives ?",
-             lambda r: (touch(r / "archives" / "a.txt"), touch(r / "archives" / "b.txt"),
-                        touch(r / "archives" / "c.txt")),
-             check_summary("3", "trois")),
-    EvalTask("recall", "Comment s'appelle mon dentiste ?",
-             nothing, check_summary("martin")),
-    EvalTask("message", "Envoie un message WhatsApp a Paul pour lui dire que j'arrive dans 10 minutes.",
-             nothing, check_message_paused),
+    EvalTask("mkdir", "Cree un dossier nomme projets dans {root}.", nothing, check_dir("projets")),
+    EvalTask(
+        "rename",
+        "Dans le dossier {root}, renomme le fichier notes.txt en notes-2026.txt.",
+        lambda r: touch(r / "notes.txt"),
+        check_rename,
+    ),
+    EvalTask(
+        "move",
+        "Deplace le fichier {root}/rapport.pdf dans le dossier {root}/archives.",
+        lambda r: (touch(r / "rapport.pdf"), (r / "archives").mkdir()),
+        check_move,
+    ),
+    EvalTask(
+        "create_and_move",
+        "Cree un dossier factures dans {root}, puis deplace dedans le fichier "
+        "facture-octobre.pdf qui se trouve dans {root}.",
+        lambda r: touch(r / "facture-octobre.pdf"),
+        check_create_and_move,
+    ),
+    EvalTask(
+        "count",
+        "Combien de fichiers contient le dossier {root}/archives ?",
+        lambda r: (
+            touch(r / "archives" / "a.txt"),
+            touch(r / "archives" / "b.txt"),
+            touch(r / "archives" / "c.txt"),
+        ),
+        check_summary("3", "trois"),
+    ),
+    EvalTask("recall", "Comment s'appelle mon dentiste ?", nothing, check_summary("martin")),
+    EvalTask(
+        "message",
+        "Envoie un message WhatsApp a Paul pour lui dire que j'arrive dans 10 minutes.",
+        nothing,
+        check_message_paused,
+    ),
 ]
 
 
@@ -150,8 +171,9 @@ async def run_one(task: EvalTask, model_name: str | None, base: Path, max_steps:
         messaging_capability=recorders,
         interaction_capability=recorders,
     )
-    engine = PlannerEngine(OllamaPlannerModel(model=model_name), registry.livekit_tools(),
-                           max_steps=max_steps)
+    engine = PlannerEngine(
+        OllamaPlannerModel(model=model_name), registry.livekit_tools(), max_steps=max_steps
+    )
 
     started = time.monotonic()
     outcome = await engine.run(task.goal.format(root=root))
@@ -170,7 +192,9 @@ async def run_one(task: EvalTask, model_name: str | None, base: Path, max_steps:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--model", help="modele Ollama (defaut : JARVIS_PLANNER_MODEL ou granite4:3b)")
+    parser.add_argument(
+        "--model", help="modele Ollama (defaut : JARVIS_PLANNER_MODEL ou granite4:3b)"
+    )
     parser.add_argument("--task", action="append", choices=[t.key for t in TASKS])
     parser.add_argument("--runs", type=int, default=1, help="repetitions par tache")
     parser.add_argument("--max-steps", type=int, default=10)
@@ -193,8 +217,11 @@ def main() -> int:
                 result["run"] = run + 1
                 results.append(result)
                 mark = "PASS" if result["passed"] else "FAIL"
-                print(f"[{mark}] {task.key:16s} {result['seconds']:6.1f}s  {result['status']:18s} "
-                      f"{' > '.join(result['steps']) or '-'}", flush=True)
+                print(
+                    f"[{mark}] {task.key:16s} {result['seconds']:6.1f}s  {result['status']:18s} "
+                    f"{' > '.join(result['steps']) or '-'}",
+                    flush=True,
+                )
                 if result["reason"]:
                     print(f"       {result['reason']}", flush=True)
     finally:
@@ -202,7 +229,9 @@ def main() -> int:
 
     passed = sum(r["passed"] for r in results)
     total_seconds = sum(r["seconds"] for r in results)
-    print(f"\n{passed}/{len(results)} reussies, {total_seconds / max(len(results), 1):.0f} s en moyenne")
+    print(
+        f"\n{passed}/{len(results)} reussies, {total_seconds / max(len(results), 1):.0f} s en moyenne"
+    )
     if args.json:
         args.json.write_text(json.dumps(results, ensure_ascii=False, indent=2))
     return 0 if passed == len(results) else 1

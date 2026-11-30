@@ -159,8 +159,7 @@ class MediaCapability:
     def _track_message(cls, state: dict, fallback: str) -> str:
         if state.get("track_changed") is False:
             return (
-                "La commande media a ete executee, mais aucun changement "
-                "de piste n'a ete observe."
+                "La commande media a ete executee, mais aucun changement de piste n'a ete observe."
             )
 
         if state.get("title"):
@@ -195,10 +194,7 @@ class MediaCapability:
     def _confirmation_required_result(action: str, reason: str) -> ToolResult:
         return ToolResult.failure(
             action=action,
-            message=(
-                "Cette action necessite une confirmation non disponible "
-                "en mode Live."
-            ),
+            message=("Cette action necessite une confirmation non disponible en mode Live."),
             error_code="confirmation_required",
             requires_confirmation=True,
             reason=reason,

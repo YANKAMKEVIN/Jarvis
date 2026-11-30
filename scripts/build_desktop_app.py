@@ -3,12 +3,13 @@
 
 This is a double-click launcher, not a standalone or signed distribution.
 """
+
 import argparse
-from pathlib import Path
 import plistlib
 import shlex
 import subprocess
 import sys
+from pathlib import Path
 
 
 def build_app(destination: Path, python: Path, source: Path, demo=False, update=False) -> Path:
@@ -23,9 +24,16 @@ def build_app(destination: Path, python: Path, source: Path, demo=False, update=
     info = {}
     if destination.exists():
         if not update:
-            raise FileExistsError(f"L’application existe déjà : {destination}. Utilisez --update pour actualiser ce lanceur Jarvis.")
+            raise FileExistsError(
+                f"L’application existe déjà : {destination}. Utilisez --update pour actualiser ce lanceur Jarvis."
+            )
         info_path = contents / "Info.plist"
-        if contents.is_symlink() or executable.parent.is_symlink() or executable.is_symlink() or info_path.is_symlink():
+        if (
+            contents.is_symlink()
+            or executable.parent.is_symlink()
+            or executable.is_symlink()
+            or info_path.is_symlink()
+        ):
             raise ValueError("Mise à jour refusée : liens symboliques dans le lanceur.")
         try:
             with info_path.open("rb") as stream:
@@ -36,35 +44,38 @@ def build_app(destination: Path, python: Path, source: Path, demo=False, update=
             raise ValueError("La destination appartient à une autre application.")
     executable.parent.mkdir(parents=True, exist_ok=True)
     with (contents / "Info.plist").open("wb") as stream:
-        info.update({
-            "CFBundleExecutable": "Jarvis",
-            "CFBundleIdentifier": "local.jarvis.desktop",
-            "CFBundleName": "Jarvis",
-            "CFBundleDisplayName": "Jarvis",
-            "CFBundlePackageType": "APPL",
-            "CFBundleShortVersionString": "0.9.0",
-            "NSHighResolutionCapable": True,
-            # Menu-bar / orb companion: no Dock icon.
-            "LSUIElement": True,
-            "NSMicrophoneUsageDescription": "Jarvis utilise le micro uniquement quand vous activez le vocal pour parler avec Gemini Live.",
-            # Needed so EventKit can actually prompt for Calendar/Reminders in a
-            # real .app (a bare interpreter never gets the prompt).
-            "NSCalendarsUsageDescription": "Jarvis lit et cree des evenements dans votre agenda uniquement a votre demande.",
-            "NSRemindersUsageDescription": "Jarvis lit et cree des rappels uniquement a votre demande.",
-            # Without it macOS (and Qt) refuse to even ask for the camera, so
-            # describe_camera could never work in the packaged app.
-            "NSCameraUsageDescription": "Jarvis prend une seule photo, uniquement quand vous lui demandez de regarder, puis la supprime aussitot.",
-            # Needed so AppleScript automations (Calendar, Mail, WhatsApp, etc.)
-            # can prompt for the Automation permission instead of being denied.
-            "NSAppleEventsUsageDescription": "Jarvis pilote d'autres applications (Mail, WhatsApp, Calendrier...) uniquement pour executer ce que vous demandez.",
-        })
+        info.update(
+            {
+                "CFBundleExecutable": "Jarvis",
+                "CFBundleIdentifier": "local.jarvis.desktop",
+                "CFBundleName": "Jarvis",
+                "CFBundleDisplayName": "Jarvis",
+                "CFBundlePackageType": "APPL",
+                "CFBundleShortVersionString": "0.9.0",
+                "NSHighResolutionCapable": True,
+                # Menu-bar / orb companion: no Dock icon.
+                "LSUIElement": True,
+                "NSMicrophoneUsageDescription": "Jarvis utilise le micro uniquement quand vous activez le vocal pour parler avec Gemini Live.",
+                # Needed so EventKit can actually prompt for Calendar/Reminders in a
+                # real .app (a bare interpreter never gets the prompt).
+                "NSCalendarsUsageDescription": "Jarvis lit et cree des evenements dans votre agenda uniquement a votre demande.",
+                "NSRemindersUsageDescription": "Jarvis lit et cree des rappels uniquement a votre demande.",
+                # Without it macOS (and Qt) refuse to even ask for the camera, so
+                # describe_camera could never work in the packaged app.
+                "NSCameraUsageDescription": "Jarvis prend une seule photo, uniquement quand vous lui demandez de regarder, puis la supprime aussitot.",
+                # Needed so AppleScript automations (Calendar, Mail, WhatsApp, etc.)
+                # can prompt for the Automation permission instead of being denied.
+                "NSAppleEventsUsageDescription": "Jarvis pilote d'autres applications (Mail, WhatsApp, Calendrier...) uniquement pour executer ce que vous demandez.",
+            }
+        )
         plistlib.dump(info, stream)
     # Shell quoting must preserve spaces in both checkout and interpreter paths.
     launcher = (
         "#!/bin/sh\n"
         f"export PYTHONPATH={shlex.quote(str(source.resolve()))}\n"
         f"exec {shlex.quote(str(python.absolute()))} -m jarvis.desktop"
-        + (" --demo" if demo else "") + ' "$@"\n'
+        + (" --demo" if demo else "")
+        + ' "$@"\n'
     )
     executable.write_text(launcher, encoding="utf-8")
     executable.chmod(0o755)
@@ -87,15 +98,24 @@ def sign_app(destination: Path, identity: str = "-") -> tuple[bool, str]:
     """
     try:
         signed = subprocess.run(
-            ["codesign", "--force", "--sign", identity,
-             "--identifier", "local.jarvis.desktop", str(destination)],
-            capture_output=True, text=True,
+            [
+                "codesign",
+                "--force",
+                "--sign",
+                identity,
+                "--identifier",
+                "local.jarvis.desktop",
+                str(destination),
+            ],
+            capture_output=True,
+            text=True,
         )
         if signed.returncode != 0:
             return False, (signed.stderr or signed.stdout).strip() or "codesign a echoue"
         verify = subprocess.run(
             ["codesign", "--verify", "--strict", str(destination)],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
         )
         if verify.returncode != 0:
             return False, (verify.stderr or verify.stdout).strip() or "verification refusee"
@@ -106,29 +126,50 @@ def sign_app(destination: Path, identity: str = "-") -> tuple[bool, str]:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--destination", type=Path, default=Path.home() / "Applications" / "Jarvis.app")
+    parser.add_argument(
+        "--destination", type=Path, default=Path.home() / "Applications" / "Jarvis.app"
+    )
     parser.add_argument("--demo", action="store_true")
-    parser.add_argument("--update", action="store_true", help="Actualiser un lanceur Jarvis existant sans supprimer ses autres fichiers")
-    parser.add_argument("--no-sign", action="store_true", help="Ne pas signer le lanceur (par défaut : signature ad-hoc pour stabiliser les autorisations macOS)")
-    parser.add_argument("--sign-identity", default="-", help="Identité codesign à utiliser (défaut : '-' ad-hoc ; ou le nom d'un certificat auto-signé / Developer ID)")
+    parser.add_argument(
+        "--update",
+        action="store_true",
+        help="Actualiser un lanceur Jarvis existant sans supprimer ses autres fichiers",
+    )
+    parser.add_argument(
+        "--no-sign",
+        action="store_true",
+        help="Ne pas signer le lanceur (par défaut : signature ad-hoc pour stabiliser les autorisations macOS)",
+    )
+    parser.add_argument(
+        "--sign-identity",
+        default="-",
+        help="Identité codesign à utiliser (défaut : '-' ad-hoc ; ou le nom d'un certificat auto-signé / Developer ID)",
+    )
     args = parser.parse_args()
     if sys.platform != "darwin":
         parser.error("Le lanceur .app est destiné à macOS.")
     source = Path(__file__).resolve().parents[1] / "src"
     try:
         from PySide6 import QtWidgets  # noqa: F401
+
         path = build_app(args.destination, Path(sys.executable), source, args.demo, args.update)
     except (ImportError, ValueError, OSError) as error:
         parser.exit(1, f"Impossible de créer le lanceur : {error}\n")
     print(f"Application créée : {path}")
     if args.no_sign:
-        print("Lanceur non signé (--no-sign). Les autorisations macOS peuvent être redemandées à chaque reconstruction.")
+        print(
+            "Lanceur non signé (--no-sign). Les autorisations macOS peuvent être redemandées à chaque reconstruction."
+        )
     else:
         ok, detail = sign_app(path, args.sign_identity)
         if ok:
-            print(f"Signé ({detail}) : les autorisations macOS (Calendrier, Automation, Micro) resteront stables entre les reconstructions.")
+            print(
+                f"Signé ({detail}) : les autorisations macOS (Calendrier, Automation, Micro) resteront stables entre les reconstructions."
+            )
         else:
-            print(f"Avertissement : signature impossible ({detail}). Le lanceur fonctionne, mais les autorisations macOS peuvent être redemandées.")
+            print(
+                f"Avertissement : signature impossible ({detail}). Le lanceur fonctionne, mais les autorisations macOS peuvent être redemandées."
+            )
     print("Gardez le dépôt et son environnement Python à leur emplacement actuel.")
 
 

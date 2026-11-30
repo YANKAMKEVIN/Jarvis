@@ -9,16 +9,19 @@ breaks the timer.
 from __future__ import annotations
 
 import time
-from typing import Callable
+from collections.abc import Callable
 
 from jarvis.metrics.store import MetricsStore
 from jarvis.tools.system_metrics import SystemMetricsProbe
 
 
 class MetricsSampler:
-    def __init__(self, probe: SystemMetricsProbe | None = None,
-                 store: MetricsStore | None = None,
-                 clock: Callable[[], float] | None = None):
+    def __init__(
+        self,
+        probe: SystemMetricsProbe | None = None,
+        store: MetricsStore | None = None,
+        clock: Callable[[], float] | None = None,
+    ):
         self.probe = probe if probe is not None else SystemMetricsProbe()
         self.store = store if store is not None else MetricsStore()
         self._clock = clock if clock is not None else time.time

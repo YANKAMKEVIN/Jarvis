@@ -11,8 +11,9 @@ from __future__ import annotations
 import os
 import sqlite3
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 METRICS_RETENTION_SECONDS = 14 * 24 * 3600
 
@@ -31,8 +32,19 @@ CREATE INDEX IF NOT EXISTS samples_ts ON samples(ts);
 """
 
 _COLUMNS = (
-    "ts", "cpu", "mem", "mem_used", "mem_total", "swap", "disk",
-    "disk_used", "disk_total", "net_sent", "net_recv", "load1", "battery",
+    "ts",
+    "cpu",
+    "mem",
+    "mem_used",
+    "mem_total",
+    "swap",
+    "disk",
+    "disk_used",
+    "disk_total",
+    "net_sent",
+    "net_recv",
+    "load1",
+    "battery",
 )
 
 
@@ -68,9 +80,7 @@ class MetricsStore:
     def latest(self) -> dict[str, Any] | None:
         conn = self._connect()
         try:
-            row = conn.execute(
-                "SELECT * FROM samples ORDER BY ts DESC LIMIT 1"
-            ).fetchone()
+            row = conn.execute("SELECT * FROM samples ORDER BY ts DESC LIMIT 1").fetchone()
             return dict(row) if row is not None else None
         finally:
             conn.close()
@@ -82,8 +92,13 @@ class MetricsStore:
         finally:
             conn.close()
 
-    def history(self, metric: str = "cpu", since: float | None = None,
-                until: float | None = None, buckets: int = 48) -> list[dict[str, Any]]:
+    def history(
+        self,
+        metric: str = "cpu",
+        since: float | None = None,
+        until: float | None = None,
+        buckets: int = 48,
+    ) -> list[dict[str, Any]]:
         """Bucketed average series for a gauge metric, oldest first."""
         if metric not in GAUGE_METRICS:
             raise ValueError(f"metric inconnu: {metric}")
@@ -105,8 +120,9 @@ class MetricsStore:
         finally:
             conn.close()
 
-    def summary(self, metric: str = "cpu", since: float | None = None,
-                until: float | None = None) -> dict[str, Any]:
+    def summary(
+        self, metric: str = "cpu", since: float | None = None, until: float | None = None
+    ) -> dict[str, Any]:
         if metric not in GAUGE_METRICS:
             raise ValueError(f"metric inconnu: {metric}")
         now = self._clock()
@@ -122,7 +138,8 @@ class MetricsStore:
             ).fetchone()
             n = int(row["n"] or 0)
             return {
-                "metric": metric, "samples": n,
+                "metric": metric,
+                "samples": n,
                 "avg": round(row["avg"], 1) if n else None,
                 "max": round(row["max"], 1) if n else None,
                 "min": round(row["min"], 1) if n else None,
@@ -152,6 +169,7 @@ class MetricsStore:
         if not initialized:
             conn.executescript(_SCHEMA)
             self._initialized_path = path
-        conn.execute("DELETE FROM samples WHERE ts <= ?",
-                     (self._clock() - METRICS_RETENTION_SECONDS,))
+        conn.execute(
+            "DELETE FROM samples WHERE ts <= ?", (self._clock() - METRICS_RETENTION_SECONDS,)
+        )
         return conn

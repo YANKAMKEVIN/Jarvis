@@ -100,9 +100,7 @@ class ExitCommandTest(unittest.TestCase):
     def test_detects_exit_commands(self):
         self.assertTrue(is_exit_command("Au revoir"))
         self.assertTrue(is_exit_command("Merci Jarvis, au revoir"))
-        self.assertTrue(
-            is_exit_command("On va s'arrêter là, au revoir")
-        )
+        self.assertTrue(is_exit_command("On va s'arrêter là, au revoir"))
         self.assertTrue(is_exit_command("C'est tout"))
         self.assertTrue(is_exit_command("C'est tout pour aujourd'hui"))
         self.assertTrue(is_exit_command("Tu peux dormir"))
@@ -110,12 +108,8 @@ class ExitCommandTest(unittest.TestCase):
         self.assertTrue(is_exit_command("Va dormir"))
 
     def test_does_not_exit_on_farewell_question(self):
-        self.assertFalse(
-            is_exit_command("Comment dit-on au revoir en japonais ?")
-        )
-        self.assertFalse(
-            is_exit_command("Que signifie l'expression au revoir ?")
-        )
+        self.assertFalse(is_exit_command("Comment dit-on au revoir en japonais ?"))
+        self.assertFalse(is_exit_command("Que signifie l'expression au revoir ?"))
         self.assertFalse(is_exit_command("Explique-moi le sommeil"))
         self.assertFalse(is_exit_command("Pourquoi doit-on dormir ?"))
 

@@ -9,6 +9,7 @@ uses (RawInputStream / RawOutputStream, PCM16 mono callbacks), so the rest of
 the audio path is unchanged. Any failure is raised to LocalAudio, which then
 falls back to PortAudio and its half-duplex guard.
 """
+
 from __future__ import annotations
 
 import os
@@ -49,8 +50,8 @@ class Rechunker:
         self.pending.extend(data)
         blocks = []
         while len(self.pending) >= self.size:
-            blocks.append(bytes(self.pending[:self.size]))
-            del self.pending[:self.size]
+            blocks.append(bytes(self.pending[: self.size]))
+            del self.pending[: self.size]
         return blocks
 
 
@@ -74,7 +75,8 @@ class VoiceProcessingDevices:
             # Voice processing ducks every other app by default; keep music
             # in Spotify or a video audible while a session is open.
             microphone.setVoiceProcessingOtherAudioDuckingConfiguration_(
-                (False, avf.AVAudioVoiceProcessingOtherAudioDuckingLevelMin))
+                (False, avf.AVAudioVoiceProcessingOtherAudioDuckingLevelMin)
+            )
         except Exception:
             pass  # macOS 13: default ducking, still usable.
         self.player = avf.AVAudioPlayerNode.alloc().init()
@@ -86,7 +88,8 @@ class VoiceProcessingDevices:
         with self.lock:
             if self.format is None:
                 self.format = self.avf.AVAudioFormat.alloc().initWithCommonFormat_sampleRate_channels_interleaved_(
-                    self.avf.AVAudioPCMFormatFloat32, float(samplerate), 1, False)
+                    self.avf.AVAudioPCMFormatFloat32, float(samplerate), 1, False
+                )
                 self.engine.connect_to_format_(self.player, self.mixer, self.format)
                 self.engine.prepare()
             if not self.engine.isRunning():
@@ -98,14 +101,16 @@ class VoiceProcessingDevices:
     def running(self):
         return bool(self.engine.isRunning())
 
-    def RawOutputStream(self, device=None, samplerate=24000, channels=1, dtype="int16",
-                        blocksize=480, callback=None):
+    def RawOutputStream(
+        self, device=None, samplerate=24000, channels=1, dtype="int16", blocksize=480, callback=None
+    ):
         if device is not None or channels != 1 or dtype != "int16":
             raise ValueError("Echo cancellation uses the default devices, mono PCM16.")
         return _OutputStream(self, samplerate, blocksize, callback)
 
-    def RawInputStream(self, device=None, samplerate=24000, channels=1, dtype="int16",
-                       blocksize=480, callback=None):
+    def RawInputStream(
+        self, device=None, samplerate=24000, channels=1, dtype="int16", blocksize=480, callback=None
+    ):
         if device is not None or channels != 1 or dtype != "int16":
             raise ValueError("Echo cancellation uses the default devices, mono PCM16.")
         return _InputStream(self, samplerate, blocksize, callback)
@@ -158,9 +163,15 @@ class _OutputStream:
     def _schedule(self):
         data = bytearray(self.blocksize * 2)
         now = monotonic()
-        self.callback(data, self.blocksize, Timing(now, now + PRIMED_BLOCKS * self.blocksize / self.samplerate), None)
+        self.callback(
+            data,
+            self.blocksize,
+            Timing(now, now + PRIMED_BLOCKS * self.blocksize / self.samplerate),
+            None,
+        )
         buffer = self.devices.avf.AVAudioPCMBuffer.alloc().initWithPCMFormat_frameCapacity_(
-            self.devices.format, self.blocksize)
+            self.devices.format, self.blocksize
+        )
         buffer.setFrameLength_(self.blocksize)
         buffer.floatChannelData()[0].as_buffer(self.blocksize)[:] = pcm16_to_float(data).tobytes()
         self.devices.player.scheduleBuffer_completionHandler_(buffer, self._consumed)
@@ -200,7 +211,8 @@ class _InputStream:
         self.devices._start_engine(self.samplerate)
         if not self.tapped:
             self.devices.engine.inputNode().installTapOnBus_bufferSize_format_block_(
-                0, TAP_FRAMES, None, self._tap)
+                0, TAP_FRAMES, None, self._tap
+            )
             self.tapped = True
         self.started = True
 
@@ -213,7 +225,11 @@ class _InputStream:
         if rate != self.samplerate:
             if self.rate != rate:
                 from livekit import rtc
-                self.resampler, self.rate = rtc.AudioResampler(rate, self.samplerate, num_channels=1), rate
+
+                self.resampler, self.rate = (
+                    rtc.AudioResampler(rate, self.samplerate, num_channels=1),
+                    rate,
+                )
             pcm = b"".join(bytes(frame.data) for frame in self.resampler.push(bytearray(pcm)))
         for block in self.chunks.feed(pcm):
             self.callback(block, self.blocksize, None, None)

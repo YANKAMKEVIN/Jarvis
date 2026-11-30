@@ -11,7 +11,7 @@ import os
 import shlex
 import shutil
 import subprocess
-from typing import Callable
+from collections.abc import Callable
 
 
 class ClaudeCliError(Exception):
@@ -22,9 +22,12 @@ class ClaudeCliError(Exception):
 
 
 class ClaudeCli:
-    def __init__(self, binary: str | None = None,
-                 runner: Callable | None = None,
-                 opener: Callable | None = None):
+    def __init__(
+        self,
+        binary: str | None = None,
+        runner: Callable | None = None,
+        opener: Callable | None = None,
+    ):
         self._binary = binary
         self._runner = runner if runner is not None else subprocess.run
         self._opener = opener if opener is not None else subprocess.run
@@ -45,12 +48,16 @@ class ClaudeCli:
         cmd = [binary, "-p", prompt, "--output-format", "json"]
         try:
             completed = self._runner(
-                cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout,
+                cmd,
+                cwd=cwd,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
             )
         except subprocess.TimeoutExpired:
-            raise ClaudeCliError("La session Claude a dépassé le délai.", "timeout")
+            raise ClaudeCliError("La session Claude a dépassé le délai.", "timeout") from None
         except OSError as error:
-            raise ClaudeCliError(f"Lancement impossible : {error}", "spawn_failed")
+            raise ClaudeCliError(f"Lancement impossible : {error}", "spawn_failed") from error
         if completed.returncode != 0:
             detail = (completed.stderr or "").strip().splitlines()
             raise ClaudeCliError(
@@ -60,7 +67,7 @@ class ClaudeCli:
         try:
             data = json.loads(completed.stdout)
         except (ValueError, TypeError):
-            raise ClaudeCliError("Réponse de Claude illisible.", "bad_output")
+            raise ClaudeCliError("Réponse de Claude illisible.", "bad_output") from None
         usage = data.get("usage") or {}
         return {
             "result": (data.get("result") or "").strip(),
@@ -81,15 +88,20 @@ class ClaudeCli:
         try:
             self._opener(
                 ["osascript", "-e", script],
-                capture_output=True, text=True, timeout=15, check=True,
+                capture_output=True,
+                text=True,
+                timeout=15,
+                check=True,
             )
         except subprocess.CalledProcessError as error:
             detail = (error.stderr or "").strip()
-            raise ClaudeCliError(detail or "Ouverture du Terminal impossible.", "open_failed")
+            raise ClaudeCliError(
+                detail or "Ouverture du Terminal impossible.", "open_failed"
+            ) from error
         except subprocess.TimeoutExpired:
-            raise ClaudeCliError("Ouverture du Terminal trop longue.", "timeout")
+            raise ClaudeCliError("Ouverture du Terminal trop longue.", "timeout") from None
         except OSError as error:
-            raise ClaudeCliError(f"Ouverture impossible : {error}", "open_failed")
+            raise ClaudeCliError(f"Ouverture impossible : {error}", "open_failed") from error
 
 
 def _osa_quote(text: str) -> str:

@@ -1,16 +1,17 @@
 """ApplicationServices (AX) backend: the only code that talks to the macOS Accessibility API."""
+
 from __future__ import annotations
 
 import ctypes
 from ctypes import util
 
+from jarvis.tools.accessibility_attributes import AXAttributesMixin
 from jarvis.tools.accessibility_common import (
     AX_ERROR_CODES,
     AccessibilityError,
 )
-from jarvis.tools.accessibility_windows import AXWindowsMixin
 from jarvis.tools.accessibility_elements import AXElementsMixin
-from jarvis.tools.accessibility_attributes import AXAttributesMixin
+from jarvis.tools.accessibility_windows import AXWindowsMixin
 
 
 class ApplicationServicesAccessibilityBackend(
@@ -28,9 +29,7 @@ class ApplicationServicesAccessibilityBackend(
             else self._load_framework("ApplicationServices")
         )
         self.core_graphics = (
-            core_graphics
-            if core_graphics is not None
-            else self._load_framework("CoreGraphics")
+            core_graphics if core_graphics is not None else self._load_framework("CoreGraphics")
         )
         self.core_foundation = (
             core_foundation
@@ -85,7 +84,9 @@ class ApplicationServicesAccessibilityBackend(
         ]
         ax.AXUIElementSetAttributeValue.restype = ctypes.c_int32
         ax.AXUIElementIsAttributeSettable.argtypes = [
-            ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_bool),
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+            ctypes.POINTER(ctypes.c_bool),
         ]
         ax.AXUIElementIsAttributeSettable.restype = ctypes.c_int32
         ax.AXValueGetType.argtypes = [ctypes.c_void_p]

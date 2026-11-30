@@ -7,11 +7,11 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from smoke.core import (
-    Skipped,
     Context,
-    expect,
+    Skipped,
     call,
     call_ok,
+    expect,
 )
 
 
@@ -28,8 +28,11 @@ def group_memory(ctx: Context, step) -> None:
     def remember():
         result = call_ok(ctx, "remember", "fact", "dentiste", "Dr Martin a Lyon")
         state["id"] = result["memory"]["id"]
-        expect(rows("SELECT content FROM memories WHERE id = ?", state["id"])
-               == [("Dr Martin a Lyon",)], "souvenir absent de la base")
+        expect(
+            rows("SELECT content FROM memories WHERE id = ?", state["id"])
+            == [("Dr Martin a Lyon",)],
+            "souvenir absent de la base",
+        )
         expect(stat.S_IMODE(db.stat().st_mode) == 0o600, "base lisible par d'autres")
 
     def recall():
@@ -39,16 +42,22 @@ def group_memory(ctx: Context, step) -> None:
     def secret():
         result = call(ctx, "remember", "fact", "wifi", "mot de passe hunter2")
         expect(result.get("error_code") == "secret_refused", f"secret accepte : {result}")
-        expect(not rows("SELECT 1 FROM memories WHERE content LIKE '%hunter2%'"),
-               "secret ecrit en base")
+        expect(
+            not rows("SELECT 1 FROM memories WHERE content LIKE '%hunter2%'"),
+            "secret ecrit en base",
+        )
 
     def propose():
         result = call_ok(ctx, "propose_memory", "person", "Marie", "Marie Dupont")
-        expect(not rows("SELECT 1 FROM memories WHERE subject = 'Marie'"),
-               "enregistre avant confirmation")
+        expect(
+            not rows("SELECT 1 FROM memories WHERE subject = 'Marie'"),
+            "enregistre avant confirmation",
+        )
         call_ok(ctx, "confirm_action", result["token"])
-        expect(rows("SELECT source FROM memories WHERE subject = 'Marie'") == [("inferred",)],
-               "non enregistre apres confirmation")
+        expect(
+            rows("SELECT source FROM memories WHERE subject = 'Marie'") == [("inferred",)],
+            "non enregistre apres confirmation",
+        )
 
     def forget():
         call_ok(ctx, "forget", state["id"])
@@ -58,8 +67,10 @@ def group_memory(ctx: Context, step) -> None:
         result = call_ok(ctx, "recent_activity", 5)
         tools = [e.get("tool") for e in result.get("episodes", [])]
         expect("remember" in tools, f"journal : {tools}")
-        expect(not rows("SELECT 1 FROM episodes WHERE target LIKE '%Martin%'"),
-               "contenu du souvenir dans le journal")
+        expect(
+            not rows("SELECT 1 FROM episodes WHERE target LIKE '%Martin%'"),
+            "contenu du souvenir dans le journal",
+        )
 
     step("remember", remember, critical=True)
     step("recent_activity (journal)", journal)
@@ -87,8 +98,10 @@ def group_missions(ctx: Context, step) -> None:
     def purge():
         prep = call_ok(ctx, "clear_personal_data", "missions")
         confirmed = call_ok(ctx, "confirm_action", prep["token"])
-        expect(confirmed.get("cleared", {}).get("missions", 0) >= 1,
-               f"missions non effacees : {confirmed}")
+        expect(
+            confirmed.get("cleared", {}).get("missions", 0) >= 1,
+            f"missions non effacees : {confirmed}",
+        )
         after = call_ok(ctx, "recent_missions", 10)
         expect(after.get("count") == 0, f"historique non vide apres effacement : {after}")
 
@@ -110,7 +123,7 @@ def group_knowledge(ctx: Context, step) -> None:
         try:
             results = provider.search("France", mode=SearchMode.NEWS)
         except Exception as error:
-            raise Skipped(f"pas de reseau : {error}")
+            raise Skipped(f"pas de reseau : {error}") from error
         expect(len(results) >= 1, "aucun resultat d'actualite")
         first = results[0]
         expect(first.url.startswith("http"), f"url invalide : {first.url}")
@@ -121,7 +134,7 @@ def group_knowledge(ctx: Context, step) -> None:
         try:
             results = provider.search("Wikipedia", mode=SearchMode.GENERAL)
         except Exception as error:
-            raise Skipped(f"pas de reseau : {error}")
+            raise Skipped(f"pas de reseau : {error}") from error
         # General scraping is best effort; tolerate zero but verify shape if any.
         if not results:
             raise Skipped("aucun resultat general (scraping best effort)")
@@ -166,8 +179,10 @@ def group_context(ctx: Context, step) -> None:
 
     def recall():
         result = call_ok(ctx, "recall_context")
-        expect("on teste le smoke du contexte" in result.get("context", []),
-               "le contexte retenu n'est pas rappele")
+        expect(
+            "on teste le smoke du contexte" in result.get("context", []),
+            "le contexte retenu n'est pas rappele",
+        )
 
     def clear_confirmed():
         prep = call_ok(ctx, "clear_personal_data", "context")
@@ -189,7 +204,7 @@ def group_shortcuts(ctx: Context, step) -> None:
         try:
             result = call(ctx, "list_shortcuts")
         except Exception as error:
-            raise Skipped(f"shortcuts indisponible : {error}")
+            raise Skipped(f"shortcuts indisponible : {error}") from error
         if not result.get("ok"):
             raise Skipped(f"liste indisponible : {result.get('error_code')}")
         expect("count" in result, "count manquant")
@@ -274,7 +289,7 @@ def group_search(ctx: Context, step) -> None:
         try:
             result = call(ctx, "search_files_by_content", "jarvis")
         except Exception as error:
-            raise Skipped(f"spotlight indisponible : {error}")
+            raise Skipped(f"spotlight indisponible : {error}") from error
         expect(result.get("ok") is True, f"recherche -> {result.get('error_code')}")
         expect(result.get("result_count", 0) >= 0, "result_count manquant")
 
@@ -288,7 +303,9 @@ def group_reminders(ctx: Context, step) -> None:
     def set_one():
         when = (datetime.now() + timedelta(days=1)).isoformat(timespec="minutes")
         result = call_ok(ctx, "set_reminder", "Rappel smoke test", when)
-        expect("requires_confirmation" not in result, "un rappel ne doit pas demander de confirmation")
+        expect(
+            "requires_confirmation" not in result, "un rappel ne doit pas demander de confirmation"
+        )
         state["id"] = result["reminder_id"]
 
     def list_them():
@@ -331,7 +348,7 @@ def group_calendar(ctx: Context, step) -> None:
         try:
             result = call(ctx, "list_calendar_events", 0)
         except Exception as error:
-            raise Skipped(f"agenda indisponible : {error}")
+            raise Skipped(f"agenda indisponible : {error}") from error
         if not result.get("ok"):
             raise Skipped(f"agenda non lisible : {result.get('error_code')}")
         expect("event_count" in result, "event_count manquant")

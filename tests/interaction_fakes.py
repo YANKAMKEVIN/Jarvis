@@ -1,4 +1,5 @@
 """Shared fakes for the interaction capability tests (apps, windows, UI, keyboard, clipboard)."""
+
 import unittest
 
 from jarvis.capabilities.interaction import InteractionCapability

@@ -3,6 +3,7 @@
 Built by ``build(registry)``; ``jarvis.live.registry`` assembles every
 toolset into the voice and planner tool lists.
 """
+
 import asyncio
 from typing import TYPE_CHECKING, Any
 
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
 
 def build(registry: "ToolRegistry") -> dict[str, Any]:
     """Return this group's tools by name, bound to ``registry``."""
+
     @function_tool(
         name="capture_screen",
         description=(
@@ -126,7 +128,7 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
             "cliquer ou taper, utilise Accessibility, jamais ce tool."
         ),
     )
-    @registry._journaled('describe_screen')
+    @registry._journaled("describe_screen")
     @registry._desktop_access
     async def describe_screen(
         target: str = "window",
@@ -158,14 +160,17 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
             "demande explicite de regarder par la camera, jamais pour l'ecran."
         ),
     )
-    @registry._journaled('describe_camera')
+    @registry._journaled("describe_camera")
     async def describe_camera(question: str | None = None) -> dict:
         """Take one camera still, describe it, delete it (read-only)."""
         guard = registry._vision_guard("describe_camera")
         if guard is not None:
             return guard
-        debug_live("tool_call", tool="describe_camera",
-                   question_length=len(question) if isinstance(question, str) else None)
+        debug_live(
+            "tool_call",
+            tool="describe_camera",
+            question_length=len(question) if isinstance(question, str) else None,
+        )
         async with registry.vision_lock:
             result = await asyncio.to_thread(registry.camera.describe, question)
         registry._debug_tool_result("describe_camera", result)
@@ -183,7 +188,7 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
             "action. Pour agir, utilise Accessibility."
         ),
     )
-    @registry._journaled('ask_about_screen')
+    @registry._journaled("ask_about_screen")
     @registry._desktop_access
     async def ask_about_screen(
         question: str,

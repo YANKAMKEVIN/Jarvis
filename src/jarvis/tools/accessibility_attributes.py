@@ -1,15 +1,16 @@
 """AX attribute reads and CoreFoundation conversions."""
+
 from __future__ import annotations
 
 import ctypes
 
 from jarvis.tools.accessibility_common import (
-    AccessibilityError,
-    CGPoint,
-    CGSize,
     K_CFNUMBER_SINT32,
     K_CFSTRING_UTF8,
     SOFT_ATTRIBUTE_ERROR_CODES,
+    AccessibilityError,
+    CGPoint,
+    CGSize,
 )
 
 
@@ -136,9 +137,7 @@ class AXAttributesMixin:
         if not value:
             return None
 
-        if self.core_foundation.CFGetTypeID(value) != (
-            self.core_foundation.CFNumberGetTypeID()
-        ):
+        if self.core_foundation.CFGetTypeID(value) != (self.core_foundation.CFNumberGetTypeID()):
             return None
 
         output = ctypes.c_int32()
@@ -157,10 +156,13 @@ class AXAttributesMixin:
 
         if type_id == self.core_foundation.CFStringGetTypeID():
             length = self.core_foundation.CFStringGetLength(value)
-            max_size = self.core_foundation.CFStringGetMaximumSizeForEncoding(
-                length,
-                K_CFSTRING_UTF8,
-            ) + 1
+            max_size = (
+                self.core_foundation.CFStringGetMaximumSizeForEncoding(
+                    length,
+                    K_CFSTRING_UTF8,
+                )
+                + 1
+            )
             buffer = ctypes.create_string_buffer(max_size)
 
             if self.core_foundation.CFStringGetCString(

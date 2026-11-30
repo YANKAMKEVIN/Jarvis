@@ -1,4 +1,5 @@
 """Live POC: configuration and logging privacy."""
+
 import logging
 import os
 import pathlib
@@ -169,8 +170,6 @@ class LiveLoggingPrivacyTest(unittest.TestCase):
         install_livekit_pii_log_filter()
 
         filters = [
-            item
-            for item in logger.filters
-            if item.__class__.__name__ == "LiveKitPIILogFilter"
+            item for item in logger.filters if item.__class__.__name__ == "LiveKitPIILogFilter"
         ]
         self.assertEqual(len(filters), 1)

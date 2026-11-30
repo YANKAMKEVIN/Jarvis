@@ -244,8 +244,14 @@ class MemoryStoreModulesTest(unittest.TestCase):
     def test_store_reexports_the_records_unchanged(self):
         from jarvis.memory import records
 
-        for name in ("MemoryError", "Memory", "Episode", "Mission",
-                     "_ClosingConnection", "_SCHEMA"):
+        for name in (
+            "MemoryError",
+            "Memory",
+            "Episode",
+            "Mission",
+            "_ClosingConnection",
+            "_SCHEMA",
+        ):
             self.assertIs(getattr(memory_store, name), getattr(records, name), name)
         self.assertIs(memory_store.MemoryError, MemoryError)
         self.assertIn("CREATE VIRTUAL TABLE", records._SCHEMA)

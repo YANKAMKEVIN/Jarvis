@@ -1,4 +1,5 @@
 """Memory: Live tools (remember, recall, forget) exposed to the voice assistant."""
+
 import asyncio
 import os
 import unittest
@@ -9,12 +10,11 @@ from unittest.mock import patch
 from jarvis.capabilities.memory import MemoryCapability
 from jarvis.capabilities.results import ToolResult
 from jarvis.live.registry import create_live_registry, create_live_tools
-
 from memory_fakes import (
     BrokenStore,
-    TempMemoryMixin,
     RecordingInteraction,
     RecordingMessaging,
+    TempMemoryMixin,
 )
 
 
@@ -91,9 +91,7 @@ class LiveMemoryToolsTest(TempMemoryMixin, unittest.TestCase):
         tools = self.make_tools()
         self.memory.remember("person", "ma mère", "Maman ❤️")
 
-        result = asyncio.run(
-            tools["prepare_send_message"]("WhatsApp", "J'arrive", "ma mere")
-        )
+        result = asyncio.run(tools["prepare_send_message"]("WhatsApp", "J'arrive", "ma mere"))
 
         self.assertTrue(result["ok"])
         self.assertTrue(result["recipient_from_memory"])
@@ -113,9 +111,7 @@ class LiveMemoryToolsTest(TempMemoryMixin, unittest.TestCase):
     def test_actions_are_journaled_without_content(self):
         tools = self.make_tools()
 
-        prepared = asyncio.run(
-            tools["prepare_send_message"]("WhatsApp", "TEXTE_PRIVE", "Paul")
-        )
+        prepared = asyncio.run(tools["prepare_send_message"]("WhatsApp", "TEXTE_PRIVE", "Paul"))
         self.registry.note_user_turn()
         asyncio.run(tools["confirm_action"](prepared["token"]))
         activity = asyncio.run(tools["recent_activity"]())
@@ -136,7 +132,8 @@ class LiveMemoryToolsTest(TempMemoryMixin, unittest.TestCase):
         tools = {
             tool.info.name: tool
             for tool in create_live_tools(
-                browser_capability=FakeBrowser(), memory_capability=self.memory,
+                browser_capability=FakeBrowser(),
+                memory_capability=self.memory,
             )
         }
 

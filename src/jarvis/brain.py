@@ -79,11 +79,7 @@ class LocalBrain:
             "eval_count",
         }
 
-        return {
-            name: data[name]
-            for name in metric_names
-            if name in data
-        }
+        return {name: data[name] for name in metric_names if name in data}
 
     @staticmethod
     def _debug_llm_payload(payload: dict) -> None:
@@ -102,11 +98,7 @@ class LocalBrain:
 
         print()
         print("OLLAMA OPTIONS:")
-        options = {
-            key: value
-            for key, value in payload.items()
-            if key != "messages"
-        }
+        options = {key: value for key, value in payload.items() if key != "messages"}
         print(json.dumps(options, ensure_ascii=False, indent=2))
         print("============== END JARVIS LLM DEBUG ==============")
 
@@ -225,17 +217,21 @@ Message utilisateur :
         return json.loads(answer)
 
     def think(self, message: str) -> str:
-        self.messages.append({
-            "role": "user",
-            "content": message,
-        })
+        self.messages.append(
+            {
+                "role": "user",
+                "content": message,
+            }
+        )
 
         answer = self._chat(self.messages)
 
-        self.messages.append({
-            "role": "assistant",
-            "content": answer,
-        })
+        self.messages.append(
+            {
+                "role": "assistant",
+                "content": answer,
+            }
+        )
 
         return answer
 
@@ -248,22 +244,15 @@ Message utilisateur :
     ) -> str:
         context = self._format_sources_for_prompt(sources)
         news_instructions = ""
-        today_count = sum(
-            1
-            for source in sources
-            if source.temporal_status.value == "TODAY"
-        )
+        today_count = sum(1 for source in sources if source.temporal_status.value == "TODAY")
 
-        if (
-            search_mode is not None
-            and search_mode.value == "news"
-        ):
+        if search_mode is not None and search_mode.value == "news":
             reference_date = (
                 self._format_reference_date(current_date)
                 if current_date is not None
                 else "non fournie"
             )
-            news_instructions = """
+            news_instructions = f"""
 La question demande des actualites.
 - Date locale de reference : {reference_date}.
 - Nombre de sources marquees TODAY : {today_count}.
@@ -287,7 +276,7 @@ La question demande des actualites.
 - n'invente jamais une date ou un evenement absent des sources
 - ne transforme pas une information non datee en actualite du jour sans preuve
 - si les sources ne permettent pas d'etablir la recence, indique cette limite precisement
-""".format(reference_date=reference_date, today_count=today_count)
+"""
 
         prompt = f"""
 Tu es Jarvis, l'assistant personnel local de l'utilisateur.
@@ -319,12 +308,14 @@ Sources recuperees :
 {context}
 """
 
-        return self._chat([
-            {
-                "role": "user",
-                "content": prompt,
-            }
-        ])
+        return self._chat(
+            [
+                {
+                    "role": "user",
+                    "content": prompt,
+                }
+            ]
+        )
 
     @staticmethod
     def _format_sources_for_prompt(sources: list["SearchResult"]) -> str:
@@ -332,28 +323,26 @@ Sources recuperees :
 
         for index, source in enumerate(sources, start=1):
             blocks.append(
-                "\n".join([
-                    f"Source {index}",
-                    f"Titre : {source.title}",
-                    f"URL : {source.url}",
-                    f"Date : {source.published_date or 'DATE INCONNUE'}",
-                    f"Date brute alternative : {source.pubdate or 'non fournie'}",
-                    "Date interpretee par Jarvis : "
-                    + (
-                        source.normalized_datetime.isoformat()
-                        if source.normalized_datetime
-                        else "DATE INCONNUE"
-                    ),
-                    f"Statut temporel : {source.temporal_status.value}",
-                    f"Type de source : {source.source_type.value}",
-                    "Moteurs : "
-                    + (
-                        ", ".join(source.engines)
-                        if source.engines
-                        else "non precise"
-                    ),
-                    f"Extrait : {source.snippet}",
-                ])
+                "\n".join(
+                    [
+                        f"Source {index}",
+                        f"Titre : {source.title}",
+                        f"URL : {source.url}",
+                        f"Date : {source.published_date or 'DATE INCONNUE'}",
+                        f"Date brute alternative : {source.pubdate or 'non fournie'}",
+                        "Date interpretee par Jarvis : "
+                        + (
+                            source.normalized_datetime.isoformat()
+                            if source.normalized_datetime
+                            else "DATE INCONNUE"
+                        ),
+                        f"Statut temporel : {source.temporal_status.value}",
+                        f"Type de source : {source.source_type.value}",
+                        "Moteurs : "
+                        + (", ".join(source.engines) if source.engines else "non precise"),
+                        f"Extrait : {source.snippet}",
+                    ]
+                )
             )
 
         return "\n\n".join(blocks)

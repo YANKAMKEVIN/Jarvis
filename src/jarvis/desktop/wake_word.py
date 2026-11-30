@@ -5,6 +5,7 @@ network connection except the one-time model download in `load_engine`, which
 fetches model files, never audio. PortAudio callbacks only enqueue; scoring
 happens on a dedicated thread so capture never blocks.
 """
+
 from __future__ import annotations
 
 import os
@@ -89,11 +90,13 @@ class OpenWakeWordEngine:
 def load_engine(download=True):
     try:
         import numpy
-        import openwakeword
+        import openwakeword  # noqa: F401  (availability check)
         from openwakeword.model import Model
     except (ImportError, OSError):
-        raise WakeWordUnavailable("Mot d’éveil indisponible. Installez-le : "
-                                  "python -m pip install -e '.[desktop,live,wake]'.") from None
+        raise WakeWordUnavailable(
+            "Mot d’éveil indisponible. Installez-le : "
+            "python -m pip install -e '.[desktop,live,wake]'."
+        ) from None
 
     def build():
         return Model(wakeword_models=[WAKE_MODEL], inference_framework="onnx")
@@ -102,16 +105,21 @@ def load_engine(download=True):
         return OpenWakeWordEngine(build(), numpy)
     except Exception:
         if not download:
-            raise WakeWordUnavailable("Modèle « hey_jarvis » introuvable. Lancez Jarvis une fois "
-                                      "avec Internet pour le télécharger.") from None
+            raise WakeWordUnavailable(
+                "Modèle « hey_jarvis » introuvable. Lancez Jarvis une fois "
+                "avec Internet pour le télécharger."
+            ) from None
     try:
         # Model files only (a few MB from the openWakeWord GitHub release).
         from openwakeword.utils import download_models
+
         download_models(model_names=[WAKE_MODEL])
         return OpenWakeWordEngine(build(), numpy)
     except Exception:
-        raise WakeWordUnavailable("Le modèle local du mot d’éveil n’a pas pu être chargé. "
-                                  "Vérifiez Internet pour le premier téléchargement, puis réessayez.") from None
+        raise WakeWordUnavailable(
+            "Le modèle local du mot d’éveil n’a pas pu être chargé. "
+            "Vérifiez Internet pour le premier téléchargement, puis réessayez."
+        ) from None
 
 
 class WakeWordDetector:

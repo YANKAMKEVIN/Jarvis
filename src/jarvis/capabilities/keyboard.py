@@ -13,11 +13,7 @@ class KeyboardCapability:
         keyboard_tools=None,
     ):
         self.security = security if security is not None else SecurityManager()
-        self.keyboard_tools = (
-            keyboard_tools
-            if keyboard_tools is not None
-            else KeyboardTools()
-        )
+        self.keyboard_tools = keyboard_tools if keyboard_tools is not None else KeyboardTools()
 
     def type_text(self, text: str) -> ToolResult:
         try:
@@ -148,10 +144,7 @@ class KeyboardCapability:
         if decision.requires_confirmation:
             return ToolResult.failure(
                 action=action,
-                message=(
-                    "Cette action necessite une confirmation non disponible "
-                    "en mode Live."
-                ),
+                message=("Cette action necessite une confirmation non disponible en mode Live."),
                 error_code="confirmation_required",
                 requires_confirmation=True,
                 reason=decision.reason,

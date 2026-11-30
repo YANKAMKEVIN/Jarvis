@@ -3,6 +3,7 @@
 Built by ``build(registry)``; ``jarvis.live.registry`` assembles every
 toolset into the voice and planner tool lists.
 """
+
 import asyncio
 from typing import TYPE_CHECKING, Any
 
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
 
 def build(registry: "ToolRegistry") -> dict[str, Any]:
     """Return this group's tools by name, bound to ``registry``."""
+
     @function_tool(
         name="get_clipboard_text",
         description=(
@@ -94,7 +96,8 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         debug_live("tool_call", tool="rewrite_clipboard")
         async with registry.clipboard_lock:
             result = await asyncio.to_thread(
-                registry.text_workshop.rewrite_clipboard, instruction,
+                registry.text_workshop.rewrite_clipboard,
+                instruction,
             )
         registry._debug_tool_result("rewrite_clipboard", result)
         return result.to_livekit_dict()

@@ -12,6 +12,7 @@ tools, so confirmations and safe mode apply unchanged.
 Search path: ~/Library/Application Support/Jarvis/skills, or the folders in
 JARVIS_SKILLS_PATH (separated by ':').
 """
+
 from __future__ import annotations
 
 import os
@@ -53,9 +54,10 @@ def _front_matter(text: str) -> tuple[dict, str] | None:
     end = text.find("\n---", 3)
     if end < 0:
         return None
-    header, body = text[3:end], text[end + 4:]
+    header, body = text[3:end], text[end + 4 :]
     try:
         import yaml
+
         data = yaml.safe_load(header)
     except ImportError:  # pragma: no cover - yaml ships with the live extras
         data = dict(
@@ -95,7 +97,9 @@ class SkillLibrary:
     def skills(self) -> dict[str, Skill]:
         if self._skills is None:
             found: dict[str, Skill] = {}
-            for root in self._directories if self._directories is not None else default_skill_dirs():
+            for root in (
+                self._directories if self._directories is not None else default_skill_dirs()
+            ):
                 try:
                     candidates = sorted(root.glob("*/SKILL.md"))
                 except OSError:
@@ -124,7 +128,9 @@ class SkillLibrary:
         skill = self.skills().get((name or "").strip())
         if skill is None:
             known = ", ".join(sorted(self.skills())) or "aucune"
-            return ToolResult.failure(action, f"Skill inconnue : {name}. Skills installees : {known}.", "skill_not_found")
+            return ToolResult.failure(
+                action, f"Skill inconnue : {name}. Skills installees : {known}.", "skill_not_found"
+            )
         if file:
             return self._read_bundled(skill, file)
         try:
@@ -132,7 +138,9 @@ class SkillLibrary:
         except (OSError, UnicodeDecodeError):
             parsed = None
         if parsed is None:
-            return ToolResult.failure(action, f"La skill {skill.name} est illisible.", "skill_unreadable")
+            return ToolResult.failure(
+                action, f"La skill {skill.name} est illisible.", "skill_unreadable"
+            )
         body = parsed[1]
         files = sorted(
             str(path.relative_to(skill.folder))
@@ -155,19 +163,28 @@ class SkillLibrary:
         folder = skill.folder.resolve()
         target = (folder / file).resolve()
         if not target.is_relative_to(folder) or not target.is_file():
-            return ToolResult.failure(action, f"Fichier absent de la skill {skill.name} : {file}.", "skill_file_not_found")
+            return ToolResult.failure(
+                action, f"Fichier absent de la skill {skill.name} : {file}.", "skill_file_not_found"
+            )
         if target.suffix.lower() not in _TEXT_SUFFIXES:
             return ToolResult.failure(
-                action, "Seuls les fichiers texte de reference sont lisibles ; les scripts ne sont jamais executes.",
+                action,
+                "Seuls les fichiers texte de reference sont lisibles ; les scripts ne sont jamais executes.",
                 "skill_file_not_text",
             )
         try:
             if target.stat().st_size > MAX_SKILL_FILE_BYTES:
-                return ToolResult.failure(action, "Fichier de skill trop volumineux.", "skill_file_too_large")
+                return ToolResult.failure(
+                    action, "Fichier de skill trop volumineux.", "skill_file_too_large"
+                )
             text = target.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             return ToolResult.failure(action, "Fichier de skill illisible.", "skill_unreadable")
         return ToolResult.success(
-            action, "Fichier de reference de la skill.", skill=skill.name, file=file,
-            content=text[:MAX_INSTRUCTIONS_CHARS], truncated=len(text) > MAX_INSTRUCTIONS_CHARS,
+            action,
+            "Fichier de reference de la skill.",
+            skill=skill.name,
+            file=file,
+            content=text[:MAX_INSTRUCTIONS_CHARS],
+            truncated=len(text) > MAX_INSTRUCTIONS_CHARS,
         )

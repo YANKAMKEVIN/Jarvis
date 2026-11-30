@@ -15,8 +15,9 @@ from __future__ import annotations
 import os
 import sqlite3
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 ACTIVITY_RETENTION_SECONDS = 30 * 24 * 3600
 ACTIVITY_KINDS = ("tool", "wake", "alert")
@@ -65,8 +66,10 @@ class ActivityStore:
             return
         conn = self._connect()
         try:
-            conn.execute("INSERT INTO events (ts, kind, name, detail, level) VALUES (?, ?, ?, ?, ?)",
-                         (self._clock(), kind, name, _clean(detail, _MAX_DETAIL), _clean(level, 16)))
+            conn.execute(
+                "INSERT INTO events (ts, kind, name, detail, level) VALUES (?, ?, ?, ?, ?)",
+                (self._clock(), kind, name, _clean(detail, _MAX_DETAIL), _clean(level, 16)),
+            )
             conn.commit()
         finally:
             conn.close()
@@ -74,10 +77,12 @@ class ActivityStore:
     def count(self, kind: str, since: float | None = None) -> int:
         conn = self._connect()
         try:
-            return int(conn.execute(
-                "SELECT COUNT(*) n FROM events WHERE kind = ? AND ts >= ?",
-                (kind, since if since is not None else 0.0),
-            ).fetchone()["n"])
+            return int(
+                conn.execute(
+                    "SELECT COUNT(*) n FROM events WHERE kind = ? AND ts >= ?",
+                    (kind, since if since is not None else 0.0),
+                ).fetchone()["n"]
+            )
         finally:
             conn.close()
 
@@ -90,7 +95,9 @@ class ActivityStore:
                 "WHERE kind = ? AND ts >= ? GROUP BY name ORDER BY n DESC, last_ts DESC LIMIT ?",
                 (kind, since if since is not None else 0.0, max(1, int(limit))),
             ).fetchall()
-            return [{"name": r["name"], "count": int(r["n"]), "last_ts": r["last_ts"]} for r in rows]
+            return [
+                {"name": r["name"], "count": int(r["n"]), "last_ts": r["last_ts"]} for r in rows
+            ]
         finally:
             conn.close()
 
@@ -129,8 +136,9 @@ class ActivityStore:
         if not initialized:
             conn.executescript(_SCHEMA)
             self._initialized_path = path
-        conn.execute("DELETE FROM events WHERE ts <= ?",
-                     (self._clock() - ACTIVITY_RETENTION_SECONDS,))
+        conn.execute(
+            "DELETE FROM events WHERE ts <= ?", (self._clock() - ACTIVITY_RETENTION_SECONDS,)
+        )
         return conn
 
 
@@ -144,8 +152,9 @@ def default_store() -> ActivityStore:
     return _default
 
 
-def log_event(kind: str, name: str, detail: str = "", level: str = "",
-              store: ActivityStore | None = None) -> None:
+def log_event(
+    kind: str, name: str, detail: str = "", level: str = "", store: ActivityStore | None = None
+) -> None:
     """Record one event; never raises."""
     if os.environ.get("JARVIS_ACTIVITY_DISABLED"):
         return

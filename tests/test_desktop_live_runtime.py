@@ -1,13 +1,13 @@
 """Desktop live runtime: voice lifecycle, devices, errors, notifications and receipts."""
+
 import asyncio
 from types import SimpleNamespace as NS
-
-from jarvis.desktop.live_runtime import LiveRuntime, VoiceSetupError
 
 from desktop_live_runtime_fakes import (
     components,
     until,
 )
+from jarvis.desktop.live_runtime import LiveRuntime, VoiceSetupError
 
 
 def test_voice_lifecycle_mute_interrupt_transcripts_and_cleanup():
@@ -28,8 +28,11 @@ def test_voice_lifecycle_mute_interrupt_transcripts_and_cleanup():
         await until(lambda: c.session.interrupts == 1)
         runtime.stop()
         await asyncio.wait_for(task, 1)
-        assert c.audio.closed and c.model.closed and c.session.closed and c.assistant.registry.closed
+        assert (
+            c.audio.closed and c.model.closed and c.session.closed and c.assistant.registry.closed
+        )
         assert events[-1] == {"type": "state", "state": "off", "mic_open": False, "message": ""}
+
     asyncio.run(scenario())
 
 
@@ -46,6 +49,7 @@ def test_stopping_during_connection_never_opens_microphone():
         assert c.audio.closed and c.model.closed and c.session.closed
         assert not any(e.get("mic_open") for e in events)
         assert events[-1]["state"] == "off"
+
     asyncio.run(scenario())
 
 
@@ -63,13 +67,16 @@ def test_failures_always_release_devices_and_never_echo_secrets():
             assert c.audio.closed and c.model.closed and c.session.closed
             assert events[-1]["state"] == "error" and not events[-1]["mic_open"]
             assert "SECRET" not in str(events) and "PRIVATE_AUDIO" not in str(events)
+
     asyncio.run(scenario())
 
 
 def test_stop_before_start_skips_setup_and_fatal_close_reports_error():
     async def scenario():
         events = []
-        runtime = LiveRuntime(events.append, prepare=lambda: (_ for _ in ()).throw(AssertionError()))
+        runtime = LiveRuntime(
+            events.append, prepare=lambda: (_ for _ in ()).throw(AssertionError())
+        )
         runtime.stop()
         await runtime.run()
         assert events[-1]["state"] == "off"
@@ -80,15 +87,18 @@ def test_stop_before_start_skips_setup_and_fatal_close_reports_error():
         c.session.handlers["close"](NS(error=RuntimeError("PRIVATE")))
         await task
         assert events[-1]["state"] == "error"
+
     asyncio.run(scenario())
 
 
 def test_missing_setup_is_actionable_and_never_creates_devices():
     def missing():
         raise VoiceSetupError("Clé Gemini manquante.")
+
     events = []
-    runtime = LiveRuntime(events.append, prepare=missing,
-                          factory=lambda: (_ for _ in ()).throw(AssertionError()))
+    runtime = LiveRuntime(
+        events.append, prepare=missing, factory=lambda: (_ for _ in ()).throw(AssertionError())
+    )
     asyncio.run(runtime.run())
     assert events[-1]["state"] == "error"
     assert events[-1]["message"] == "Clé Gemini manquante."
@@ -97,9 +107,11 @@ def test_missing_setup_is_actionable_and_never_creates_devices():
 def test_stop_closes_microphone_even_while_interruption_is_pending():
     async def scenario():
         c = components()
+
         async def delayed_interrupt():
             c.session.interrupts += 1
             await asyncio.Event().wait()
+
         c.session.interrupt = delayed_interrupt
         events = []
         runtime = LiveRuntime(events.append, factory=lambda: c, prepare=lambda: None)
@@ -110,30 +122,35 @@ def test_stop_closes_microphone_even_while_interruption_is_pending():
         runtime.stop()
         await asyncio.wait_for(task, 1)
         assert c.audio.closed and not c.audio.mic_open
-        assert events[-1]['state'] == 'off'
+        assert events[-1]["state"] == "off"
+
     asyncio.run(scenario())
 
 
 def test_setup_stage_errors_report_location_without_provider_payload():
     from jarvis.desktop.live_runtime import setup_step
+
     def failing():
-        raise TypeError('SECRET_API_KEY_AND_PROVIDER_PAYLOAD')
+        raise TypeError("SECRET_API_KEY_AND_PROVIDER_PAYLOAD")
+
     try:
-        setup_step('agent_session', failing)
+        setup_step("agent_session", failing)
     except VoiceSetupError as error:
-        assert error.stage == 'agent_session' and error.error_type == 'TypeError'
-        assert 'SECRET' not in str(error)
-        assert 'SECRET' not in str(error.frames)
-        assert any('failing' in frame for frame in error.frames)
+        assert error.stage == "agent_session" and error.error_type == "TypeError"
+        assert "SECRET" not in str(error)
+        assert "SECRET" not in str(error.frames)
+        assert any("failing" in frame for frame in error.frames)
     else:
-        raise AssertionError('Expected stage failure')
+        raise AssertionError("Expected stage failure")
 
 
 def test_turn_notifications_omit_words_and_deduplicate_ids_only():
     events = []
     runtime = LiveRuntime(events.append)
+
     def event(item_id):
         return NS(item=NS(id=item_id, role="user", text_content="PRIVATE_WORDS"))
+
     runtime._conversation(event("same-id"))
     runtime._conversation(event("same-id"))
     runtime._conversation(event("new-id"))  # A deliberate repeated phrase is valid.
@@ -157,22 +174,29 @@ def test_suppression_changes_are_reported_without_closing_microphone():
         await until(lambda: events[-1].get("input_suppressed") is False)
         runtime.stop()
         await asyncio.wait_for(task, 1)
+
     asyncio.run(scenario())
 
 
 def test_tool_receipts_are_based_on_real_results_and_omit_private_data():
     events = []
     runtime = LiveRuntime(events.append)
-    calls = [NS(name='open_app', arguments='PRIVATE_APP'), NS(name='set_reminder'),
-             NS(name='open_file'), NS(name='unknown_PRIVATE_NAME')]
-    outputs = [NS(is_error=False, output='{"ok": true, "secret": "PRIVATE_TOKEN"}'),
-               NS(is_error=False, output='{"requires_confirmation": true, "token": "PRIVATE_TOKEN"}'),
-               NS(is_error=False, output='{"ok": false, "error": "PRIVATE_ERROR"}'),
-               NS(is_error=True, output='PRIVATE_PROVIDER_PAYLOAD')]
+    calls = [
+        NS(name="open_app", arguments="PRIVATE_APP"),
+        NS(name="set_reminder"),
+        NS(name="open_file"),
+        NS(name="unknown_PRIVATE_NAME"),
+    ]
+    outputs = [
+        NS(is_error=False, output='{"ok": true, "secret": "PRIVATE_TOKEN"}'),
+        NS(is_error=False, output='{"requires_confirmation": true, "token": "PRIVATE_TOKEN"}'),
+        NS(is_error=False, output='{"ok": false, "error": "PRIVATE_ERROR"}'),
+        NS(is_error=True, output="PRIVATE_PROVIDER_PAYLOAD"),
+    ]
     runtime._tools_executed(NS(function_calls=calls, function_call_outputs=outputs))
-    assert [e['status'] for e in events] == ['received', 'confirmation', 'error', 'error']
-    assert [e['label'] for e in events] == ['Application', 'Rappel', 'Fichier', 'Outil Jarvis']
-    assert 'PRIVATE' not in str(events)
+    assert [e["status"] for e in events] == ["received", "confirmation", "error", "error"]
+    assert [e["label"] for e in events] == ["Application", "Rappel", "Fichier", "Outil Jarvis"]
+    assert "PRIVATE" not in str(events)
 
 
 def test_optional_cues_follow_ready_and_mute_and_can_be_disabled():
@@ -182,79 +206,105 @@ def test_optional_cues_follow_ready_and_mute_and_can_be_disabled():
         runtime.set_sounds(True)
         task = asyncio.create_task(runtime.run())
         await until(lambda: runtime.ready)
-        assert c.audio.cues == ['ready']
+        assert c.audio.cues == ["ready"]
         runtime.set_muted(True)
         await until(lambda: not c.audio.mic_open)
-        assert c.audio.cues[-1] == 'muted'
+        assert c.audio.cues[-1] == "muted"
         runtime.set_sounds(False)
         await until(lambda: c.audio.cue_cleared)
         runtime.set_muted(False)
         await until(lambda: c.audio.mic_open)
-        assert c.audio.cues == ['ready', 'muted']
+        assert c.audio.cues == ["ready", "muted"]
         runtime.stop()
         await asyncio.wait_for(task, 1)
+
     asyncio.run(scenario())
 
 
 def test_real_task_progress_bridge_and_cancellation_request_are_separate_from_audio_interrupt():
     async def scenario():
         c = components()
+
         class Tasks:
-            status = 'running'
+            status = "running"
             requests = 0
-            def progress(self): return {'id': 'task-id', 'status': self.status, 'steps': []}
+
+            def progress(self):
+                return {"id": "task-id", "status": self.status, "steps": []}
+
             def cancel(self):
                 self.requests += 1
-                self.status = 'cancelling'
+                self.status = "cancelling"
+
         c.assistant.registry.tasks = Tasks()
         events = []
         runtime = LiveRuntime(events.append, factory=lambda: c, prepare=lambda: None)
         task = asyncio.create_task(runtime.run())
-        await until(lambda: any(e.get('type') == 'task_progress' for e in events))
+        await until(lambda: any(e.get("type") == "task_progress" for e in events))
         runtime.cancel_task()
-        await until(lambda: any(e.get('status') == 'cancelling' for e in events))
+        await until(lambda: any(e.get("status") == "cancelling" for e in events))
         assert c.assistant.registry.tasks.requests == 1 and c.session.interrupts == 0
-        c.assistant.registry.tasks.status = 'cancelled'
-        await until(lambda: any(e.get('status') == 'cancelled' for e in events))
+        c.assistant.registry.tasks.status = "cancelled"
+        await until(lambda: any(e.get("status") == "cancelled" for e in events))
         runtime.stop()
         await asyncio.wait_for(task, 1)
+
     asyncio.run(scenario())
 
 
 def test_multi_mission_bridge_preserves_each_cancellation_identifier():
     async def scenario():
         c = components()
+
         class Tasks:
             requests = []
+
             def presentations(self):
-                return [{'id': key, 'objective': key, 'status': 'running', 'steps': []} for key in ['first', 'second']]
-            def cancel(self, task_id): self.requests.append(task_id)
+                return [
+                    {"id": key, "objective": key, "status": "running", "steps": []}
+                    for key in ["first", "second"]
+                ]
+
+            def cancel(self, task_id):
+                self.requests.append(task_id)
+
         c.assistant.registry.tasks = Tasks()
         events = []
         runtime = LiveRuntime(events.append, factory=lambda: c, prepare=lambda: None)
         task = asyncio.create_task(runtime.run())
-        await until(lambda: any(e.get('type') == 'missions' for e in events))
-        runtime.cancel_task('second')
-        runtime.cancel_task('first')
-        await until(lambda: c.assistant.registry.tasks.requests == ['second', 'first'])
-        snapshot = next(e for e in events if e.get('type') == 'missions')
-        assert [m['id'] for m in snapshot['missions']] == ['first', 'second']
+        await until(lambda: any(e.get("type") == "missions" for e in events))
+        runtime.cancel_task("second")
+        runtime.cancel_task("first")
+        await until(lambda: c.assistant.registry.tasks.requests == ["second", "first"])
+        snapshot = next(e for e in events if e.get("type") == "missions")
+        assert [m["id"] for m in snapshot["missions"]] == ["first", "second"]
         assert c.session.interrupts == 0
         runtime.stop()
         await asyncio.wait_for(task, 1)
+
     asyncio.run(scenario())
 
 
 def test_registry_events_are_not_duplicated_by_sdk_receipts():
     events = []
     runtime = LiveRuntime(events.append)
-    runtime._registry_activity({'id': 'real-call', 'tool': 'open_app', 'phase': 'started'})
-    runtime._registry_activity({'id': 'real-call', 'tool': 'open_app', 'phase': 'result',
-                                'result': {'ok': True, 'state_confirmed': True}})
-    runtime._tools_executed(NS(function_calls=[NS(name='open_app', call_id='sdk-call')],
-                              function_call_outputs=[NS(is_error=False, output='{"ok":true}')]))
-    assert [e['status'] for e in events] == ['running', 'verified']
-    assert events[0]['id'] == events[1]['id']
+    runtime._registry_activity({"id": "real-call", "tool": "open_app", "phase": "started"})
+    runtime._registry_activity(
+        {
+            "id": "real-call",
+            "tool": "open_app",
+            "phase": "result",
+            "result": {"ok": True, "state_confirmed": True},
+        }
+    )
+    runtime._tools_executed(
+        NS(
+            function_calls=[NS(name="open_app", call_id="sdk-call")],
+            function_call_outputs=[NS(is_error=False, output='{"ok":true}')],
+        )
+    )
+    assert [e["status"] for e in events] == ["running", "verified"]
+    assert events[0]["id"] == events[1]["id"]
 
 
 def test_reconnect_is_a_fresh_runtime_without_replaying_tools_or_opening_muted_micro():
@@ -264,9 +314,9 @@ def test_reconnect_is_a_fresh_runtime_without_replaying_tools_or_opening_muted_m
         runtime = LiveRuntime(first_events.append, factory=lambda: first, prepare=lambda: None)
         task = asyncio.create_task(runtime.run())
         await until(lambda: runtime.ready)
-        first.session.handlers['close'](NS(error=None))  # Unexpected closure must be visible.
+        first.session.handlers["close"](NS(error=None))  # Unexpected closure must be visible.
         await asyncio.wait_for(task, 1)
-        assert first_events[-1]['state'] == 'error' and first_events[-1]['retryable']
+        assert first_events[-1]["state"] == "error" and first_events[-1]["retryable"]
         assert first.audio.closed and first.session.closed
         second = components()
         second_events = []
@@ -275,11 +325,12 @@ def test_reconnect_is_a_fresh_runtime_without_replaying_tools_or_opening_muted_m
         new_task = asyncio.create_task(fresh.run())
         await until(lambda: fresh.ready)
         assert second is not first and not second.audio.mic_open
-        assert not any(e.get('mic_open') for e in second_events)
-        assert not any(e['type'] == 'activity' for e in second_events)
+        assert not any(e.get("mic_open") for e in second_events)
+        assert not any(e["type"] == "activity" for e in second_events)
         fresh.stop()
         await asyncio.wait_for(new_task, 1)
-        assert second_events[-1]['state'] == 'off'
+        assert second_events[-1]["state"] == "off"
+
     asyncio.run(scenario())
 
 
@@ -290,11 +341,12 @@ def test_selected_devices_are_configured_before_connection():
         c.audio.configure_devices = lambda a, b: chosen.append((a, b))
         events = []
         runtime = LiveRuntime(events.append, factory=lambda: c, prepare=lambda: None)
-        choice = {'name': 'Mic', 'hostapi': 'Core Audio'}
+        choice = {"name": "Mic", "hostapi": "Core Audio"}
         runtime.set_devices(choice, None)
         task = asyncio.create_task(runtime.run())
         await until(lambda: runtime.ready)
         assert chosen == [(choice, None)]
         runtime.stop()
         await task
+
     asyncio.run(scenario())

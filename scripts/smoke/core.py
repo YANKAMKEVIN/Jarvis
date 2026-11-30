@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-
 SMOKE_TEXT = "Jarvis smoke test 42"
 
 
@@ -48,10 +47,10 @@ class Context:
 def permissions() -> dict[str, bool]:
     """TCC grants of the *responsible* app (Terminal, iTerm, Claude...)."""
     ax = ctypes.cdll.LoadLibrary(
-        "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
+        "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices"
+    )
     ax.AXIsProcessTrusted.restype = ctypes.c_bool
-    cg = ctypes.cdll.LoadLibrary(
-        "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+    cg = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
     cg.CGPreflightScreenCaptureAccess.restype = ctypes.c_bool
     return {
         "accessibility": bool(ax.AXIsProcessTrusted()),

@@ -1,4 +1,5 @@
 """Bounded text extraction from text, DOCX and PDF files."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -30,7 +31,7 @@ class FileReadingMixin:
                 with resolved.open("rb") as stream:
                     raw = stream.read(cap * 4 + 1)  # a char is up to 4 UTF-8 bytes
             except OSError as error:
-                raise FileSystemError(f"Lecture impossible : {error}", "read_failed")
+                raise FileSystemError(f"Lecture impossible : {error}", "read_failed") from error
             if b"\x00" in raw[:4096]:
                 raise FileSystemError(
                     "Ce fichier ne semble pas etre du texte lisible.", "binary_file"
@@ -60,32 +61,42 @@ class FileReadingMixin:
 
     @staticmethod
     def _read_docx_text(path: Path) -> str:
-        import zipfile
         import xml.etree.ElementTree as ET
+        import zipfile
+
         try:
             with zipfile.ZipFile(path) as archive:
-                info = archive.getinfo('word/document.xml')
+                info = archive.getinfo("word/document.xml")
                 if info.file_size > 10 * 1024 * 1024:
-                    raise ValueError('Document XML trop volumineux')
-                with archive.open(info) as stream:xml = stream.read(10 * 1024 * 1024 + 1)
-                if len(xml) > 10 * 1024 * 1024:raise ValueError('Document XML trop volumineux')
-            if b'<!DOCTYPE' in xml.upper() or b'<!ENTITY' in xml.upper():
-                raise ValueError('Entites XML refusees')
+                    raise ValueError("Document XML trop volumineux")
+                with archive.open(info) as stream:
+                    xml = stream.read(10 * 1024 * 1024 + 1)
+                if len(xml) > 10 * 1024 * 1024:
+                    raise ValueError("Document XML trop volumineux")
+            if b"<!DOCTYPE" in xml.upper() or b"<!ENTITY" in xml.upper():
+                raise ValueError("Entites XML refusees")
             root = ET.fromstring(xml)
-            ns = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
-            return '\n'.join(''.join(node.text or '' for node in paragraph.iter(ns+'t')) for paragraph in root.iter(ns+'p'))
+            ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+            return "\n".join(
+                "".join(node.text or "" for node in paragraph.iter(ns + "t"))
+                for paragraph in root.iter(ns + "p")
+            )
         except (OSError, KeyError, ValueError, zipfile.BadZipFile, ET.ParseError, RuntimeError):
-            raise FileSystemError('Document DOCX illisible ou trop volumineux.', 'docx_unreadable') from None
+            raise FileSystemError(
+                "Document DOCX illisible ou trop volumineux.", "docx_unreadable"
+            ) from None
 
     @staticmethod
-    def _read_pdf_text(path: Path, max_pages: int = 50, *, max_chars: int | None = None, _metadata: bool = False) -> str | tuple[str, bool]:
+    def _read_pdf_text(
+        path: Path, max_pages: int = 50, *, max_chars: int | None = None, _metadata: bool = False
+    ) -> str | tuple[str, bool]:
         try:
             from pypdf import PdfReader
         except Exception:
             raise FileSystemError(
                 "La lecture des PDF n'est pas disponible (pypdf absent).",
                 "pdf_unsupported",
-            )
+            ) from None
         try:
             reader = PdfReader(str(path))
             parts = []
@@ -98,6 +109,6 @@ class FileReadingMixin:
                     break
             pages_truncated = len(parts) < len(reader.pages)
         except Exception as error:
-            raise FileSystemError(f"PDF illisible : {error}", "pdf_unreadable")
+            raise FileSystemError(f"PDF illisible : {error}", "pdf_unreadable") from error
         text = "\n".join(parts)
         return (text, pages_truncated) if _metadata else text

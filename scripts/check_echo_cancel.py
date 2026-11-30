@@ -9,6 +9,7 @@ The guard is disabled during the measurement; nothing leaves the Mac.
 Run it in a quiet room, speaker volume as you use Jarvis (30 % or more):
     PYTHONPATH=src .venv/bin/python scripts/check_echo_cancel.py
 """
+
 import asyncio
 import os
 import subprocess
@@ -21,19 +22,26 @@ from pathlib import Path
 import numpy as np
 from livekit import rtc
 
-from jarvis.desktop.live_audio import LocalAudio, SAMPLE_RATE
+from jarvis.desktop.live_audio import SAMPLE_RATE, LocalAudio
 
-PHRASE = ("Bonjour Kevin, ceci est un essai d'annulation d'écho. Je parle quelques secondes "
-          "pour mesurer ce que le micro entend encore de ma propre voix.")
+PHRASE = (
+    "Bonjour Kevin, ceci est un essai d'annulation d'écho. Je parle quelques secondes "
+    "pour mesurer ce que le micro entend encore de ma propre voix."
+)
 
 
 def speech_pcm(folder):
     aiff, wav = Path(folder, "speech.aiff"), Path(folder, "speech.wav")
     subprocess.run(["say", "-o", str(aiff), PHRASE], check=True)
-    subprocess.run(["afconvert", "-f", "WAVE", "-d", f"LEI16@{SAMPLE_RATE}", "-c", "1", str(aiff), str(wav)], check=True)
+    subprocess.run(
+        ["afconvert", "-f", "WAVE", "-d", f"LEI16@{SAMPLE_RATE}", "-c", "1", str(aiff), str(wav)],
+        check=True,
+    )
     with wave.open(str(wav)) as source:
         pcm = np.frombuffer(source.readframes(SAMPLE_RATE * 5), dtype=np.int16).astype(float)
-    return (pcm * (29000 / max(1.0, np.abs(pcm).max()))).astype(np.int16).tobytes()  # Loudest clean level.
+    return (
+        (pcm * (29000 / max(1.0, np.abs(pcm).max()))).astype(np.int16).tobytes()
+    )  # Loudest clean level.
 
 
 def correlation(captured, reference):
@@ -41,7 +49,7 @@ def correlation(captured, reference):
     ref = np.frombuffer(reference, dtype=np.int16).astype(float)
     best = 0.0
     for lag in range(0, max(1, len(seg) - len(ref)), 24):  # 1 ms steps, up to ~0.7 s delay.
-        window = seg[lag:lag + len(ref)]
+        window = seg[lag : lag + len(ref)]
         if len(window) < len(ref):
             break
         best = max(best, abs(window @ ref) / (np.linalg.norm(window) * np.linalg.norm(ref) + 1e-9))
@@ -53,18 +61,26 @@ async def measure(pcm, echo_cancel):
     audio.allow_barge_in = True  # Capture everything: this is what we measure.
     audio.open()
     captured = []
+
     async def drain():
         while True:
             frame = await audio.input.__anext__()
             captured.append((time.monotonic(), bytes(frame.data)))
+
     task = asyncio.create_task(drain())
     try:
         await asyncio.sleep(2.0)  # Let voice processing settle.
         start = time.monotonic()
         for index in range(0, len(pcm), 960):
-            chunk = pcm[index:index + 960]
-            await audio.output.capture_frame(rtc.AudioFrame(data=chunk, sample_rate=SAMPLE_RATE,
-                num_channels=1, samples_per_channel=len(chunk) // 2))
+            chunk = pcm[index : index + 960]
+            await audio.output.capture_frame(
+                rtc.AudioFrame(
+                    data=chunk,
+                    sample_rate=SAMPLE_RATE,
+                    num_channels=1,
+                    samples_per_channel=len(chunk) // 2,
+                )
+            )
         audio.output.flush()
         await asyncio.sleep(start + 6.0 - time.monotonic())
     finally:
@@ -81,7 +97,10 @@ async def main():
     for echo_cancel in (False, True):
         mode, error, value = await measure(pcm, echo_cancel)
         label = "annulation d'écho" if mode else "PortAudio (sans annulation)"
-        print(f"{label:30} corrélation = {value:.3f}" + (f"  · repli : {error}" if error else ""), flush=True)
+        print(
+            f"{label:30} corrélation = {value:.3f}" + (f"  · repli : {error}" if error else ""),
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

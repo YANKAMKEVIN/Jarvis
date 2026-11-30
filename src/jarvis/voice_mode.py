@@ -2,7 +2,6 @@ import re
 import unicodedata
 from enum import Enum
 
-
 SESSION_TIMEOUT_SECONDS = 180
 # Prepare pour une prochaine etape : VoiceInput.listen() est encore bloquant,
 # donc la boucle vocale ne simule pas un timeout qui ne pourrait pas sonner.
@@ -37,9 +36,7 @@ def normalize_text(text: str) -> str:
 
     # Retire les accents.
     text = "".join(
-        char
-        for char in unicodedata.normalize("NFD", text)
-        if unicodedata.category(char) != "Mn"
+        char for char in unicodedata.normalize("NFD", text) if unicodedata.category(char) != "Mn"
     )
 
     # Remplace la ponctuation par des espaces.
@@ -74,10 +71,7 @@ def is_exit_command(command: str) -> bool:
         r"\bva dormir(?: jarvis)?$",
     ]
 
-    if any(
-        re.search(pattern, normalized)
-        for pattern in farewell_patterns
-    ):
+    if any(re.search(pattern, normalized) for pattern in farewell_patterns):
         return True
 
     # Ordres explicites pour arreter Jarvis.
@@ -88,10 +82,7 @@ def is_exit_command(command: str) -> bool:
         r"^stop(?: jarvis)?$",
     ]
 
-    return any(
-        re.search(pattern, normalized)
-        for pattern in stop_patterns
-    )
+    return any(re.search(pattern, normalized) for pattern in stop_patterns)
 
 
 def is_confirmation(command: str) -> bool:
@@ -188,10 +179,7 @@ class VoiceMode:
 
         # Gestion des actions necessitant une confirmation.
         if result.needs_confirmation:
-            message = (
-                "Cette action nécessite votre confirmation. "
-                "Dites oui pour continuer."
-            )
+            message = "Cette action nécessite votre confirmation. Dites oui pour continuer."
 
             self._speak(message)
 
@@ -218,10 +206,7 @@ class VoiceMode:
         print("JARVIS — MODE VOCAL")
         print("=" * 45)
         print('Dites "Jarvis" pour activer l ecoute.')
-        print(
-            "Timeout de session prepare : "
-            f"{SESSION_TIMEOUT_SECONDS} secondes."
-        )
+        print(f"Timeout de session prepare : {SESSION_TIMEOUT_SECONDS} secondes.")
         print("Ctrl+C pour quitter.")
         print()
 

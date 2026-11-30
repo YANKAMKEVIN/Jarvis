@@ -22,7 +22,6 @@ from jarvis.schedule.reminders import ReminderStore, deliver_reminders
 from jarvis.schedule.runner import deliver_due, macos_notifier, macos_screen_unlocked
 from jarvis.schedule.store import ScheduledMessageStore
 
-
 LAUNCHD_LABEL = "com.jarvis.scheduler"
 
 
@@ -52,8 +51,14 @@ def cmd_deliver() -> int:
 
 def cmd_list() -> int:
     store = ScheduledMessageStore()
-    uncertain = [row for row in store.list("failed") if (row.get("last_error") or "").startswith("envoi incertain")]
-    rows = sorted(store.list("pending") + store.list("sending") + uncertain, key=lambda row: row["due_at"])
+    uncertain = [
+        row
+        for row in store.list("failed")
+        if (row.get("last_error") or "").startswith("envoi incertain")
+    ]
+    rows = sorted(
+        store.list("pending") + store.list("sending") + uncertain, key=lambda row: row["due_at"]
+    )
     if not rows:
         print("Aucun message planifie en attente.")
         return 0

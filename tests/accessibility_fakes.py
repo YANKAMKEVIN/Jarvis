@@ -1,4 +1,5 @@
 """Shared fakes for the accessibility tools tests: AX backends and node builder."""
+
 import unittest
 
 from jarvis.tools.accessibility import (
@@ -9,9 +10,13 @@ from jarvis.tools.accessibility import (
 
 class FakeAccessibilityBackend:
     def __init__(self, tree=None, trusted=True, errors=None):
-        self.tree = tree or node("AXWindow", title="Main", children=[
-            node("AXButton", title="Continuer", actions=["AXPress"]),
-        ])
+        self.tree = tree or node(
+            "AXWindow",
+            title="Main",
+            children=[
+                node("AXButton", title="Continuer", actions=["AXPress"]),
+            ],
+        )
         self.trusted = trusted
         self.errors = errors or {}
         self.focused_calls = 0
@@ -37,11 +42,7 @@ class FakeAccessibilityBackend:
             raise self.errors[tuple(path)]
 
         self.snapshots.append((element.get("title"), list(path)))
-        result = {
-            key: value
-            for key, value in element.items()
-            if key != "children"
-        }
+        result = {key: value for key, value in element.items() if key != "children"}
         result["path"] = list(path)
         return result
 

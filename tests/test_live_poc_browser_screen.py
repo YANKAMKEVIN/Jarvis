@@ -1,4 +1,5 @@
 """Live POC: browser, screenshot and vision tools."""
+
 import asyncio
 import os
 import unittest
@@ -112,9 +113,7 @@ class LiveScreenshotToolTest(unittest.TestCase):
     def make_tools(self, screenshot_capability=None):
         tools = create_live_tools(
             security=RecordingLiveSecurity(),
-            screenshot_capability=(
-                screenshot_capability or RecordingLiveScreenshotCapability()
-            ),
+            screenshot_capability=(screenshot_capability or RecordingLiveScreenshotCapability()),
         )
         return {tool.info.name: tool for tool in tools}
 

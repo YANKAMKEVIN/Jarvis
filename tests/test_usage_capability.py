@@ -11,14 +11,27 @@ NOW = time.mktime((2026, 10, 20, 12, 0, 0, 0, 0, -1))
 
 
 def _line(uuid, ts, model="claude-opus-4-8", out=20, session="s1"):
-    return json.dumps({
-        "type": "assistant", "uuid": uuid, "timestamp": ts, "sessionId": session,
-        "message": {"model": model, "usage": {
-            "input_tokens": 10, "output_tokens": out,
-            "cache_creation_input_tokens": 100, "cache_read_input_tokens": 200,
-            "output_tokens_details": {"thinking_tokens": 5},
-        }},
-    }) + "\n"
+    return (
+        json.dumps(
+            {
+                "type": "assistant",
+                "uuid": uuid,
+                "timestamp": ts,
+                "sessionId": session,
+                "message": {
+                    "model": model,
+                    "usage": {
+                        "input_tokens": 10,
+                        "output_tokens": out,
+                        "cache_creation_input_tokens": 100,
+                        "cache_read_input_tokens": 200,
+                        "output_tokens_details": {"thinking_tokens": 5},
+                    },
+                },
+            }
+        )
+        + "\n"
+    )
 
 
 def _iso(ts):
@@ -48,7 +61,7 @@ def test_human_formatting():
 
 def test_overview_today_counts_only_today(cap):
     r = cap.overview("today")
-    assert r.ok and r.data["events"] == 2          # the 10-day-old one excluded
+    assert r.ok and r.data["events"] == 2  # the 10-day-old one excluded
     assert r.data["output"] == 40
     assert "générés" in r.message
 
@@ -91,7 +104,7 @@ def test_recent_sessions(cap):
 
 
 def test_empty_period_is_graceful(cap):
-    r = cap.overview("yesterday")   # nothing logged yesterday in the fixture
+    r = cap.overview("yesterday")  # nothing logged yesterday in the fixture
     assert r.ok and r.data["events"] == 0
     assert "Aucune" in r.message
 

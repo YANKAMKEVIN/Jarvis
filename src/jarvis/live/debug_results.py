@@ -1,4 +1,5 @@
 """Debug logging helpers of the Live tool registry."""
+
 from jarvis.live.config import debug_live, is_vision_enabled
 from jarvis.live.registry_base import RegistryCapabilities
 
@@ -263,4 +264,3 @@ class ToolResultDebug(RegistryCapabilities):
             debug_live("tool_succeeded", **fields)
         else:
             debug_live("tool_failed", tool=tool_name, error=result.error_code)
-

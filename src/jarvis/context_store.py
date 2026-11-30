@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import os
 import sqlite3
-from jarvis.storage_privacy import private_deletes, checkpoint_erasure
 import time
+from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
+from jarvis.storage_privacy import checkpoint_erasure, private_deletes
 
 MAX_TEXT_LENGTH = 1000
 DEFAULT_RECENT = 5
@@ -61,9 +62,7 @@ class ContextStore:
         trimmed = text.strip()[:MAX_TEXT_LENGTH]
         now = self._clock()
         with closing(self._connect()) as conn, conn:
-            cursor = conn.execute(
-                "INSERT INTO context (text, at) VALUES (?, ?)", (trimmed, now)
-            )
+            cursor = conn.execute("INSERT INTO context (text, at) VALUES (?, ?)", (trimmed, now))
             # Trim to the most recent MAX_ENTRIES.
             conn.execute(
                 "DELETE FROM context WHERE id NOT IN "
@@ -77,7 +76,11 @@ class ContextStore:
         if not isinstance(text, str) or not text.strip() or len(text.strip()) > MAX_TEXT_LENGTH:
             raise ContextError("Texte vide ou trop long.", "invalid_text")
         with closing(self._connect()) as conn, conn:
-            return bool(conn.execute("UPDATE context SET text = ? WHERE id = ?", (text.strip(), int(entry_id))).rowcount)
+            return bool(
+                conn.execute(
+                    "UPDATE context SET text = ? WHERE id = ?", (text.strip(), int(entry_id))
+                ).rowcount
+            )
 
     def delete(self, entry_id: int) -> bool:
         with closing(self._connect()) as conn, conn:

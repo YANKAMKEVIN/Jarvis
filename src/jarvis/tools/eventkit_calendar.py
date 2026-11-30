@@ -16,7 +16,6 @@ from typing import Any, Protocol
 
 from jarvis.tools.calendar import CalendarError
 
-
 # EKAuthorizationStatus
 NOT_DETERMINED = 0
 AUTHORIZED_STATUSES = {3, 4}  # authorized, fullAccess (macOS 14+)
@@ -68,18 +67,29 @@ class EventKitCalendarReader:
     def read_interval(self, start_epoch, end_epoch):
         self._authorize()
         if not 0 < end_epoch - start_epoch <= 7 * 86400:
-            raise CalendarError('Intervalle de sept jours maximum.', 'invalid_range')
+            raise CalendarError("Intervalle de sept jours maximum.", "invalid_range")
         events = self._backend.events_between(start_epoch, end_epoch)
         if len(events) > 1000:
-            raise CalendarError('Trop d’evenements pour analyser cet intervalle.', 'too_many_events')
-        return {'events': events, 'event_count': len(events)}
+            raise CalendarError(
+                "Trop d’evenements pour analyser cet intervalle.", "too_many_events"
+            )
+        return {"events": events, "event_count": len(events)}
 
     @staticmethod
     def _start_of_day(epoch: float) -> float:
         local = time.localtime(epoch)
         midnight = time.struct_time(
-            (local.tm_year, local.tm_mon, local.tm_mday, 0, 0, 0,
-             local.tm_wday, local.tm_yday, local.tm_isdst)
+            (
+                local.tm_year,
+                local.tm_mon,
+                local.tm_mday,
+                0,
+                0,
+                0,
+                local.tm_wday,
+                local.tm_yday,
+                local.tm_isdst,
+            )
         )
         return time.mktime(midnight)
 
@@ -95,7 +105,7 @@ class _RealEventKitBackend:
         except Exception as error:  # pragma: no cover - import guard
             raise CalendarError(
                 f"EventKit indisponible : {error}", "eventkit_unavailable"
-            )
+            ) from error
         self._EventKit = EventKit
         self._Foundation = Foundation
         self._store = EventKit.EKEventStore.alloc().init()
@@ -121,18 +131,14 @@ class _RealEventKitBackend:
         run_loop = self._Foundation.NSRunLoop.currentRunLoop()
         deadline = time.time() + 20
         while not done.is_set() and time.time() < deadline:
-            run_loop.runUntilDate_(
-                self._Foundation.NSDate.dateWithTimeIntervalSinceNow_(0.3)
-            )
+            run_loop.runUntilDate_(self._Foundation.NSDate.dateWithTimeIntervalSinceNow_(0.3))
         return result["ok"]
 
     def events_between(self, start_epoch, end_epoch):  # pragma: no cover - needs macOS TCC
         F = self._Foundation
         start = F.NSDate.dateWithTimeIntervalSince1970_(start_epoch)
         end = F.NSDate.dateWithTimeIntervalSince1970_(end_epoch)
-        predicate = self._store.predicateForEventsWithStartDate_endDate_calendars_(
-            start, end, None
-        )
+        predicate = self._store.predicateForEventsWithStartDate_endDate_calendars_(start, end, None)
         events = self._store.eventsMatchingPredicate_(predicate) or []
         out = []
         for event in events:
@@ -146,4 +152,3 @@ class _RealEventKitBackend:
                 }
             )
         return out
-

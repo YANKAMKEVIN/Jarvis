@@ -16,12 +16,14 @@ class WindowActionsMixin:
         app_name = self._validate_window_app_name(app_name)
         before_state = self._read_window_state(app_name)
         safe_name = self._escape_applescript(app_name)
-        script = "\n".join([
-            'tell application "System Events"',
-            f'if not (exists application process "{safe_name}") then error "Application introuvable: {safe_name}"',
-            f'set frontmost of application process "{safe_name}" to true',
-            "end tell",
-        ])
+        script = "\n".join(
+            [
+                'tell application "System Events"',
+                f'if not (exists application process "{safe_name}") then error "Application introuvable: {safe_name}"',
+                f'set frontmost of application process "{safe_name}" to true',
+                "end tell",
+            ]
+        )
 
         self._run_osascript(script)
         after_state = self._read_window_state(app_name)
@@ -189,16 +191,18 @@ class WindowActionsMixin:
         y = rect["position"]["y"]
         width = rect["size"]["width"]
         height = rect["size"]["height"]
-        script = "\n".join([
-            'tell application "System Events"',
-            f'tell application process "{safe_name}"',
-            f'if not (exists window {window_index}) then error "Aucune fenetre manipulable."',
-            f"set target_window to window {window_index}",
-            f"set position of target_window to {{{x}, {y}}}",
-            f"set size of target_window to {{{width}, {height}}}",
-            "end tell",
-            "end tell",
-        ])
+        script = "\n".join(
+            [
+                'tell application "System Events"',
+                f'tell application process "{safe_name}"',
+                f'if not (exists window {window_index}) then error "Aucune fenetre manipulable."',
+                f"set target_window to window {window_index}",
+                f"set position of target_window to {{{x}, {y}}}",
+                f"set size of target_window to {{{width}, {height}}}",
+                "end tell",
+                "end tell",
+            ]
+        )
         self._run_osascript(script)
 
     def _set_window_fullscreen(
@@ -209,14 +213,16 @@ class WindowActionsMixin:
     ) -> None:
         safe_name = self._escape_applescript(app_name)
         value = "true" if fullscreen else "false"
-        script = "\n".join([
-            'tell application "System Events"',
-            f'tell application process "{safe_name}"',
-            f'if not (exists window {window_index}) then error "Aucune fenetre manipulable."',
-            f'set value of attribute "AXFullScreen" of window {window_index} to {value}',
-            "end tell",
-            "end tell",
-        ])
+        script = "\n".join(
+            [
+                'tell application "System Events"',
+                f'tell application process "{safe_name}"',
+                f'if not (exists window {window_index}) then error "Aucune fenetre manipulable."',
+                f'set value of attribute "AXFullScreen" of window {window_index} to {value}',
+                "end tell",
+                "end tell",
+            ]
+        )
         self._run_osascript(script)
 
     def _set_window_minimized(
@@ -227,14 +233,16 @@ class WindowActionsMixin:
     ) -> None:
         safe_name = self._escape_applescript(app_name)
         value = "true" if minimized else "false"
-        script = "\n".join([
-            'tell application "System Events"',
-            f'tell application process "{safe_name}"',
-            f'if not (exists window {window_index}) then error "Aucune fenetre manipulable."',
-            f'set value of attribute "AXMinimized" of window {window_index} to {value}',
-            "end tell",
-            "end tell",
-        ])
+        script = "\n".join(
+            [
+                'tell application "System Events"',
+                f'tell application process "{safe_name}"',
+                f'if not (exists window {window_index}) then error "Aucune fenetre manipulable."',
+                f'set value of attribute "AXMinimized" of window {window_index} to {value}',
+                "end tell",
+                "end tell",
+            ]
+        )
         self._run_osascript(script)
 
     def _target_window_rect(self, position: str) -> dict:
@@ -280,18 +288,20 @@ class WindowActionsMixin:
         raise ValueError("Position de fenetre non supportee.")
 
     def _main_screen_usable_frame(self) -> dict:
-        script = "\n".join([
-            "ObjC.import('AppKit');",
-            "const screen = $.NSScreen.mainScreen;",
-            "if (!screen) { throw new Error('Aucun ecran principal.'); }",
-            "const frame = screen.frame;",
-            "const visible = screen.visibleFrame;",
-            "const x = Math.round(visible.origin.x);",
-            "const y = Math.round(frame.size.height - visible.origin.y - visible.size.height);",
-            "const width = Math.round(visible.size.width);",
-            "const height = Math.round(visible.size.height);",
-            "[x, y, width, height].join('\\n');",
-        ])
+        script = "\n".join(
+            [
+                "ObjC.import('AppKit');",
+                "const screen = $.NSScreen.mainScreen;",
+                "if (!screen) { throw new Error('Aucun ecran principal.'); }",
+                "const frame = screen.frame;",
+                "const visible = screen.visibleFrame;",
+                "const x = Math.round(visible.origin.x);",
+                "const y = Math.round(frame.size.height - visible.origin.y - visible.size.height);",
+                "const width = Math.round(visible.size.width);",
+                "const height = Math.round(visible.size.height);",
+                "[x, y, width, height].join('\\n');",
+            ]
+        )
         output = self._run_osa_javascript(script).stdout.splitlines()
 
         if len(output) != 4:

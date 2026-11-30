@@ -1,8 +1,8 @@
 """Memory capability and procedures."""
+
 import unittest
 
 from jarvis.capabilities.memory import MemoryCapability
-
 from memory_fakes import (
     BrokenStore,
     TempMemoryMixin,
@@ -147,11 +147,14 @@ class ProcedureTest(TempMemoryMixin, unittest.TestCase):
         self.assertEqual(len(got.data["procedure"]["steps"]), 1)
 
     def test_steps_are_reduced_to_tool_and_target_only(self):
-        saved = self.memory.save_procedure("fuite", [
-            {"tool": "type_text", "target": "champ", "text": "SECRET_BODY"},
-            "pas un dict",
-            {"target": "sans tool"},
-        ])
+        saved = self.memory.save_procedure(
+            "fuite",
+            [
+                {"tool": "type_text", "target": "champ", "text": "SECRET_BODY"},
+                "pas un dict",
+                {"target": "sans tool"},
+            ],
+        )
         self.assertTrue(saved.ok)
         steps = saved.data["procedure"]["steps"]
         self.assertEqual(steps, [{"tool": "type_text", "target": "champ"}])
@@ -163,9 +166,12 @@ class ProcedureTest(TempMemoryMixin, unittest.TestCase):
         self.assertEqual(result.error_code, "invalid_procedure")
 
     def test_secret_in_step_is_refused(self):
-        result = self.memory.save_procedure("login", [
-            {"tool": "type_text", "target": "mot de passe hunter2"},
-        ])
+        result = self.memory.save_procedure(
+            "login",
+            [
+                {"tool": "type_text", "target": "mot de passe hunter2"},
+            ],
+        )
         self.assertFalse(result.ok)
         self.assertEqual(result.error_code, "secret_refused")
         self.assertEqual(self.store.count(), 0)

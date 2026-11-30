@@ -10,6 +10,7 @@ current line count as a ceiling. The list may only shrink:
 
 Run: python scripts/check_file_sizes.py   (exit code 1 on any violation)
 """
+
 import argparse
 import sys
 from pathlib import Path
@@ -19,16 +20,7 @@ MAX_LINES = 400
 SCANNED_DIRS = ("src", "scripts", "tests")
 
 # Explicit, decreasing list of the files still above MAX_LINES (path: ceiling).
-ALLOWED_OVERSIZE: dict[str, int] = {
-    "src/jarvis/capabilities/messaging.py": 569,
-    "src/jarvis/desktop/companion.py": 411,
-    "src/jarvis/desktop/live_audio.py": 470,
-    "src/jarvis/desktop/onboarding.py": 498,
-    "src/jarvis/planner/tasks.py": 411,
-    "src/jarvis/tools/keyboard.py": 465,
-    "src/jarvis/tools/mouse.py": 445,
-    "src/jarvis/usage/store.py": 506,
-}
+ALLOWED_OVERSIZE: dict[str, int] = {}
 
 
 def line_counts(root: Path = ROOT) -> dict[str, int]:
@@ -42,9 +34,9 @@ def line_counts(root: Path = ROOT) -> dict[str, int]:
     return counts
 
 
-def violations(counts: dict[str, int],
-               allowed: dict[str, int] = ALLOWED_OVERSIZE,
-               limit: int = MAX_LINES) -> list[str]:
+def violations(
+    counts: dict[str, int], allowed: dict[str, int] = ALLOWED_OVERSIZE, limit: int = MAX_LINES
+) -> list[str]:
     problems: list[str] = []
     for path, lines in sorted(counts.items()):
         ceiling = allowed.get(path)
@@ -52,11 +44,15 @@ def violations(counts: dict[str, int],
             if lines > limit:
                 problems.append(f"{path}: {lines} lines > {limit}; split it into cohesive modules")
         elif lines > ceiling:
-            problems.append(f"{path}: {lines} lines, above its ceiling of {ceiling}; it must not grow")
+            problems.append(
+                f"{path}: {lines} lines, above its ceiling of {ceiling}; it must not grow"
+            )
         elif lines <= limit:
             problems.append(f"{path}: now {lines} lines; remove it from ALLOWED_OVERSIZE")
         elif lines < ceiling:
-            problems.append(f"{path}: now {lines} lines; lower its ceiling from {ceiling} to {lines}")
+            problems.append(
+                f"{path}: now {lines} lines; lower its ceiling from {ceiling} to {lines}"
+            )
     for path in sorted(allowed.keys() - counts.keys()):
         problems.append(f"{path}: listed in ALLOWED_OVERSIZE but no longer exists; remove it")
     return problems
@@ -70,8 +66,10 @@ def main(argv: list[str] | None = None) -> int:
     for problem in problems:
         print(problem)
     largest = max(counts.items(), key=lambda item: item[1])
-    print(f"{len(counts)} files scanned, {len(ALLOWED_OVERSIZE)} allowed above {MAX_LINES} lines, "
-          f"largest: {largest[0]} ({largest[1]} lines)")
+    print(
+        f"{len(counts)} files scanned, {len(ALLOWED_OVERSIZE)} allowed above {MAX_LINES} lines, "
+        f"largest: {largest[0]} ({largest[1]} lines)"
+    )
     return 1 if problems else 0
 
 

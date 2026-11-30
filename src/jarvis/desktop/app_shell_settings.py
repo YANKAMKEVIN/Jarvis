@@ -1,4 +1,5 @@
 """Settings toggles and dialogs of the desktop shell."""
+
 from __future__ import annotations
 
 import json
@@ -8,33 +9,33 @@ class ShellSettingsMixin:
     """Settings toggles and dialogs of the desktop shell. Mixed into DesktopShell."""
 
     def save_devices(self):
-        self.settings.setValue('audio/input_device', json.dumps(self.controller.input_choice))
-        self.settings.setValue('audio/output_device', json.dumps(self.controller.output_choice))
+        self.settings.setValue("audio/input_device", json.dumps(self.controller.input_choice))
+        self.settings.setValue("audio/output_device", json.dumps(self.controller.output_choice))
 
     def hold_hotkey_changed(self):
-        self.controller.ptt_hotkey_message=self.hold_hotkey.message
+        self.controller.ptt_hotkey_message = self.hold_hotkey.message
         self.controller.changed.emit()
 
-    def set_auto_reconnect(self,enabled):
-        self.settings.setValue('voice/auto_reconnect',enabled)
+    def set_auto_reconnect(self, enabled):
+        self.settings.setValue("voice/auto_reconnect", enabled)
         self.recovery.set_enabled(enabled)
 
-    def set_push_to_talk(self,enabled):
+    def set_push_to_talk(self, enabled):
         if enabled and self.controller.wake_enabled:
             self.set_wake_word(False)
         self.controller.set_push_to_talk(enabled)
-        self.settings.setValue('input/push_to_talk',enabled)
+        self.settings.setValue("input/push_to_talk", enabled)
         self.hold_hotkey.set_enabled(enabled)
 
     def set_dance_music(self, enabled):
         self.controller.dance_music = bool(enabled)
-        self.settings.setValue('dance/music', bool(enabled))
+        self.settings.setValue("dance/music", bool(enabled))
         if not enabled and self.controller.voice_worker:
             self.controller.voice_worker.stop_dance_music()
 
     def set_backchannel(self, enabled):
         self.controller.backchannel = bool(enabled)
-        self.settings.setValue('appearance/backchannel', bool(enabled))
+        self.settings.setValue("appearance/backchannel", bool(enabled))
         self.controller.changed.emit()
 
     def set_wake_word(self, enabled):
@@ -43,14 +44,14 @@ class ShellSettingsMixin:
         if enabled and self.controller.ptt_enabled:
             self.set_push_to_talk(False)  # Two ways to open the microphone would conflict.
         self.controller.set_wake_word(enabled)
-        self.settings.setValue('input/wake_word', enabled)
+        self.settings.setValue("input/wake_word", enabled)
         c = self.controller
         if enabled and not c.voice_worker and not c.demo and c.audio_worker is None:
             c.start_voice()
 
     def set_global_hotkey(self, enabled):
         self.controller.hotkey_enabled = enabled
-        self.settings.setValue('input/global_hotkey', enabled)
+        self.settings.setValue("input/global_hotkey", enabled)
         self.hotkey.set_enabled(enabled)
 
     def retry_hotkey(self):
@@ -72,9 +73,11 @@ class ShellSettingsMixin:
 
     def show_routines(self):
         from jarvis.desktop.routines import RoutineDialog
+
         if self.routines_dialog is not None:
-            self.routines_dialog.close();self.routines_dialog.deleteLater()
-        self.routines_dialog=RoutineDialog(self.controller,self.visible_window())
+            self.routines_dialog.close()
+            self.routines_dialog.deleteLater()
+        self.routines_dialog = RoutineDialog(self.controller, self.visible_window())
         self.routines_dialog.show()
 
     def set_avatar_voice(self, appearance, voice):
@@ -85,6 +88,7 @@ class ShellSettingsMixin:
 
     def show_voices(self):
         from jarvis.desktop.voice_selector import VoiceSelector
+
         if self.voice_dialog is not None:
             self.voice_dialog.close()
             self.voice_dialog.deleteLater()
@@ -93,6 +97,7 @@ class ShellSettingsMixin:
 
     def show_appearances(self):
         from jarvis.desktop.avatar_selector import AvatarSelector
+
         if self.appearance_dialog is not None:
             self.appearance_dialog.close()
             self.appearance_dialog.deleteLater()

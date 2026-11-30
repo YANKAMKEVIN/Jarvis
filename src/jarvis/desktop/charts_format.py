@@ -1,17 +1,18 @@
 """Palette, periods and pure formatting helpers of the introspection charts."""
+
 from __future__ import annotations
 
 import datetime as dt
 import re
-from typing import Any, Sequence
-
+from collections.abc import Sequence
+from typing import Any
 
 # Shared palette, aligned with the desktop dark theme.
 _BG = "#0b111b"
 _PANEL = "#121d2b"
 _TEXT = "#dce8f6"
 _MUTED = "#93a7bc"
-_UP = "#f6c177"     # more tokens than before: worth a look, not an error
+_UP = "#f6c177"  # more tokens than before: worth a look, not an error
 _DOWN = "#8af0e0"
 _ALERT = "#f0a7ba"
 _TODAY = "#e6f4ff"  # the current day or week in the token chart
@@ -34,8 +35,20 @@ METRICS_REFRESH_MS = 30_000
 
 _UNITS = ((1e9, "Md"), (1e6, "M"), (1e3, "k"))
 
-_MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
-           "septembre", "octobre", "novembre", "décembre")
+_MONTHS = (
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre",
+)
 
 
 def _short_day(day: str) -> str:
@@ -60,8 +73,9 @@ def _unit(values: Sequence[float]) -> tuple[float, str]:
     return 1.0, ""
 
 
-def fill_days(series: Sequence[dict[str, Any]], days: int,
-              today: dt.date | None = None) -> list[dict[str, Any]]:
+def fill_days(
+    series: Sequence[dict[str, Any]], days: int, today: dt.date | None = None
+) -> list[dict[str, Any]]:
     """One entry per calendar day over the last `days` days, zero where the
     store has no row, so idle days show as gaps instead of vanishing."""
     end = today or dt.date.today()
@@ -79,10 +93,11 @@ def weekly(series: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     start = len(rows) % 7
     out = []
     if start:
-        out.append({"day": rows[0]["day"],
-                    "total_tokens": sum(r["total_tokens"] for r in rows[:start])})
+        out.append(
+            {"day": rows[0]["day"], "total_tokens": sum(r["total_tokens"] for r in rows[:start])}
+        )
     for i in range(start, len(rows), 7):
-        chunk = rows[i:i + 7]
+        chunk = rows[i : i + 7]
         out.append({"day": chunk[0]["day"], "total_tokens": sum(r["total_tokens"] for r in chunk)})
     return out
 
@@ -91,8 +106,7 @@ def _every_other(labels: Sequence[str]) -> list[str]:
     """Keep one label in two, counted back from the latest. Qt needs distinct category
     names, so the blanks are runs of zero-width spaces of different lengths."""
     last = len(labels) - 1
-    return [label if (last - i) % 2 == 0 else "\u200b" * (i + 1)
-            for i, label in enumerate(labels)]
+    return [label if (last - i) % 2 == 0 else "\u200b" * (i + 1) for i, label in enumerate(labels)]
 
 
 def _gb(n: float, binary: bool = True) -> str:
@@ -157,11 +171,15 @@ def _comparison(cap, period: str) -> dict[str, Any] | None:
     """Tokens of the window just before the selected one, for the change
     shown on the Tokens card. None for "Tout", which has no "before"."""
     if period == "today":
-        return {"previous": cap.overview("yesterday").data.get("total_tokens", 0),
-                "against": "vs hier"}
+        return {
+            "previous": cap.overview("yesterday").data.get("total_tokens", 0),
+            "against": "vs hier",
+        }
     if period in ("7d", "30d"):
         data = cap.compare(period).data
         days = data.get("days")
-        return {"previous": data.get("previous", {}).get("total_tokens", 0),
-                "against": f"vs les {days} j d'avant"}
+        return {
+            "previous": data.get("previous", {}).get("total_tokens", 0),
+            "against": f"vs les {days} j d'avant",
+        }
     return None

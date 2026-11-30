@@ -1,4 +1,5 @@
 """Recording fakes of UI accessibility, interaction, browser, screenshot, vision and messaging."""
+
 from jarvis.capabilities.results import ToolResult
 
 
@@ -100,14 +101,16 @@ class RecordingLiveInteractionCapability:
         role=None,
         press_enter=False,
     ):
-        self.calls.append((
-            "focus_app_ui_and_type",
-            app_name,
-            text,
-            query,
-            role,
-            press_enter,
-        ))
+        self.calls.append(
+            (
+                "focus_app_ui_and_type",
+                app_name,
+                text,
+                query,
+                role,
+                press_enter,
+            )
+        )
 
         if self.error_result is not None:
             return self.error_result

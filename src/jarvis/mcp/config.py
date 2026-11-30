@@ -9,6 +9,7 @@ as is. Jarvis-specific keys per server:
 - "disabled": true keeps the entry without ever starting the server.
 - "timeout": seconds allowed for one tool call (default 30, max 300).
 """
+
 from __future__ import annotations
 
 import json
@@ -71,7 +72,9 @@ def _parse_server(name: str, raw) -> MCPServerSpec | None:
         raise MCPConfigError(f"Le serveur {name} doit definir soit command, soit url.")
     if command is not None and not isinstance(command, str):
         raise MCPConfigError(f"command du serveur {name} doit etre une chaine.")
-    if url is not None and (not isinstance(url, str) or not url.startswith(("http://", "https://"))):
+    if url is not None and (
+        not isinstance(url, str) or not url.startswith(("http://", "https://"))
+    ):
         raise MCPConfigError(f"url du serveur {name} doit commencer par http:// ou https://.")
     args = raw.get("args", [])
     if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
@@ -106,7 +109,9 @@ def load_mcp_config(path: Path | None = None) -> dict[str, MCPServerSpec]:
     try:
         data = json.loads(text)
     except json.JSONDecodeError as error:
-        raise MCPConfigError(f"{path.name} n'est pas du JSON valide (ligne {error.lineno}).") from error
+        raise MCPConfigError(
+            f"{path.name} n'est pas du JSON valide (ligne {error.lineno})."
+        ) from error
     servers = data.get("mcpServers", {}) if isinstance(data, dict) else None
     if not isinstance(servers, dict):
         raise MCPConfigError(f"{path.name} doit contenir un objet mcpServers.")

@@ -1,4 +1,5 @@
 """JARVIS_DEBUG_PERF=1: timings of a knowledge answer (search, sources, LLM, Ollama)."""
+
 import os
 from typing import Any
 
@@ -16,10 +17,7 @@ class PerfDebugMixin:
 
         print("============== JARVIS PERF ==============")
         print(f"SearXNG search       : {timings.get('search', 0):.2f} s")
-        print(
-            "Source processing    : "
-            f"{timings.get('source_processing', 0):.2f} s"
-        )
+        print(f"Source processing    : {timings.get('source_processing', 0):.2f} s")
         print(f"LLM                  : {timings.get('llm', 0):.2f} s")
         print(f"Knowledge total      : {timings.get('total', 0):.2f} s")
 

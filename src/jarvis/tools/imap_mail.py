@@ -16,11 +16,11 @@ import email
 import imaplib
 import os
 import subprocess
+from collections.abc import Callable
 from email.header import decode_header
-from typing import Any, Callable
+from typing import Any
 
 from jarvis.tools.mail import MailError
-
 
 KEYCHAIN_SERVICE = "jarvis-imap"
 
@@ -32,9 +32,10 @@ def _default_connector(host: str, port: int):
 def _keychain_password(username: str) -> str | None:
     try:
         completed = subprocess.run(
-            ["security", "find-generic-password", "-s", KEYCHAIN_SERVICE,
-             "-a", username, "-w"],
-            capture_output=True, text=True, timeout=5,
+            ["security", "find-generic-password", "-s", KEYCHAIN_SERVICE, "-a", username, "-w"],
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
     except Exception:
         return None
@@ -84,7 +85,9 @@ class ImapMailReader:
         try:
             client = self._connector(self.host, self.port)
         except Exception as error:
-            raise MailError(f"Connexion IMAP impossible : {error}", "imap_connect_failed")
+            raise MailError(
+                f"Connexion IMAP impossible : {error}", "imap_connect_failed"
+            ) from error
 
         try:
             client.login(self.username, password)
@@ -112,7 +115,7 @@ class ImapMailReader:
         except MailError:
             raise
         except Exception as error:
-            raise MailError(f"Lecture IMAP impossible : {error}", "imap_read_failed")
+            raise MailError(f"Lecture IMAP impossible : {error}", "imap_read_failed") from error
         finally:
             try:
                 client.logout()
@@ -144,7 +147,9 @@ class ImapMailReader:
         try:
             client = self._connector(self.host, self.port)
         except Exception as error:
-            raise MailError(f"Connexion IMAP impossible : {error}", "imap_connect_failed")
+            raise MailError(
+                f"Connexion IMAP impossible : {error}", "imap_connect_failed"
+            ) from error
 
         try:
             client.login(self.username, password)
@@ -171,7 +176,7 @@ class ImapMailReader:
         except MailError:
             raise
         except Exception as error:
-            raise MailError(f"Lecture IMAP impossible : {error}", "imap_read_failed")
+            raise MailError(f"Lecture IMAP impossible : {error}", "imap_read_failed") from error
         finally:
             try:
                 client.logout()

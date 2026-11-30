@@ -1,4 +1,5 @@
 """Composite UI interactions built on apps, windows, accessibility, keyboard and clipboard."""
+
 from __future__ import annotations
 
 import time
@@ -6,14 +7,14 @@ from typing import Any
 
 from jarvis.capabilities.apps import AppCapability
 from jarvis.capabilities.clipboard import ClipboardCapability
+from jarvis.capabilities.interaction_recovery import InteractionRecoveryMixin
+from jarvis.capabilities.interaction_results import InteractionResultsMixin
+from jarvis.capabilities.interaction_typing import InteractionTypingMixin
 from jarvis.capabilities.keyboard import KeyboardCapability
 from jarvis.capabilities.results import ToolResult
 from jarvis.capabilities.ui_accessibility import UIAccessibilityCapability
 from jarvis.capabilities.windows import WindowCapability
 from jarvis.tools.accessibility import normalize_text
-from jarvis.capabilities.interaction_typing import InteractionTypingMixin
-from jarvis.capabilities.interaction_recovery import InteractionRecoveryMixin
-from jarvis.capabilities.interaction_results import InteractionResultsMixin
 
 
 class InteractionCapability(
@@ -50,16 +51,10 @@ class InteractionCapability(
         self.apps = apps if apps is not None else AppCapability()
         self.windows = windows if windows is not None else WindowCapability()
         self.ui_accessibility = (
-            ui_accessibility
-            if ui_accessibility is not None
-            else UIAccessibilityCapability()
+            ui_accessibility if ui_accessibility is not None else UIAccessibilityCapability()
         )
         self.keyboard = keyboard if keyboard is not None else KeyboardCapability()
-        self.clipboard = (
-            clipboard
-            if clipboard is not None
-            else ClipboardCapability()
-        )
+        self.clipboard = clipboard if clipboard is not None else ClipboardCapability()
         self.readiness_attempts = max(1, int(readiness_attempts))
         self.readiness_delay_seconds = max(0.0, float(readiness_delay_seconds))
         self.clipboard_read_attempts = max(1, int(clipboard_read_attempts))
@@ -235,8 +230,10 @@ class InteractionCapability(
         inspected = self.ui_accessibility.inspect_ui(max_depth=6, max_elements=150)
         steps.append(self._step("inspect_editable_target", inspected))
         focused = [
-            element for element in inspected.data.get("elements", [])
-            if isinstance(element, dict) and element.get("focused") is True
+            element
+            for element in inspected.data.get("elements", [])
+            if isinstance(element, dict)
+            and element.get("focused") is True
             and element.get("role") in self.RECOVERY_TEXT_ROLES
         ]
         # Editable text areas (e.g. TextEdit's AXTextArea) do not expose
@@ -244,8 +241,10 @@ class InteractionCapability(
         # real editability guarantee is a settable AXValue (`editable is True`);
         # here we only reject a field that is *explicitly* disabled.
         verified = (
-            inspected.ok and not inspected.data.get("truncated")
-            and not inspected.data.get("diagnostics") and len(focused) == 1
+            inspected.ok
+            and not inspected.data.get("truncated")
+            and not inspected.data.get("diagnostics")
+            and len(focused) == 1
             and focused[0].get("enabled") is not False
             and focused[0].get("editable") is True
             and not focused[0].get("secure")
@@ -283,12 +282,14 @@ class InteractionCapability(
 
         steps = result
         focus_ui = self.ui_accessibility.focus_ui_element(query, role)
-        steps.append(self._step(
-            "focus_ui_element",
-            focus_ui,
-            query_length=self._safe_len(query),
-            role=role,
-        ))
+        steps.append(
+            self._step(
+                "focus_ui_element",
+                focus_ui,
+                query_length=self._safe_len(query),
+                role=role,
+            )
+        )
 
         failure = self._require_confirmed(
             "open_app_and_focus_ui",
@@ -339,7 +340,10 @@ class InteractionCapability(
         steps.append(self._step("type_text", typed, text_length=self._safe_len(text)))
 
         failure = self._require_command_executed(
-            "open_app_and_type", "type_text", typed, steps,
+            "open_app_and_type",
+            "type_text",
+            typed,
+            steps,
         )
 
         if failure is not None:
@@ -347,7 +351,9 @@ class InteractionCapability(
 
         if typed.data.get("command_executed") is not True:
             return self._failure(
-                action="open_app_and_type", failed_step="type_text", steps=steps,
+                action="open_app_and_type",
+                failed_step="type_text",
+                steps=steps,
                 message="L'execution de la saisie n'est pas attestee.",
                 error_code="command_not_executed",
             )
@@ -356,7 +362,10 @@ class InteractionCapability(
             enter = self.keyboard.press_key("enter")
             steps.append(self._step("press_key_enter", enter))
             failure = self._require_command_executed(
-                "open_app_and_type", "press_key_enter", enter, steps,
+                "open_app_and_type",
+                "press_key_enter",
+                enter,
+                steps,
             )
 
             if failure is not None:

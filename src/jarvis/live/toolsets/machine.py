@@ -3,6 +3,7 @@
 Built by ``build(registry)``; ``jarvis.live.registry`` assembles every
 toolset into the voice and planner tool lists.
 """
+
 import asyncio
 from typing import TYPE_CHECKING, Any
 
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
 
 def build(registry: "ToolRegistry") -> dict[str, Any]:
     """Return this group's tools by name, bound to ``registry``."""
+
     @function_tool(
         name="get_battery_status",
         description=(
@@ -137,7 +139,10 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         """Convert a value between units locally."""
         debug_live("tool_call", tool="convert_units")
         result = await asyncio.to_thread(
-            registry.compute.convert_units, value, from_unit, to_unit,
+            registry.compute.convert_units,
+            value,
+            from_unit,
+            to_unit,
         )
         registry._debug_tool_result("convert_units", result)
         return result.to_livekit_dict()

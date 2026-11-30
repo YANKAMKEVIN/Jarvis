@@ -10,7 +10,6 @@ from jarvis.knowledge.keyless import (
 from jarvis.knowledge.models import SearchMode
 from jarvis.knowledge.searxng import SearXNGError
 
-
 GOOGLE_NEWS_RSS = b"""<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
 <item>
@@ -28,7 +27,7 @@ GOOGLE_NEWS_RSS = b"""<?xml version="1.0" encoding="UTF-8"?>
 </item>
 </channel></rss>"""
 
-DDG_HTML = """
+DDG_HTML = b"""
 <html><body>
 <div class="result">
   <a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fen.wikipedia.org%2Fwiki%2FFrance&amp;rut=x">
@@ -41,7 +40,7 @@ DDG_HTML = """
   <div class="result__snippet">Snippet two</div>
 </div>
 </body></html>
-""".encode("utf-8")
+"""
 
 
 class FakeResponse:
@@ -109,9 +108,7 @@ class KeylessNewsTests(unittest.TestCase):
         self.assertEqual(provider.search("   ", mode=SearchMode.NEWS), [])
 
     def test_news_network_failure_raises(self):
-        provider = KeylessWebProvider(
-            opener=opener_raising(urllib.error.URLError("down"))
-        )
+        provider = KeylessWebProvider(opener=opener_raising(urllib.error.URLError("down")))
         with self.assertRaises(SearXNGError):
             provider.search("openai", mode=SearchMode.NEWS)
 
@@ -128,9 +125,7 @@ class KeylessGeneralTests(unittest.TestCase):
         self.assertEqual(results[1].url, "https://direct.example.com/page")
 
     def test_general_network_failure_is_reported(self):
-        provider = KeylessWebProvider(
-            opener=opener_raising(urllib.error.URLError("down"))
-        )
+        provider = KeylessWebProvider(opener=opener_raising(urllib.error.URLError("down")))
         with self.assertRaises(SearXNGError):
             provider.search("france", mode=SearchMode.GENERAL)
 
@@ -141,9 +136,7 @@ class DecodeHrefTests(unittest.TestCase):
         self.assertEqual(_decode_ddg_href(href), "https://example.com/a")
 
     def test_passes_through_direct_url(self):
-        self.assertEqual(
-            _decode_ddg_href("https://example.com/a"), "https://example.com/a"
-        )
+        self.assertEqual(_decode_ddg_href("https://example.com/a"), "https://example.com/a")
 
     def test_empty_href(self):
         self.assertEqual(_decode_ddg_href(""), "")

@@ -3,6 +3,7 @@
 Built by ``build(registry)``; ``jarvis.live.registry`` assembles every
 toolset into the voice and planner tool lists.
 """
+
 import asyncio
 from typing import TYPE_CHECKING, Any
 
@@ -17,6 +18,7 @@ if TYPE_CHECKING:
 
 def build(registry: "ToolRegistry") -> dict[str, Any]:
     """Return this group's tools by name, bound to ``registry``."""
+
     @function_tool(
         name="inspect_ui",
         description=(
@@ -135,8 +137,11 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
     @registry._desktop_access
     async def click_element(query: str, role: str | None = None) -> dict:
         """Click an element by its Accessibility-grounded position (never blind)."""
-        debug_live("tool_call", tool="click_element",
-                   query_length=len(query) if isinstance(query, str) else None)
+        debug_live(
+            "tool_call",
+            tool="click_element",
+            query_length=len(query) if isinstance(query, str) else None,
+        )
         located = await asyncio.to_thread(registry.ui_accessibility.locate, query, role)
         if not located.ok:
             return located.to_livekit_dict()
@@ -146,7 +151,9 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         if "AXPress" in actions:
             async with registry.ui_lock:
                 result = await asyncio.to_thread(
-                    registry.ui_accessibility.activate_ui_element, query, role,
+                    registry.ui_accessibility.activate_ui_element,
+                    query,
+                    role,
                 )
             registry._debug_ui_result("click_element", result)
             return result.to_livekit_dict()

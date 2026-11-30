@@ -8,8 +8,8 @@ draft only -- it never sends.
 from __future__ import annotations
 
 import subprocess
-from typing import Any, Callable
-
+from collections.abc import Callable
+from typing import Any
 
 OsascriptRunner = Callable[[str], tuple[int, str, str]]
 
@@ -30,7 +30,9 @@ def _default_runner(script: str) -> tuple[int, str, str]:
     try:
         completed = subprocess.run(
             ["osascript", "-e", script],
-            capture_output=True, text=True, timeout=DEFAULT_TIMEOUT_SECONDS,
+            capture_output=True,
+            text=True,
+            timeout=DEFAULT_TIMEOUT_SECONDS,
         )
     except subprocess.TimeoutExpired:
         return 1, "", "__timeout__"

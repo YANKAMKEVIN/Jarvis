@@ -1,16 +1,16 @@
 """Messaging capability: recipient verification, composer lookup and sending."""
+
 import unittest
 
 from jarvis.capabilities.messaging import MessagingCapability
 from jarvis.capabilities.results import ToolResult
-
 from messaging_fakes import (
-    header,
-    message_bubble,
-    FakeWindows,
-    FakeUI,
     FakeKeyboard,
+    FakeUI,
+    FakeWindows,
+    header,
     make,
+    message_bubble,
 )
 
 
@@ -41,10 +41,12 @@ class VerifyRecipientTest(unittest.TestCase):
 
     def test_name_in_message_bubble_never_verifies(self):
         # "Joel" appears only inside a message body, not in the header.
-        ui = FakeUI(elements=[
-            header("Alice Martin"),
-            message_bubble("Votre message, Envoye a Joel, Lu"),
-        ])
+        ui = FakeUI(
+            elements=[
+                header("Alice Martin"),
+                message_bubble("Votre message, Envoye a Joel, Lu"),
+            ]
+        )
 
         result = make(ui=ui).verify_recipient("WhatsApp", "Joel")
 
@@ -52,9 +54,13 @@ class VerifyRecipientTest(unittest.TestCase):
         self.assertEqual(result.error_code, "recipient_not_verified")
 
     def test_refuses_when_app_not_active(self):
-        windows = FakeWindows(active=ToolResult.success(
-            action="get_active_window", message="ok", target_app="Safari",
-        ))
+        windows = FakeWindows(
+            active=ToolResult.success(
+                action="get_active_window",
+                message="ok",
+                target_app="Safari",
+            )
+        )
 
         result = make(windows=windows).verify_recipient("WhatsApp", "Joel")
 
@@ -62,9 +68,13 @@ class VerifyRecipientTest(unittest.TestCase):
         self.assertEqual(result.data["reason"], "active_app_mismatch")
 
     def test_propagates_window_read_failure(self):
-        windows = FakeWindows(active=ToolResult.failure(
-            action="get_active_window", message="echec", error_code="no_window",
-        ))
+        windows = FakeWindows(
+            active=ToolResult.failure(
+                action="get_active_window",
+                message="echec",
+                error_code="no_window",
+            )
+        )
 
         result = make(windows=windows).verify_recipient("WhatsApp", "Joel")
 
@@ -87,12 +97,8 @@ class ComposerQueryTest(unittest.TestCase):
     def test_known_app_returns_composer_identifier(self):
         capability = make()
 
-        self.assertEqual(
-            capability.composer_query("WhatsApp"), "ChatBar_ComposerTextView"
-        )
-        self.assertEqual(
-            capability.composer_query("whatsapp"), "ChatBar_ComposerTextView"
-        )
+        self.assertEqual(capability.composer_query("WhatsApp"), "ChatBar_ComposerTextView")
+        self.assertEqual(capability.composer_query("whatsapp"), "ChatBar_ComposerTextView")
 
     def test_unknown_app_returns_none(self):
         self.assertIsNone(make().composer_query("Claude"))
@@ -147,7 +153,9 @@ class SendTextTest(unittest.TestCase):
         # window), then appears: send should succeed after retrying.
         ui = FakeUI(send_button_present=True, composer_value_after="", composer_misses=2)
         windows = FakeWindows()
-        result = make(ui=ui, windows=windows, keyboard=FakeKeyboard()).send_text("WhatsApp", "Salut")
+        result = make(ui=ui, windows=windows, keyboard=FakeKeyboard()).send_text(
+            "WhatsApp", "Salut"
+        )
 
         self.assertTrue(result.ok)
         self.assertIn(("focus_window", "WhatsApp"), windows.calls)
@@ -155,7 +163,9 @@ class SendTextTest(unittest.TestCase):
 
     def test_composer_never_appears_fails_safe(self):
         ui = FakeUI(composer_misses=99)  # never appears
-        result = make(ui=ui, windows=FakeWindows(), keyboard=FakeKeyboard()).send_text("WhatsApp", "Salut")
+        result = make(ui=ui, windows=FakeWindows(), keyboard=FakeKeyboard()).send_text(
+            "WhatsApp", "Salut"
+        )
 
         self.assertFalse(result.ok)
         self.assertEqual(result.error_code, "composer_not_visible")

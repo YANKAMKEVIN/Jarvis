@@ -1,4 +1,5 @@
 """Knowledge service: publication dates, relative dates and temporal status."""
+
 import unittest
 from datetime import date, datetime
 
@@ -7,10 +8,9 @@ from jarvis.knowledge.models import (
     TemporalStatus,
 )
 from jarvis.knowledge.service import KnowledgeService
-
 from knowledge_fakes import (
-    FakeProvider,
     FakeBrain,
+    FakeProvider,
     KnowledgeServiceTestBase,
 )
 
@@ -215,12 +215,14 @@ class KnowledgeServiceDatesTest(KnowledgeServiceTestBase):
         brain = FakeBrain()
         service = KnowledgeService(
             brain=brain,
-            provider=FakeProvider(results=[
-                absolute_old,
-                one_day,
-                seven_hours,
-                one_hour,
-            ]),
+            provider=FakeProvider(
+                results=[
+                    absolute_old,
+                    one_day,
+                    seven_hours,
+                    one_hour,
+                ]
+            ),
             now=lambda: datetime(2026, 9, 19, 19, 0, 0),
             today=lambda: date(2026, 9, 19),
         )

@@ -16,6 +16,7 @@ def runner(code=0, write=b"\xff\xd8jpeg"):
         if write is not None and code == 0:
             Path(cmd[-1]).write_bytes(write)
         return subprocess.CompletedProcess(cmd, code, "", "")
+
     return run, calls
 
 
@@ -30,8 +31,15 @@ def test_capture_runs_the_helper_with_a_timeout():
         path.unlink()
 
 
-@pytest.mark.parametrize("code,error", [(3, "camera_unavailable"), (4, "camera_permission_denied"),
-                                        (5, "camera_capture_failed"), (1, "camera_capture_failed")])
+@pytest.mark.parametrize(
+    "code,error",
+    [
+        (3, "camera_unavailable"),
+        (4, "camera_permission_denied"),
+        (5, "camera_capture_failed"),
+        (1, "camera_capture_failed"),
+    ],
+)
 def test_helper_failures_map_to_clear_errors_and_leave_no_file(code, error):
     run, calls = runner(code=code)
     with pytest.raises(CameraError) as caught:
@@ -48,6 +56,7 @@ def test_empty_capture_and_timeout_are_failures():
 
     def slow(cmd, **kwargs):
         raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+
     with pytest.raises(CameraError) as caught:
         CameraCapture(runner=slow).capture()
     assert caught.value.code == "camera_timeout"
@@ -87,7 +96,10 @@ def test_describe_deletes_the_still_and_never_identifies(tmp_path):
 
 
 def test_question_is_forwarded_and_failures_still_delete(tmp_path):
-    camera, vision = FakeCamera(tmp_path), FakeVision(VisionError("Cle absente", code="vision_api_key_missing"))
+    camera, vision = (
+        FakeCamera(tmp_path),
+        FakeVision(VisionError("Cle absente", code="vision_api_key_missing")),
+    )
     r = CameraCapability(camera, vision).describe("Que dit l'etiquette ?")
     assert not r.ok and r.error_code == "vision_api_key_missing"
     assert "Que dit l'etiquette ?" in vision.prompts[0]

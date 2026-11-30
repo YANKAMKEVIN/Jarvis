@@ -5,87 +5,106 @@ payload and reusable for any series. The windows below load the data on a
 background thread and hand it to the builders of charts_dashboards (built on
 charts_cards, charts_widgets and charts_format, all re-exported here).
 """
+
 from __future__ import annotations
 
 import datetime as dt
 import re
 import time
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from PySide6.QtCharts import (
-    QAreaSeries, QBarCategoryAxis, QBarSet, QChart, QChartView, QDateTimeAxis,
-    QHorizontalBarSeries, QLineSeries, QStackedBarSeries, QValueAxis,
+    QAreaSeries,
+    QBarCategoryAxis,
+    QBarSet,
+    QChart,
+    QChartView,
+    QDateTimeAxis,
+    QHorizontalBarSeries,
+    QLineSeries,
+    QStackedBarSeries,
+    QValueAxis,
 )
-from PySide6.QtCore import QDateTime, QMargins, QObject, QPointF, QThread, QTimer, Qt, Signal
+from PySide6.QtCore import QDateTime, QMargins, QObject, QPointF, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QColor, QCursor, QFont, QGradient, QLinearGradient, QPainter, QPen
 from PySide6.QtWidgets import (
-    QFrame, QGraphicsSimpleTextItem, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
-    QProgressBar, QPushButton, QToolTip, QVBoxLayout, QWidget,
+    QFrame,
+    QGraphicsSimpleTextItem,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QProgressBar,
+    QPushButton,
+    QToolTip,
+    QVBoxLayout,
+    QWidget,
 )
 
 from jarvis.capabilities.usage import _human
-from jarvis.insights.detector import Thresholds
-from jarvis.desktop.charts_format import (  # noqa: F401 -- re-exported
-    _short_day,
-    _millions,
-    _unit,
-    fill_days,
-    weekly,
-    _every_other,
-    _gb,
-    _mem,
-    _money,
-    pretty_model,
-    updated_text,
-    plain_label,
-    _long_day,
-    _delta,
-    _comparison,
-    _BG,
-    _PANEL,
-    _TEXT,
-    _MUTED,
-    _UP,
-    _DOWN,
-    _ALERT,
-    _TODAY,
-    _PEAK,
-    _ACCENTS,
-    USAGE_PERIODS,
-    METRIC_PERIODS,
-    TREND_DAYS,
-    _WEEKLY_AFTER,
-    METRICS_REFRESH_MS,
-    _UNITS,
-    _MONTHS,
-)
-from jarvis.desktop.charts_widgets import (  # noqa: F401 -- re-exported
-    _show_tip,
-    _style_chart,
-    _small_font,
-    _style_axes,
-    _value_axis,
-    _view,
-    _panel,
-    _swatch,
-    _daily_chart,
-    _ranking_chart,
-    _line_chart,
-)
 from jarvis.desktop.charts_cards import (  # noqa: F401 -- re-exported
-    _stat_card,
-    _cards_row,
-    _usage_cards,
-    _metrics_cards,
-    _gauges,
     _apps_list,
+    _cards_row,
     _dashboard_root,
+    _gauges,
+    _metrics_cards,
     _period_bar,
+    _stat_card,
+    _usage_cards,
 )
 from jarvis.desktop.charts_dashboards import (  # noqa: F401 -- re-exported
     make_metrics_dashboard,
     make_usage_dashboard,
 )
+from jarvis.desktop.charts_format import (  # noqa: F401 -- re-exported
+    _ACCENTS,
+    _ALERT,
+    _BG,
+    _DOWN,
+    _MONTHS,
+    _MUTED,
+    _PANEL,
+    _PEAK,
+    _TEXT,
+    _TODAY,
+    _UNITS,
+    _UP,
+    _WEEKLY_AFTER,
+    METRIC_PERIODS,
+    METRICS_REFRESH_MS,
+    TREND_DAYS,
+    USAGE_PERIODS,
+    _comparison,
+    _delta,
+    _every_other,
+    _gb,
+    _long_day,
+    _mem,
+    _millions,
+    _money,
+    _short_day,
+    _unit,
+    fill_days,
+    plain_label,
+    pretty_model,
+    updated_text,
+    weekly,
+)
+from jarvis.desktop.charts_widgets import (  # noqa: F401 -- re-exported
+    _daily_chart,
+    _line_chart,
+    _panel,
+    _ranking_chart,
+    _show_tip,
+    _small_font,
+    _style_axes,
+    _style_chart,
+    _swatch,
+    _value_axis,
+    _view,
+)
+from jarvis.insights.detector import Thresholds
 
 
 class _UsageLoader(QObject):
@@ -151,11 +170,21 @@ class UsageWindow(QMainWindow):
     def _on_period(self, key: str) -> None:
         self.reload(key)
 
-    def _populate(self, overview: dict, trend: list, models: list,
-                  projects: list, period: str, comparison) -> None:
-        self.setCentralWidget(make_usage_dashboard(
-            overview, trend, models, projects, period, self._on_period, self,
-            comparison=comparison))
+    def _populate(
+        self, overview: dict, trend: list, models: list, projects: list, period: str, comparison
+    ) -> None:
+        self.setCentralWidget(
+            make_usage_dashboard(
+                overview,
+                trend,
+                models,
+                projects,
+                period,
+                self._on_period,
+                self,
+                comparison=comparison,
+            )
+        )
 
     def _show_error(self, message: str) -> None:
         label = QLabel(f"Lecture de l'usage impossible.\n{message}")
@@ -250,12 +279,13 @@ class MetricsWindow(QMainWindow):
     def _on_period(self, key: str) -> None:
         self.reload(key)
 
-    def _populate(self, snapshot: dict, cpu: list, mem: list,
-                  apps: list, period: str) -> None:
+    def _populate(self, snapshot: dict, cpu: list, mem: list, apps: list, period: str) -> None:
         self._loaded_at = time.time()
-        self.setCentralWidget(make_metrics_dashboard(
-            snapshot, cpu, mem, apps, period, self._on_period, self,
-            updated_at=self._loaded_at))
+        self.setCentralWidget(
+            make_metrics_dashboard(
+                snapshot, cpu, mem, apps, period, self._on_period, self, updated_at=self._loaded_at
+            )
+        )
 
     def _show_error(self, message: str) -> None:
         label = QLabel(f"Activité machine indisponible.\n{message}")

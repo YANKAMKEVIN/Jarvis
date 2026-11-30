@@ -3,9 +3,9 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+from collections.abc import Callable
 from datetime import datetime
-from typing import Any, Callable
-
+from typing import Any
 
 DEFAULT_OUTPUT_DIR = "~/Pictures/Jarvis"
 FILENAME_PREFIX = "jarvis-screenshot"
@@ -107,9 +107,7 @@ class ScreenCaptureTools:
 
     def _probe_dimensions(self, path: str) -> dict[str, int]:
         try:
-            code, out, _err = self.runner(
-                ["sips", "-g", "pixelWidth", "-g", "pixelHeight", path]
-            )
+            code, out, _err = self.runner(["sips", "-g", "pixelWidth", "-g", "pixelHeight", path])
         except Exception:
             return {}
 

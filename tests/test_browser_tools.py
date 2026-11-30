@@ -99,10 +99,12 @@ class BrowserResolutionTest(unittest.TestCase):
 
 class BrowserOpenUrlTest(unittest.TestCase):
     def test_open_url_confirms_when_active_host_matches(self):
-        tools, runner = make_tools([
-            (0, "", ""),  # open script
-            (0, "https://example.com/page\nExample", ""),  # active tab read
-        ])
+        tools, runner = make_tools(
+            [
+                (0, "", ""),  # open script
+                (0, "https://example.com/page\nExample", ""),  # active tab read
+            ]
+        )
 
         state = tools.open_url("example.com", browser="Safari", new_tab=True)
 
@@ -118,22 +120,26 @@ class BrowserOpenUrlTest(unittest.TestCase):
         )
 
     def test_open_url_matches_host_despite_www_and_redirect_path(self):
-        tools, _ = make_tools([
-            (0, "", ""),
-            (0, "https://www.example.com/after-redirect\nT", ""),
-        ])
+        tools, _ = make_tools(
+            [
+                (0, "", ""),
+                (0, "https://www.example.com/after-redirect\nT", ""),
+            ]
+        )
 
         state = tools.open_url("https://example.com", browser="Google Chrome")
 
         self.assertTrue(state["state_confirmed"])
 
     def test_open_url_not_confirmed_when_host_never_matches(self):
-        tools, runner = make_tools([
-            (0, "", ""),       # open
-            (0, "", ""),       # read 1 (no window)
-            (0, "", ""),       # read 2
-            (0, "", ""),       # read 3
-        ])
+        tools, runner = make_tools(
+            [
+                (0, "", ""),  # open
+                (0, "", ""),  # read 1 (no window)
+                (0, "", ""),  # read 2
+                (0, "", ""),  # read 3
+            ]
+        )
 
         state = tools.open_url("example.com", browser="Safari")
 
@@ -144,10 +150,12 @@ class BrowserOpenUrlTest(unittest.TestCase):
         self.assertEqual(len(runner.scripts), 4)
 
     def test_open_url_same_tab_sets_current_tab_url(self):
-        tools, runner = make_tools([
-            (0, "", ""),
-            (0, "https://example.com/\nE", ""),
-        ])
+        tools, runner = make_tools(
+            [
+                (0, "", ""),
+                (0, "https://example.com/\nE", ""),
+            ]
+        )
 
         tools.open_url("example.com", browser="Safari", new_tab=False)
 
@@ -243,7 +251,7 @@ class BrowserActivateTabTest(unittest.TestCase):
         self.assertFalse(state["state_confirmed"])
 
     def test_activate_tab_index_maps_no_window_error(self):
-        tools, _ = make_tools([(1, "", 'script error: no_window')])
+        tools, _ = make_tools([(1, "", "script error: no_window")])
 
         with self.assertRaises(BrowserError) as context:
             tools.activate_tab_index(1, browser="Safari")
@@ -251,7 +259,7 @@ class BrowserActivateTabTest(unittest.TestCase):
         self.assertEqual(context.exception.code, "no_window")
 
     def test_activate_tab_index_maps_no_tab_error(self):
-        tools, _ = make_tools([(1, "", 'script error: no_tab')])
+        tools, _ = make_tools([(1, "", "script error: no_tab")])
 
         with self.assertRaises(BrowserError) as context:
             tools.activate_tab_index(9, browser="Safari")

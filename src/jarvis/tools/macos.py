@@ -3,6 +3,7 @@
 MacOSTools also composes the window, media and system groups, so every
 caller keeps using a single MacOSTools object.
 """
+
 import subprocess
 import time  # noqa: F401 -- tests patch jarvis.tools.macos.time.sleep
 import urllib.parse
@@ -10,23 +11,23 @@ import webbrowser
 from datetime import datetime
 
 from jarvis.tools.macos_base import (
-    SUPPORTED_MEDIA_APPS,
     MEDIA_OBSERVATION_ATTEMPTS,
     MEDIA_OBSERVATION_INTERVAL_SECONDS,
-    WINDOW_GEOMETRY_TOLERANCE_PIXELS,
+    SUPPORTED_MEDIA_APPS,
     WINDOW_DEFAULT_MENU_BAR_OFFSET,
-    WINDOW_STATE_OBSERVATION_ATTEMPTS,
-    WINDOW_STATE_OBSERVATION_INTERVAL_SECONDS,
     WINDOW_FULLSCREEN_TRANSITION_ATTEMPTS,
+    WINDOW_GEOMETRY_TOLERANCE_PIXELS,
     WINDOW_READY_STABLE_OBSERVATIONS,
     WINDOW_RECORD_SEPARATOR,
+    WINDOW_STATE_OBSERVATION_ATTEMPTS,
+    WINDOW_STATE_OBSERVATION_INTERVAL_SECONDS,
     AppleScriptRunner,
 )
-from jarvis.tools.macos_system import SystemToolsMixin
 from jarvis.tools.macos_media import MediaToolsMixin
+from jarvis.tools.macos_system import SystemToolsMixin
 from jarvis.tools.macos_window_actions import WindowActionsMixin
-from jarvis.tools.macos_window_state import WindowStateMixin
 from jarvis.tools.macos_window_geometry import WindowGeometryMixin
+from jarvis.tools.macos_window_state import WindowStateMixin
 
 __all__ = [
     "MacOSTools",

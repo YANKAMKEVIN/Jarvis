@@ -37,16 +37,16 @@ def make_tools(responses, prober=None, output_dir="/out"):
 
 class ScreenCaptureScreenTest(unittest.TestCase):
     def test_capture_screen_builds_default_path_and_confirms(self):
-        tools, runner, made_dirs = make_tools([
-            (0, "", ""),  # screencapture
-            (0, "pixelWidth: 1440\npixelHeight: 900", ""),  # sips
-        ])
+        tools, runner, made_dirs = make_tools(
+            [
+                (0, "", ""),  # screencapture
+                (0, "pixelWidth: 1440\npixelHeight: 900", ""),  # sips
+            ]
+        )
 
         state = tools.capture_screen()
 
-        expected_path = os.path.join(
-            "/out", "jarvis-screenshot-20260102-030405-678901.png"
-        )
+        expected_path = os.path.join("/out", "jarvis-screenshot-20260102-030405-678901.png")
         self.assertEqual(state["path"], expected_path)
         self.assertTrue(state["command_executed"])
         self.assertTrue(state["state_confirmed"])
@@ -60,10 +60,12 @@ class ScreenCaptureScreenTest(unittest.TestCase):
         self.assertEqual(made_dirs, ["/out"])
 
     def test_capture_screen_with_display_adds_flag(self):
-        tools, runner, _ = make_tools([
-            (0, "", ""),
-            (0, "pixelWidth: 10\npixelHeight: 10", ""),
-        ])
+        tools, runner, _ = make_tools(
+            [
+                (0, "", ""),
+                (0, "pixelWidth: 10\npixelHeight: 10", ""),
+            ]
+        )
 
         tools.capture_screen(display=2)
 
@@ -100,10 +102,12 @@ class ScreenCaptureScreenTest(unittest.TestCase):
         self.assertEqual(len(runner.calls), 1)  # no sips call
 
     def test_dimensions_optional_when_sips_fails(self):
-        tools, _, _ = make_tools([
-            (0, "", ""),
-            (1, "", "sips error"),
-        ])
+        tools, _, _ = make_tools(
+            [
+                (0, "", ""),
+                (1, "", "sips error"),
+            ]
+        )
 
         state = tools.capture_screen()
 
@@ -114,10 +118,12 @@ class ScreenCaptureScreenTest(unittest.TestCase):
 
 class ScreenCaptureRegionTest(unittest.TestCase):
     def test_capture_region_builds_rect_flag(self):
-        tools, runner, _ = make_tools([
-            (0, "", ""),
-            (0, "pixelWidth: 30\npixelHeight: 40", ""),
-        ])
+        tools, runner, _ = make_tools(
+            [
+                (0, "", ""),
+                (0, "pixelWidth: 30\npixelHeight: 40", ""),
+            ]
+        )
 
         state = tools.capture_region(10, 20, 30, 40)
 
@@ -152,20 +158,24 @@ class ScreenCaptureRegionTest(unittest.TestCase):
 
 class ScreenCapturePathTest(unittest.TestCase):
     def test_relative_path_joins_output_dir_and_adds_png(self):
-        tools, runner, _ = make_tools([
-            (0, "", ""),
-            (0, "pixelWidth: 1\npixelHeight: 1", ""),
-        ])
+        tools, runner, _ = make_tools(
+            [
+                (0, "", ""),
+                (0, "pixelWidth: 1\npixelHeight: 1", ""),
+            ]
+        )
 
         state = tools.capture_screen(path="shot")
 
         self.assertEqual(state["path"], os.path.join("/out", "shot.png"))
 
     def test_absolute_path_is_respected(self):
-        tools, _, _ = make_tools([
-            (0, "", ""),
-            (0, "pixelWidth: 1\npixelHeight: 1", ""),
-        ])
+        tools, _, _ = make_tools(
+            [
+                (0, "", ""),
+                (0, "pixelWidth: 1\npixelHeight: 1", ""),
+            ]
+        )
 
         state = tools.capture_screen(path="/tmp/custom.png")
 

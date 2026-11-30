@@ -13,8 +13,11 @@ class FakeKnowledge:
     def answer(self, question):
         self.calls.append(question)
         return ToolResult.success(
-            action="web_answer", message=self.message,
-            external_knowledge_retrieved=True, state_confirmed=True, sources=[],
+            action="web_answer",
+            message=self.message,
+            external_knowledge_retrieved=True,
+            state_confirmed=True,
+            sources=[],
             source_count=0,
         )
 
@@ -27,11 +30,15 @@ class FakeCalendar:
     def list_today(self, day_offset=0):
         if not self._ok:
             return ToolResult.failure(
-                action="list_calendar_events", message="ko", error_code="calendar_timeout",
+                action="list_calendar_events",
+                message="ko",
+                error_code="calendar_timeout",
             )
         return ToolResult.success(
-            action="list_calendar_events", message="ok",
-            events=[], event_count=self._count,
+            action="list_calendar_events",
+            message="ok",
+            events=[],
+            event_count=self._count,
         )
 
 

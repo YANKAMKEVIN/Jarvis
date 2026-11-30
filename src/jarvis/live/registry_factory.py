@@ -1,4 +1,5 @@
 """Builds a ToolRegistry from low-level tools (security, macOS, filesystem...)."""
+
 from typing import TYPE_CHECKING
 
 from jarvis.capabilities.apps import AppCapability
@@ -18,7 +19,6 @@ from jarvis.capabilities.vision import VisionCapability
 from jarvis.capabilities.windows import WindowCapability
 from jarvis.live.config import get_vision_model
 from jarvis.tools.vision import VisionTools
-
 
 if TYPE_CHECKING:
     from jarvis.live.registry import ToolRegistry
@@ -184,5 +184,3 @@ def create_live_registry(
         context_store=context_store,
         planner_model=planner_model,
     )
-
-

@@ -101,7 +101,9 @@ class TelegramResolveTest(unittest.TestCase):
         self.assertEqual(self.resolve("@k").error_code, "invalid_recipient")
 
     def test_not_configured_refuses(self):
-        backend = FakeBackend(dialogs_error=TelegramApiError("pas configure", "telegram_not_configured"))
+        backend = FakeBackend(
+            dialogs_error=TelegramApiError("pas configure", "telegram_not_configured")
+        )
 
         result = self.resolve("Joel", backend)
 
@@ -156,7 +158,9 @@ class TelegramSendTest(unittest.TestCase):
         self.assertEqual(backend.sent, [])
 
     def test_failure_after_request_is_reported_uncertain(self):
-        backend = FakeBackend(send_error=TelegramApiError("timeout", "telegram_send_failed", may_have_sent=True))
+        backend = FakeBackend(
+            send_error=TelegramApiError("timeout", "telegram_send_failed", may_have_sent=True)
+        )
 
         result = TelegramMessaging(backend=backend).send("Joel", "Salut")
 
@@ -165,7 +169,9 @@ class TelegramSendTest(unittest.TestCase):
         self.assertFalse(result.data["state_confirmed"])
 
     def test_failure_before_request_is_a_clean_refusal(self):
-        backend = FakeBackend(send_error=TelegramApiError("pas connecte", "telegram_not_authorized"))
+        backend = FakeBackend(
+            send_error=TelegramApiError("pas connecte", "telegram_not_authorized")
+        )
 
         result = TelegramMessaging(backend=backend).send("Joel", "Salut")
 
@@ -182,6 +188,7 @@ class FakeUI:
         def record(*args, **kwargs):
             self.calls.append(name)
             raise AssertionError(f"UI must not be used for Telegram ({name})")
+
         return record
 
 
@@ -190,8 +197,12 @@ class MessagingRoutingTest(unittest.TestCase):
         self.ui = FakeUI()
         self.backend = backend or FakeBackend()
         return MessagingCapability(
-            windows=FakeUI(), ui_accessibility=self.ui, apps=FakeUI(), keyboard=FakeUI(),
-            sleeper=lambda _s: None, telegram=TelegramMessaging(backend=self.backend),
+            windows=FakeUI(),
+            ui_accessibility=self.ui,
+            apps=FakeUI(),
+            keyboard=FakeUI(),
+            sleeper=lambda _s: None,
+            telegram=TelegramMessaging(backend=self.backend),
         )
 
     def test_telegram_is_an_api_app(self):
@@ -240,15 +251,21 @@ class ScheduledTelegramTest(unittest.TestCase):
 
     def messaging(self, backend):
         return MessagingCapability(
-            windows=FakeUI(), ui_accessibility=FakeUI(), apps=FakeUI(), keyboard=FakeUI(),
-            sleeper=lambda _s: None, telegram=TelegramMessaging(backend=backend),
+            windows=FakeUI(),
+            ui_accessibility=FakeUI(),
+            apps=FakeUI(),
+            keyboard=FakeUI(),
+            sleeper=lambda _s: None,
+            telegram=TelegramMessaging(backend=backend),
         )
 
     def test_delivers_with_screen_locked_and_confirms(self):
         backend = FakeBackend()
         self.store.add("Telegram", "Joel Chinda", "Bonjour", 100, "none")
 
-        result = deliver_due(self.store, self.messaging(backend), screen_unlocked=lambda: False, now=110)
+        result = deliver_due(
+            self.store, self.messaging(backend), screen_unlocked=lambda: False, now=110
+        )
 
         self.assertEqual(len(result["sent"]), 1)
         self.assertEqual(backend.sent, [(1, "Bonjour")])
@@ -257,7 +274,9 @@ class ScheduledTelegramTest(unittest.TestCase):
         backend = FakeBackend()
         self.store.add("Telegram", "Alice", "Bonjour", 100, "none")
 
-        result = deliver_due(self.store, self.messaging(backend), screen_unlocked=lambda: True, now=110)
+        result = deliver_due(
+            self.store, self.messaging(backend), screen_unlocked=lambda: True, now=110
+        )
 
         self.assertEqual(result["sent"], [])
         self.assertEqual(backend.sent, [])
@@ -265,7 +284,9 @@ class ScheduledTelegramTest(unittest.TestCase):
     def test_whatsapp_still_waits_for_an_unlocked_screen(self):
         self.store.add("WhatsApp", "Joel", "Bonjour", 100, "none")
 
-        result = deliver_due(self.store, self.messaging(FakeBackend()), screen_unlocked=lambda: False, now=110)
+        result = deliver_due(
+            self.store, self.messaging(FakeBackend()), screen_unlocked=lambda: False, now=110
+        )
 
         self.assertEqual(result["sent"], [])
         self.assertEqual(len(result["deferred"]), 1)
@@ -312,7 +333,9 @@ class TelethonBackendTest(unittest.TestCase):
     def backend(self, client):
         self.session.write_bytes(b"")
         backend = TelethonBackend(
-            api_id=1, api_hash="h", session_path=self.session,
+            api_id=1,
+            api_hash="h",
+            session_path=self.session,
             client_factory=lambda *args: client,
         )
         self.addCleanup(backend.close)
@@ -322,12 +345,14 @@ class TelethonBackendTest(unittest.TestCase):
         me = SimpleNamespace(username="kevin", bot=False, is_self=True)
         bot = SimpleNamespace(username="robot", bot=True, is_self=False)
         group = SimpleNamespace(username=None)
-        client = FakeTelethonClient(dialogs=[
-            FakeDialog(6, "Kevin", me),
-            FakeDialog(8, "Robot", bot),
-            FakeDialog(4, "Famille", group, is_user=False, is_group=True),
-            FakeDialog(5, "Infos", group, is_user=False),
-        ])
+        client = FakeTelethonClient(
+            dialogs=[
+                FakeDialog(6, "Kevin", me),
+                FakeDialog(8, "Robot", bot),
+                FakeDialog(4, "Famille", group, is_user=False, is_group=True),
+                FakeDialog(5, "Infos", group, is_user=False),
+            ]
+        )
 
         dialogs = self.backend(client).list_dialogs()
 

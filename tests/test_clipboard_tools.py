@@ -1,7 +1,7 @@
 import subprocess
 import unittest
 
-from jarvis.tools.clipboard import ClipboardError, ClipboardTools, MAX_RETURN_CHARS
+from jarvis.tools.clipboard import MAX_RETURN_CHARS, ClipboardError, ClipboardTools
 
 
 class RecordingRunner:
@@ -92,10 +92,12 @@ class ClipboardToolsTest(unittest.TestCase):
         self.assertIn("pbpaste failed", context.exception.message)
 
     def test_set_text_writes_then_reads_exact_match(self):
-        runner = RecordingRunner([
-            completed(),
-            completed(stdout="Bonjour"),
-        ])
+        runner = RecordingRunner(
+            [
+                completed(),
+                completed(stdout="Bonjour"),
+            ]
+        )
         tools = ClipboardTools(runner=runner)
 
         result = tools.set_text("Bonjour")
@@ -112,10 +114,12 @@ class ClipboardToolsTest(unittest.TestCase):
 
     def test_set_text_long_value_confirms_against_full_raw_clipboard(self):
         text = "b" * (MAX_RETURN_CHARS + 25)
-        runner = RecordingRunner([
-            completed(),
-            completed(stdout=text),
-        ])
+        runner = RecordingRunner(
+            [
+                completed(),
+                completed(stdout=text),
+            ]
+        )
         tools = ClipboardTools(runner=runner)
 
         result = tools.set_text(text)
@@ -125,10 +129,12 @@ class ClipboardToolsTest(unittest.TestCase):
         self.assertNotIn("text", result)
 
     def test_set_text_command_succeeds_but_readback_differs(self):
-        runner = RecordingRunner([
-            completed(),
-            completed(stdout="different"),
-        ])
+        runner = RecordingRunner(
+            [
+                completed(),
+                completed(stdout="different"),
+            ]
+        )
         tools = ClipboardTools(runner=runner)
 
         result = tools.set_text("expected")
@@ -147,10 +153,12 @@ class ClipboardToolsTest(unittest.TestCase):
         self.assertIn("pbcopy failed", context.exception.message)
 
     def test_set_text_readback_error_does_not_confirm_state(self):
-        runner = RecordingRunner([
-            completed(),
-            completed(stderr="pbpaste failed", returncode=1),
-        ])
+        runner = RecordingRunner(
+            [
+                completed(),
+                completed(stderr="pbpaste failed", returncode=1),
+            ]
+        )
         tools = ClipboardTools(runner=runner)
 
         result = tools.set_text("Bonjour")
@@ -160,10 +168,12 @@ class ClipboardToolsTest(unittest.TestCase):
         self.assertEqual(result["verification_error_code"], "clipboard_read_error")
 
     def test_clear_confirmed(self):
-        runner = RecordingRunner([
-            completed(),
-            completed(stdout=""),
-        ])
+        runner = RecordingRunner(
+            [
+                completed(),
+                completed(stdout=""),
+            ]
+        )
         tools = ClipboardTools(runner=runner)
 
         result = tools.clear()
@@ -175,10 +185,12 @@ class ClipboardToolsTest(unittest.TestCase):
         self.assertEqual(runner.calls[0][1]["input"], "")
 
     def test_clear_not_confirmed_when_text_remains(self):
-        runner = RecordingRunner([
-            completed(),
-            completed(stdout="still here"),
-        ])
+        runner = RecordingRunner(
+            [
+                completed(),
+                completed(stdout="still here"),
+            ]
+        )
         tools = ClipboardTools(runner=runner)
 
         result = tools.clear()

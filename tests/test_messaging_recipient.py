@@ -1,17 +1,17 @@
 """Messaging capability: ensuring and navigating to the right recipient, with retries."""
+
 import unittest
 
 from jarvis.capabilities.messaging import MessagingCapability
 from jarvis.capabilities.results import ToolResult
-
 from messaging_fakes import (
-    header,
-    FakeWindows,
-    FakeUI,
     FakeApps,
     FakeKeyboard,
-    make,
+    FakeUI,
+    FakeWindows,
     SequencedWindows,
+    header,
+    make,
 )
 
 
@@ -70,17 +70,27 @@ class EnsureRecipientTest(unittest.TestCase):
         result = capability.ensure_recipient("WhatsApp", "Joel")
 
         self.assertTrue(result.ok)
-        self.assertEqual(apps.calls, [])      # no navigation
+        self.assertEqual(apps.calls, [])  # no navigation
         self.assertEqual(keyboard.calls, [])
 
     def test_navigates_then_verifies(self):
         # First inspection = wrong chat, second (after navigation) = right chat.
-        ui = FakeUI(inspects=[
-            ToolResult.success(action="inspect_ui", message="ok",
-                               elements=[header("Alice Martin")], truncated=False),
-            ToolResult.success(action="inspect_ui", message="ok",
-                               elements=[header("Joel Chinda")], truncated=False),
-        ])
+        ui = FakeUI(
+            inspects=[
+                ToolResult.success(
+                    action="inspect_ui",
+                    message="ok",
+                    elements=[header("Alice Martin")],
+                    truncated=False,
+                ),
+                ToolResult.success(
+                    action="inspect_ui",
+                    message="ok",
+                    elements=[header("Joel Chinda")],
+                    truncated=False,
+                ),
+            ]
+        )
         apps = FakeApps()
         keyboard = FakeKeyboard()
         capability = make(ui=ui, apps=apps, keyboard=keyboard)
@@ -93,12 +103,22 @@ class EnsureRecipientTest(unittest.TestCase):
         self.assertEqual(keyboard.calls, [("type_text", "Joel"), ("press_key", "enter")])
 
     def test_navigation_that_still_mismatches_refuses(self):
-        ui = FakeUI(inspects=[
-            ToolResult.success(action="inspect_ui", message="ok",
-                               elements=[header("Alice Martin")], truncated=False),
-            ToolResult.success(action="inspect_ui", message="ok",
-                               elements=[header("Bob Dupont")], truncated=False),
-        ])
+        ui = FakeUI(
+            inspects=[
+                ToolResult.success(
+                    action="inspect_ui",
+                    message="ok",
+                    elements=[header("Alice Martin")],
+                    truncated=False,
+                ),
+                ToolResult.success(
+                    action="inspect_ui",
+                    message="ok",
+                    elements=[header("Bob Dupont")],
+                    truncated=False,
+                ),
+            ]
+        )
         keyboard = FakeKeyboard()
         capability = make(ui=ui, keyboard=keyboard)
 
@@ -135,11 +155,14 @@ class NavigateToRecipientTest(unittest.TestCase):
         self.assertEqual(apps.calls, [("open_app", "WhatsApp")])
         self.assertEqual(windows.calls, [("focus_window", "WhatsApp")])
         # Focus search, clear residual text, re-focus, then type + Enter.
-        self.assertEqual(ui.calls, [
-            ("activate_ui_element", "TokenizedSearchBar_TextView"),
-            ("set_value", "TokenizedSearchBar_TextView", ""),
-            ("activate_ui_element", "TokenizedSearchBar_TextView"),
-        ])
+        self.assertEqual(
+            ui.calls,
+            [
+                ("activate_ui_element", "TokenizedSearchBar_TextView"),
+                ("set_value", "TokenizedSearchBar_TextView", ""),
+                ("activate_ui_element", "TokenizedSearchBar_TextView"),
+            ],
+        )
         self.assertEqual(keyboard.calls, [("type_text", "Joel"), ("press_key", "enter")])
 
     def test_unsupported_app(self):

@@ -9,8 +9,7 @@ flows are testable without the real CLI.
 from __future__ import annotations
 
 import subprocess
-from typing import Callable
-
+from collections.abc import Callable
 
 Runner = Callable[[list[str]], "tuple[int, str, str]"]
 
@@ -64,7 +63,6 @@ class ShortcutsTools:
                 "shortcut_failed",
             )
         return (
-            "Impossible de lire la liste des raccourcis"
-            + (f" : {detail}" if detail else "."),
+            "Impossible de lire la liste des raccourcis" + (f" : {detail}" if detail else "."),
             "shortcuts_failed",
         )

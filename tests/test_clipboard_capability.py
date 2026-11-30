@@ -2,7 +2,7 @@ import unittest
 
 from jarvis.capabilities.clipboard import ClipboardCapability
 from jarvis.security import SecurityDecision
-from jarvis.tools.clipboard import ClipboardError, MAX_RETURN_CHARS
+from jarvis.tools.clipboard import MAX_RETURN_CHARS, ClipboardError
 
 
 class RecordingSecurity:

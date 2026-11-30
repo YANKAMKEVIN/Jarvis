@@ -3,38 +3,41 @@
 Constants and helpers live in filesystem_common, PathResolver in
 filesystem_paths; both are re-exported here.
 """
+
 from __future__ import annotations
 
 import os
 import shutil
 import subprocess
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
+
 from jarvis.tools.filesystem_common import (  # noqa: F401 -- re-exported
-    FileSystemError,
-    path_info,
-    path_kind,
-    is_sensitive_path,
-    is_bundle,
-    normalize_text,
     BUNDLE_SUFFIXES,
-    SENSITIVE_DIRECTORIES,
-    SENSITIVE_NESTED_DIRECTORIES,
-    SENSITIVE_FILE_NAMES,
-    SENSITIVE_SUFFIXES,
     EXECUTABLE_SUFFIXES,
-    SCRIPT_SUFFIXES,
     OPEN_TIMEOUT_SECONDS,
     REFERENCE_WORDS,
+    SCRIPT_SUFFIXES,
+    SENSITIVE_DIRECTORIES,
+    SENSITIVE_FILE_NAMES,
+    SENSITIVE_NESTED_DIRECTORIES,
+    SENSITIVE_SUFFIXES,
+    FileSystemError,
+    is_bundle,
+    is_sensitive_path,
+    normalize_text,
+    path_info,
+    path_kind,
 )
 from jarvis.tools.filesystem_paths import (  # noqa: F401 -- re-exported
     PathResolver,
 )
-from jarvis.tools.filesystem_search import FileSearchMixin
 from jarvis.tools.filesystem_reading import FileReadingMixin
+from jarvis.tools.filesystem_search import FileSearchMixin
 
 
 @dataclass
@@ -195,15 +198,10 @@ class FileSystemTools(
         for candidate in candidates:
             suffix = candidate.suffix.lower()
             # An extensionless executable file is run in Terminal by `open`.
-            runnable = (
-                not suffix
-                and candidate.is_file()
-                and os.access(candidate, os.X_OK)
-            )
+            runnable = not suffix and candidate.is_file() and os.access(candidate, os.X_OK)
             if suffix in EXECUTABLE_SUFFIXES or runnable:
                 raise FileSystemError(
-                    "Ce type de fichier lancerait un programme ; "
-                    "ouverture refusee.",
+                    "Ce type de fichier lancerait un programme ; ouverture refusee.",
                     "executable_refused",
                     {"suffix": suffix},
                 )
@@ -263,12 +261,7 @@ class FileSystemTools(
 
         new_name = new_name.strip()
 
-        if (
-            not new_name
-            or new_name in {".", ".."}
-            or "/" in new_name
-            or "\0" in new_name
-        ):
+        if not new_name or new_name in {".", ".."} or "/" in new_name or "\0" in new_name:
             raise FileSystemError("Le nouveau nom est invalide.", "invalid_name")
 
         return new_name

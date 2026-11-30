@@ -118,11 +118,13 @@ class SystemMetricsProbe:
         rows = []
         for proc in ps.process_iter(["pid", "name", "memory_percent"]):
             info = proc.info
-            rows.append({
-                "pid": info.get("pid"),
-                "name": info.get("name") or "?",
-                "value": round(float(info.get("memory_percent") or 0.0), 1),
-            })
+            rows.append(
+                {
+                    "pid": info.get("pid"),
+                    "name": info.get("name") or "?",
+                    "value": round(float(info.get("memory_percent") or 0.0), 1),
+                }
+            )
         rows.sort(key=lambda r: r["value"], reverse=True)
         return rows[:limit]
 
@@ -138,11 +140,13 @@ class SystemMetricsProbe:
         rows = []
         for proc in procs:
             try:
-                rows.append({
-                    "pid": proc.info.get("pid"),
-                    "name": proc.info.get("name") or "?",
-                    "value": round(float(proc.cpu_percent(None)), 1),
-                })
+                rows.append(
+                    {
+                        "pid": proc.info.get("pid"),
+                        "name": proc.info.get("name") or "?",
+                        "value": round(float(proc.cpu_percent(None)), 1),
+                    }
+                )
             except Exception:
                 continue
         rows.sort(key=lambda r: r["value"], reverse=True)

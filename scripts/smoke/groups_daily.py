@@ -4,11 +4,11 @@ import asyncio
 from datetime import datetime, timedelta
 
 from smoke.core import (
-    Skipped,
     Context,
-    expect,
+    Skipped,
     call,
     call_ok,
+    expect,
 )
 
 
@@ -43,10 +43,17 @@ def group_vision_click(ctx: Context, step) -> None:
         # The point: it must REFUSE (no blind click). Any failure code that means
         # "couldn't ground a target" is acceptable.
         expect(result.get("ok") is False, "un element inexistant ne doit pas etre clique")
-        expect(result.get("error_code") in (
-            "ui_element_not_found", "no_grounded_target", "ambiguous_ui_element",
-            "focused_window_unavailable", "accessibility_denied",
-        ), f"code inattendu : {result.get('error_code')}")
+        expect(
+            result.get("error_code")
+            in (
+                "ui_element_not_found",
+                "no_grounded_target",
+                "ambiguous_ui_element",
+                "focused_window_unavailable",
+                "accessibility_denied",
+            ),
+            f"code inattendu : {result.get('error_code')}",
+        )
 
     step("click_element refuse une cible inconnue", refuses_unknown)
 
@@ -68,7 +75,10 @@ def group_scheduled(ctx: Context, step) -> None:
     def recurring_rejects_bad_value():
         when = (datetime.now() + timedelta(days=1)).isoformat(timespec="minutes")
         result = call(ctx, "schedule_message", "X", "y", when, "WhatsApp", "hourly")
-        expect(result.get("error_code") == "invalid_recurrence", f"recurrence invalide acceptee : {result}")
+        expect(
+            result.get("error_code") == "invalid_recurrence",
+            f"recurrence invalide acceptee : {result}",
+        )
 
     def list_them():
         result = call_ok(ctx, "list_scheduled_messages")
@@ -100,7 +110,7 @@ def group_mail(ctx: Context, step) -> None:
         try:
             result = call(ctx, "list_unread_emails", 5)
         except Exception as error:
-            raise Skipped(f"messagerie indisponible : {error}")
+            raise Skipped(f"messagerie indisponible : {error}") from error
         if not result.get("ok"):
             raise Skipped(f"mails non lisibles : {result.get('error_code')}")
         expect("unread_count" in result, "unread_count manquant")
@@ -123,13 +133,17 @@ def group_timers(ctx: Context, step) -> None:
             listed = await t["list_timers"]()
             running = {x["id"]: x for x in listed["timers"] if x["state"] == "running"}
             expect(ids <= set(running), "les deux minuteurs ne tournent pas")
-            expect(0 < running[long["id"]]["remaining_seconds"] <= 5
-                   and 0 < running[short["id"]]["remaining_seconds"] <= 2,
-                   "temps restant hors bornes")
+            expect(
+                0 < running[long["id"]]["remaining_seconds"] <= 5
+                and 0 < running[short["id"]]["remaining_seconds"] <= 2,
+                "temps restant hors bornes",
+            )
 
             cancelled = await t["cancel_timer"](long["id"])
-            expect(cancelled.get("ok") and cancelled.get("state") == "cancelled",
-                   "annulation ciblee ratee")
+            expect(
+                cancelled.get("ok") and cancelled.get("state") == "cancelled",
+                "annulation ciblee ratee",
+            )
             after = {x["id"]: x["state"] for x in (await t["list_timers"]())["timers"]}
             expect(after[long["id"]] == "cancelled", "le minuteur vise doit etre annule")
             expect(after[short["id"]] == "running", "l'autre minuteur doit continuer")
@@ -137,6 +151,7 @@ def group_timers(ctx: Context, step) -> None:
             await asyncio.sleep(2.4)
             final = {x["id"]: x["state"] for x in (await t["list_timers"]())["timers"]}
             expect(final[short["id"]] == "completed", "le minuteur court ne s'est pas termine")
+
         asyncio.run(run())
 
     step("start/list/cancel/fin de minuteurs", scenario)
@@ -165,16 +180,21 @@ def group_checklists(ctx: Context, step) -> None:
         expect(done[state["item"]] == 1, "l'element n'est pas coche")
 
     def uncheck():
-        result = call_ok(ctx, "manage_checklist", "check", state["list"], None, state["item"], False)
+        result = call_ok(
+            ctx, "manage_checklist", "check", state["list"], None, state["item"], False
+        )
         done = {i["id"]: i["done"] for i in result["items"]}
         expect(done[state["item"]] == 0, "l'element n'est pas decoche")
 
     def persists():
         from jarvis.capabilities.checklists import ChecklistsCapability
+
         reopened = ChecklistsCapability().manage("show", state["list"])
         expect(reopened.ok, f"relecture impossible : {reopened.error_code}")
-        expect(any(i["id"] == state["item"] for i in reopened.data["items"]),
-               "la checklist n'a pas survecu a une reouverture")
+        expect(
+            any(i["id"] == state["item"] for i in reopened.data["items"]),
+            "la checklist n'a pas survecu a une reouverture",
+        )
 
     step("manage_checklist create", create, critical=True)
     step("manage_checklist add", add, critical=True)
@@ -208,8 +228,10 @@ def group_planning(ctx: Context, step) -> None:
 
     def refuses_naive():
         result = call(ctx, "find_free_slots", "2026-10-20T09:00", "2026-10-20T18:00", 60)
-        expect(result.get("ok") is False and result.get("error_code") == "invalid_range",
-               "une date sans fuseau doit etre refusee")
+        expect(
+            result.get("ok") is False and result.get("error_code") == "invalid_range",
+            "une date sans fuseau doit etre refusee",
+        )
 
     step("find_free_slots (demain 9-18)", free)
     step("calendar_conflicts (demain 9-18)", conflicts)
@@ -236,8 +258,10 @@ def group_notes_v2(ctx: Context, step) -> None:
         call_ok(ctx, "append_note", state["id"], "Prendre aussi le passeport.")
         result = call_ok(ctx, "read_note", state["id"])
         text = result.get("text", "")
-        expect("chargeur" in text and "passeport" in text,
-               "l'ajout a ecrase ou n'a pas conserve le texte precedent")
+        expect(
+            "chargeur" in text and "passeport" in text,
+            "l'ajout a ecrase ou n'a pas conserve le texte precedent",
+        )
 
     step("save_note (amorce)", seed, critical=True)
     step("search_notes retrouve la note", search, critical=True)
@@ -253,20 +277,28 @@ def group_document_v2(ctx: Context, step) -> None:
     right = ctx.workdir / "cr_right.txt"
 
     def seed():
-        left.write_text("Decision : le lancement est reporte au 5 novembre 2026. Action : Kevin prepare le budget.")
-        right.write_text("Decision : le lancement est reporte au 5 novembre 2026. Action : Sarah revoit le planning.")
+        left.write_text(
+            "Decision : le lancement est reporte au 5 novembre 2026. Action : Kevin prepare le budget."
+        )
+        right.write_text(
+            "Decision : le lancement est reporte au 5 novembre 2026. Action : Sarah revoit le planning."
+        )
 
     def compare():
         result = call(ctx, "compare_documents", str(left), str(right))
         if result.get("error_code") in ("invalid_analysis", "model_error", "read_failed"):
-            raise Skipped(f"analyse non verifiable par le modele local : {result.get('error_code')}")
+            raise Skipped(
+                f"analyse non verifiable par le modele local : {result.get('error_code')}"
+            )
         expect(result.get("ok") is True, f"compare -> {result.get('error_code')}")
         expect(isinstance(result.get("items"), list), "items manquant")
 
     def extract():
         result = call(ctx, "extract_document_actions", str(left))
         if result.get("error_code") in ("invalid_analysis", "model_error", "read_failed"):
-            raise Skipped(f"extraction non verifiable par le modele local : {result.get('error_code')}")
+            raise Skipped(
+                f"extraction non verifiable par le modele local : {result.get('error_code')}"
+            )
         expect(result.get("ok") is True, f"extract -> {result.get('error_code')}")
         expect(isinstance(result.get("items"), list), "items manquant")
 
@@ -279,8 +311,7 @@ def group_usage(ctx: Context, step) -> None:
     # Reads the user's own local Claude Code transcripts; nothing is written.
     def overview():
         result = call_ok(ctx, "token_usage", "7d")
-        expect("output" in result and "total_tokens" in result,
-               "token_usage sans champs de tokens")
+        expect("output" in result and "total_tokens" in result, "token_usage sans champs de tokens")
 
     def by_model():
         result = call_ok(ctx, "token_usage_by_model", "30d")
@@ -303,8 +334,10 @@ def group_metrics(ctx: Context, step) -> None:
 
     def top():
         result = call_ok(ctx, "top_processes", "memory", 5)
-        expect(isinstance(result.get("processes"), list) and result["processes"],
-               "top_processes sans processus")
+        expect(
+            isinstance(result.get("processes"), list) and result["processes"],
+            "top_processes sans processus",
+        )
 
     def history():
         # The series may be empty if the sampler has not run yet; the tool must
@@ -327,8 +360,9 @@ def group_sessions(ctx: Context, step) -> None:
     # prepare, check it requires confirmation, then cancel so nothing runs.
     def prepare_and_cancel():
         prep = call_ok(ctx, "run_claude_task", "dis juste OK")
-        expect(prep.get("requires_confirmation") is True,
-               "run_claude_task sans requires_confirmation")
+        expect(
+            prep.get("requires_confirmation") is True, "run_claude_task sans requires_confirmation"
+        )
         token = prep.get("token")
         expect(bool(token), "run_claude_task sans token")
         cancelled = call_ok(ctx, "cancel_action", token)

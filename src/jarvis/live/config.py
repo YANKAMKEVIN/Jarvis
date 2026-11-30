@@ -1,7 +1,6 @@
 import os
 from dataclasses import dataclass
 
-
 DEFAULT_GEMINI_LIVE_MODEL = "gemini-3.1-flash-live-preview"
 DEFAULT_GEMINI_LIVE_VOICE = "Puck"
 DEFAULT_LIVE_AGENT_NAME = "jarvis-live-poc"
@@ -32,10 +31,12 @@ def get_live_config() -> LiveConfig:
             "JARVIS_GEMINI_LIVE_VOICE",
             DEFAULT_GEMINI_LIVE_VOICE,
         ),
-        temperature=float(os.environ.get(
-            "JARVIS_GEMINI_LIVE_TEMPERATURE",
-            str(DEFAULT_GEMINI_LIVE_TEMPERATURE),
-        )),
+        temperature=float(
+            os.environ.get(
+                "JARVIS_GEMINI_LIVE_TEMPERATURE",
+                str(DEFAULT_GEMINI_LIVE_TEMPERATURE),
+            )
+        ),
         agent_name=os.environ.get(
             "JARVIS_LIVE_AGENT_NAME",
             DEFAULT_LIVE_AGENT_NAME,

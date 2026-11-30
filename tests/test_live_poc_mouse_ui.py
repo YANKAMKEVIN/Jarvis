@@ -1,4 +1,5 @@
 """Live POC: mouse and UI accessibility tools."""
+
 import asyncio
 import os
 import unittest
@@ -16,14 +17,9 @@ class LiveMouseToolTest(unittest.TestCase):
     def make_tools(self, mouse_capability=None):
         tools = create_live_tools(
             security=RecordingLiveSecurity(),
-            mouse_capability=(
-                mouse_capability or RecordingLiveMouseCapability()
-            ),
+            mouse_capability=(mouse_capability or RecordingLiveMouseCapability()),
         )
-        return {
-            tool.info.name: tool
-            for tool in tools
-        }
+        return {tool.info.name: tool for tool in tools}
 
     def test_mouse_tools_are_named_for_gemini(self):
         tools = self.make_tools()
@@ -161,14 +157,10 @@ class LiveUIAccessibilityToolTest(unittest.TestCase):
         tools = create_live_tools(
             security=RecordingLiveSecurity(),
             ui_accessibility_capability=(
-                ui_accessibility_capability
-                or RecordingLiveUIAccessibilityCapability()
+                ui_accessibility_capability or RecordingLiveUIAccessibilityCapability()
             ),
         )
-        return {
-            tool.info.name: tool
-            for tool in tools
-        }
+        return {tool.info.name: tool for tool in tools}
 
     def test_ui_accessibility_tools_are_named_for_gemini(self):
         tools = self.make_tools()

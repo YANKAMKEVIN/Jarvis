@@ -1,11 +1,15 @@
 import os
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 
 from jarvis.desktop import onboarding
 from jarvis.desktop.onboarding import (
-    ONBOARDING_VERSION, PERMISSIONS, mark_done, needs_onboarding,
+    ONBOARDING_VERSION,
+    PERMISSIONS,
+    mark_done,
+    needs_onboarding,
     permission_items,
 )
 
@@ -37,9 +41,13 @@ def test_old_version_triggers_onboarding_again():
 
 
 def test_permission_items_tristate_status():
-    rows = permission_items({
-        "calendar": True, "screen_recording": False, "microphone": None,
-    })
+    rows = permission_items(
+        {
+            "calendar": True,
+            "screen_recording": False,
+            "microphone": None,
+        }
+    )
     assert len(rows) == len(PERMISSIONS)
     by_key = {row["key"]: row for row in rows}
     assert by_key["calendar"]["status_text"] == "accordé"
@@ -62,14 +70,16 @@ def test_every_permission_has_a_settings_url():
 def app():
     pytest.importorskip("PySide6")
     from PySide6.QtWidgets import QApplication
+
     instance = QApplication.instance() or QApplication([])
     yield instance
     # Dispose the injected dialogs while QApplication and Python callbacks are
     # still alive; leaving their signal cycles to interpreter shutdown crashes
     # PySide6 on macOS even after every assertion has passed.
     from PySide6.QtCore import QCoreApplication, QEvent
+
     for widget in instance.topLevelWidgets():
-        if widget.objectName() == 'onboarding':
+        if widget.objectName() == "onboarding":
             widget.close()
             widget.deleteLater()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
@@ -78,7 +88,10 @@ def app():
 def test_dialog_lists_every_permission(app):
     settings = FakeSettings()
     dialog = onboarding.make_onboarding_dialog(
-        settings, snapshot={}, request=lambda key: None, open_settings_fn=lambda url: None,
+        settings,
+        snapshot={},
+        request=lambda key: None,
+        open_settings_fn=lambda url: None,
     )
     assert set(dialog.rows) == {spec.key for spec in PERMISSIONS}
 
@@ -113,8 +126,10 @@ def test_non_requestable_row_opens_settings(app):
 def test_granted_permission_has_no_request_button(app):
     settings = FakeSettings()
     dialog = onboarding.make_onboarding_dialog(
-        settings, snapshot={"calendar": True},
-        request=lambda key: None, open_settings_fn=lambda url: None,
+        settings,
+        snapshot={"calendar": True},
+        request=lambda key: None,
+        open_settings_fn=lambda url: None,
     )
     assert dialog.rows["calendar"]["request"] is None
 
@@ -122,7 +137,10 @@ def test_granted_permission_has_no_request_button(app):
 def test_finish_marks_done_and_closes(app):
     settings = FakeSettings()
     dialog = onboarding.make_onboarding_dialog(
-        settings, snapshot={}, request=lambda key: None, open_settings_fn=lambda url: None,
+        settings,
+        snapshot={},
+        request=lambda key: None,
+        open_settings_fn=lambda url: None,
     )
     dialog.finish_button.click()
     assert needs_onboarding(settings) is False
@@ -132,7 +150,14 @@ def test_finish_marks_done_and_closes(app):
 def test_steps_start_with_the_microphone_and_defer_the_rest():
     steps = onboarding.onboarding_steps({"calendar": True, "reminders": False})
     assert [step["key"] for step in steps] == [
-        "microphone", "calendar", "reminders", "automation", "accessibility", "screen_recording", "done"]
+        "microphone",
+        "calendar",
+        "reminders",
+        "automation",
+        "accessibility",
+        "screen_recording",
+        "done",
+    ]
     assert steps[0]["essential"] and "Indispensable" in steps[0]["note"]
     assert not any(step["essential"] for step in steps[1:])
     assert steps[1]["note"] == "Déjà accordé."
@@ -145,8 +170,10 @@ def test_dialog_walks_one_permission_per_step_with_progress(app):
     calls = []
     settings = FakeSettings()
     dialog = onboarding.make_onboarding_dialog(
-        settings, snapshot={"calendar": True, "reminders": False},
-        request=lambda key: calls.append(key), open_settings_fn=lambda url: None,
+        settings,
+        snapshot={"calendar": True, "reminders": False},
+        request=lambda key: calls.append(key),
+        open_settings_fn=lambda url: None,
     )
     dialog.show()
     assert dialog.pages.count() == 7 and dialog.pages.currentIndex() == 0
@@ -156,7 +183,9 @@ def test_dialog_walks_one_permission_per_step_with_progress(app):
     assert not dialog.back_button.isEnabled() and not dialog.later_button.isVisible()
     assert dialog.next_button.isVisible() and not dialog.finish_button.isVisible()
     dialog.next_button.click()
-    assert dialog.pages.currentIndex() == 1 and not dialog.later_button.isVisible()  # already granted
+    assert (
+        dialog.pages.currentIndex() == 1 and not dialog.later_button.isVisible()
+    )  # already granted
     dialog.next_button.click()
     assert dialog.step_label.text() == "ÉTAPE 3 SUR 7 · RAPPELS" and dialog.later_button.isVisible()
     dialog.rows["reminders"]["request"].click()

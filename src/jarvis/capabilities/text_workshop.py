@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from jarvis.capabilities.results import ToolResult
 
-
 _SYSTEM = (
     "Tu transformes le texte fourni selon l'instruction de l'utilisateur "
     "(reformuler, corriger, traduire, resumer, changer le ton...). Rends "

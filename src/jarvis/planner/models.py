@@ -92,7 +92,8 @@ class OllamaPlannerModel:
         opener=None,
     ):
         self.name = model or os.environ.get(
-            "JARVIS_PLANNER_MODEL", DEFAULT_OLLAMA_PLANNER_MODEL,
+            "JARVIS_PLANNER_MODEL",
+            DEFAULT_OLLAMA_PLANNER_MODEL,
         )
         self.url = url or os.environ.get("JARVIS_OLLAMA_URL", DEFAULT_OLLAMA_URL)
         self.num_ctx = int(
@@ -229,11 +230,13 @@ class OpenAIChatPlannerModel:
                 body = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as error:
             raise PlannerModelError(
-                f"Erreur HTTP du planificateur ({error.code}).", "model_http_error",
+                f"Erreur HTTP du planificateur ({error.code}).",
+                "model_http_error",
             ) from error
         except urllib.error.URLError as error:
             raise PlannerModelError(
-                f"Planificateur injoignable ({error}).", "model_unreachable",
+                f"Planificateur injoignable ({error}).",
+                "model_unreachable",
             ) from error
         except (TimeoutError, json.JSONDecodeError) as error:
             raise PlannerModelError(f"Reponse du planificateur invalide : {error}") from error

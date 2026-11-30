@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import os
 import time
-from typing import Any, Callable
-
+from collections.abc import Callable
+from typing import Any
 
 DEFAULT_VISION_MODEL = "gemini-3.5-flash"
 DEFAULT_API_KEY_ENV = "GOOGLE_API_KEY"

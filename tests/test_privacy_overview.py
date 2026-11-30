@@ -3,9 +3,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from jarvis.capabilities.memory import MemoryCapability
 from jarvis.live.registry import create_live_registry
 from jarvis.memory.store import MemoryStore
-from jarvis.capabilities.memory import MemoryCapability
 from jarvis.schedule.reminders import ReminderStore
 from jarvis.schedule.store import ScheduledMessageStore
 

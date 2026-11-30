@@ -1,5 +1,9 @@
 """Stat cards, gauges, app lists and period bar of the introspection dashboards."""
+
 from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -12,17 +16,16 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from typing import Any, Sequence
 
 from jarvis.capabilities.usage import _human
 from jarvis.desktop.charts_format import (
-    USAGE_PERIODS,
     _ACCENTS,
     _ALERT,
     _BG,
     _MUTED,
     _PANEL,
     _TEXT,
+    USAGE_PERIODS,
     _delta,
     _gb,
     _mem,
@@ -65,8 +68,9 @@ def _cards_row(cards: Sequence[QFrame]) -> QWidget:
     return row
 
 
-def _usage_cards(overview: dict[str, Any], cost: float,
-                 comparison: dict[str, Any] | None) -> QWidget:
+def _usage_cards(
+    overview: dict[str, Any], cost: float, comparison: dict[str, Any] | None
+) -> QWidget:
     total = overview.get("total_tokens", 0)
     detail, tone = "", None
     if comparison:
@@ -74,14 +78,25 @@ def _usage_cards(overview: dict[str, Any], cost: float,
     cache = overview.get("cache_read", 0)
     cards = [
         _stat_card("Tokens", _human(total), detail, tone),
-        _stat_card("Générés", _human(overview.get("output", 0)),
-                   f"{_human(cache)} relus en cache" if cache else ""),
-        _stat_card("Sessions", str(overview.get("sessions", 0)),
-                   f"sur {overview['days']} jours actifs" if overview.get("days", 0) > 1 else ""),
+        _stat_card(
+            "Générés",
+            _human(overview.get("output", 0)),
+            f"{_human(cache)} relus en cache" if cache else "",
+        ),
+        _stat_card(
+            "Sessions",
+            str(overview.get("sessions", 0)),
+            f"sur {overview['days']} jours actifs" if overview.get("days", 0) > 1 else "",
+        ),
     ]
     if cost:
-        cards.append(_stat_card("Coût équivalent API", _money(cost),
-                                "indicatif : l'abonnement n'est pas facturé au token"))
+        cards.append(
+            _stat_card(
+                "Coût équivalent API",
+                _money(cost),
+                "indicatif : l'abonnement n'est pas facturé au token",
+            )
+        )
     return _cards_row(cards)
 
 
@@ -105,16 +120,24 @@ def _metrics_cards(snapshot: dict[str, Any]) -> QWidget:
         free = snapshot["disk_total"] - snapshot.get("disk_used", 0)
         disk_detail = f"{_gb(free, binary=False)} libres"
     cards = [
-        _stat_card("Processeur", f"{cpu:.0f} %",
-                   "au-dessus du seuil d'alerte" if tone(cpu, limits.cpu_percent) else "",
-                   tone(cpu, limits.cpu_percent)),
+        _stat_card(
+            "Processeur",
+            f"{cpu:.0f} %",
+            "au-dessus du seuil d'alerte" if tone(cpu, limits.cpu_percent) else "",
+            tone(cpu, limits.cpu_percent),
+        ),
         _stat_card("Mémoire", f"{mem:.0f} %", mem_detail, tone(mem, limits.mem_percent)),
         _stat_card("Disque", f"{disk:.0f} %", disk_detail, tone(disk, limits.disk_percent)),
     ]
     if snapshot.get("battery") is not None:
         plugged = snapshot.get("power_plugged")
-        cards.append(_stat_card("Batterie", f"{snapshot['battery']:.0f} %",
-                                "branchée" if plugged else "sur batterie"))
+        cards.append(
+            _stat_card(
+                "Batterie",
+                f"{snapshot['battery']:.0f} %",
+                "branchée" if plugged else "sur batterie",
+            )
+        )
     return _cards_row(cards)
 
 
@@ -139,7 +162,8 @@ def _gauges(rows: Sequence[tuple[str, float, str]]) -> QWidget:
         gauge.setFixedHeight(8)
         gauge.setStyleSheet(
             "#appGauge { background: #1b2a3d; border: none; border-radius: 4px; }"
-            f"#appGauge::chunk {{ background: {_ACCENTS[i % 3]}; border-radius: 4px; }}")
+            f"#appGauge::chunk {{ background: {_ACCENTS[i % 3]}; border-radius: 4px; }}"
+        )
         value = QLabel(amount)
         value.setStyleSheet(f"color: {_MUTED}; font-size: 12px;")
         value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
@@ -179,8 +203,9 @@ def _dashboard_root(name: str, heading: str) -> tuple[QWidget, QVBoxLayout]:
     return root, layout
 
 
-def _period_bar(current: str, on_change, periods: Sequence = USAGE_PERIODS,
-                trailing: QWidget | None = None) -> QWidget:
+def _period_bar(
+    current: str, on_change, periods: Sequence = USAGE_PERIODS, trailing: QWidget | None = None
+) -> QWidget:
     bar = QWidget()
     row = QHBoxLayout(bar)
     row.setContentsMargins(0, 0, 0, 0)

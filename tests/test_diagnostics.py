@@ -5,10 +5,12 @@ from jarvis.capabilities.diagnostics import DiagnosticsCapability
 
 class DiagnosticsTests(unittest.TestCase):
     def test_all_ok(self):
-        cap = DiagnosticsCapability(checks={
-            "a": lambda: (True, "ok"),
-            "b": lambda: (True, "ok"),
-        })
+        cap = DiagnosticsCapability(
+            checks={
+                "a": lambda: (True, "ok"),
+                "b": lambda: (True, "ok"),
+            }
+        )
         result = cap.self_check()
         self.assertTrue(result.ok)
         self.assertEqual(result.data["missing"], [])
@@ -16,10 +18,12 @@ class DiagnosticsTests(unittest.TestCase):
         self.assertIn("operationnel", result.message)
 
     def test_some_missing(self):
-        cap = DiagnosticsCapability(checks={
-            "accessibility": lambda: (True, "accorde"),
-            "vision": lambda: (False, "desactivee"),
-        })
+        cap = DiagnosticsCapability(
+            checks={
+                "accessibility": lambda: (True, "accorde"),
+                "vision": lambda: (False, "desactivee"),
+            }
+        )
         result = cap.self_check()
         self.assertTrue(result.ok)
         self.assertEqual(result.data["missing"], ["vision"])

@@ -14,10 +14,16 @@ def _completed(returncode=0, stdout="", stderr=""):
 
 # --- ClaudeCli (tool) -------------------------------------------------------
 
+
 def test_run_once_parses_json():
-    payload = {"result": "  Bonjour  ", "is_error": False, "num_turns": 2,
-               "session_id": "abc", "total_cost_usd": 0.01,
-               "usage": {"output_tokens": 42}}
+    payload = {
+        "result": "  Bonjour  ",
+        "is_error": False,
+        "num_turns": 2,
+        "session_id": "abc",
+        "total_cost_usd": 0.01,
+        "usage": {"output_tokens": 42},
+    }
     calls = {}
 
     def runner(cmd, cwd=None, capture_output=None, text=None, timeout=None):
@@ -45,6 +51,7 @@ def test_run_once_timeout():
 def test_run_once_nonzero_returncode():
     def runner(cmd, **k):
         return _completed(1, "", "boom\nlast line")
+
     with pytest.raises(ClaudeCliError) as exc:
         ClaudeCli(binary="claude", runner=runner).run_once("x")
     assert exc.value.code == "claude_failed" and "last line" in exc.value.message
@@ -75,11 +82,18 @@ def test_open_interactive_builds_terminal_script():
 
 # --- capability -------------------------------------------------------------
 
+
 class FakeCli:
     def __init__(self, avail=True, out=None, raises=None):
         self._avail = avail
-        self._out = out or {"result": "ok", "is_error": False, "num_turns": 1,
-                            "session_id": "s", "cost_usd": 0.0, "output_tokens": 3}
+        self._out = out or {
+            "result": "ok",
+            "is_error": False,
+            "num_turns": 1,
+            "session_id": "s",
+            "cost_usd": 0.0,
+            "output_tokens": 3,
+        }
         self._raises = raises
         self.run_calls = []
         self.opened = None
@@ -100,8 +114,16 @@ class FakeCli:
 
 
 def test_run_task_success(tmp_path):
-    cli = FakeCli(out={"result": "Fait.", "is_error": False, "num_turns": 3,
-                       "session_id": "x", "cost_usd": 0.2, "output_tokens": 10})
+    cli = FakeCli(
+        out={
+            "result": "Fait.",
+            "is_error": False,
+            "num_turns": 3,
+            "session_id": "x",
+            "cost_usd": 0.2,
+            "output_tokens": 10,
+        }
+    )
     cap = ClaudeSessionsCapability(cli=cli, default_dir=str(tmp_path))
     r = cap.run_task("range mes fichiers")
     assert r.ok and "Fait." in r.message and r.data["result"] == "Fait."
@@ -115,8 +137,16 @@ def test_run_task_rejects_empty_prompt(tmp_path):
 
 
 def test_run_task_reports_claude_error(tmp_path):
-    cli = FakeCli(out={"result": "nope", "is_error": True, "num_turns": 1,
-                       "session_id": "x", "cost_usd": 0.0, "output_tokens": 0})
+    cli = FakeCli(
+        out={
+            "result": "nope",
+            "is_error": True,
+            "num_turns": 1,
+            "session_id": "x",
+            "cost_usd": 0.0,
+            "output_tokens": 0,
+        }
+    )
     cap = ClaudeSessionsCapability(cli=cli, default_dir=str(tmp_path))
     r = cap.run_task("x")
     assert not r.ok and r.error_code == "claude_error"

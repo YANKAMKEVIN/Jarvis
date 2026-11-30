@@ -1,4 +1,5 @@
 """Live POC: composite interaction tools."""
+
 import asyncio
 import os
 import unittest
@@ -16,15 +17,9 @@ class LiveInteractionToolTest(unittest.TestCase):
     def make_tools(self, interaction_capability=None):
         tools = create_live_tools(
             security=RecordingLiveSecurity(),
-            interaction_capability=(
-                interaction_capability
-                or RecordingLiveInteractionCapability()
-            ),
+            interaction_capability=(interaction_capability or RecordingLiveInteractionCapability()),
         )
-        return {
-            tool.info.name: tool
-            for tool in tools
-        }
+        return {tool.info.name: tool for tool in tools}
 
     def test_interaction_tools_are_named_for_gemini(self):
         tools = self.make_tools()
@@ -187,14 +182,16 @@ class LiveInteractionToolTest(unittest.TestCase):
         self.assertEqual(result["query_length"], len(secret_query))
         self.assertEqual(
             capability.calls,
-            [(
-                "focus_app_ui_and_type",
-                "Safari",
-                secret_text,
-                secret_query,
-                "AXTextField",
-                True,
-            )],
+            [
+                (
+                    "focus_app_ui_and_type",
+                    "Safari",
+                    secret_text,
+                    secret_query,
+                    "AXTextField",
+                    True,
+                )
+            ],
         )
         self.assertNotIn(secret_text, debug_output)
         self.assertNotIn(secret_query, debug_output)

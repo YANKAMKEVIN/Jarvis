@@ -6,22 +6,22 @@ import time
 from datetime import datetime
 
 from smoke.core import (
-    SMOKE_TEXT,
     SAFARI_URL,
+    SMOKE_TEXT,
     CheckFailed,
-    Skipped,
     Context,
-    sh,
-    osascript,
-    pbpaste,
-    pbcopy,
-    frontmost_app,
+    Skipped,
+    _check_png,
     app_running,
-    wait_until,
-    expect,
     call,
     call_ok,
-    _check_png,
+    expect,
+    frontmost_app,
+    osascript,
+    pbcopy,
+    pbpaste,
+    sh,
+    wait_until,
 )
 
 
@@ -38,10 +38,19 @@ def group_textedit(ctx: Context, step) -> None:
         # A freshly launched TextEdit is frontmost before its document window
         # exists; wait for the window so the next checks are not a race.
         expect(
-            wait_until(lambda: int(osascript(
-                'tell application "System Events" to count windows of process "TextEdit"',
-                check=False,
-            ) or 0) > 0, timeout=10),
+            wait_until(
+                lambda: (
+                    int(
+                        osascript(
+                            'tell application "System Events" to count windows of process "TextEdit"',
+                            check=False,
+                        )
+                        or 0
+                    )
+                    > 0
+                ),
+                timeout=10,
+            ),
             "fenetre TextEdit absente",
         )
         time.sleep(0.5)
@@ -53,7 +62,9 @@ def group_textedit(ctx: Context, step) -> None:
         # windows of the app hosting this process (e.g. Claude) when it is
         # frontmost, so the check needs a known, neutral frontmost app.
         result = call_ok(ctx, "get_active_window")
-        expect(result.get("target_app") == "TextEdit", f"fenetre active : {result.get('target_app')}")
+        expect(
+            result.get("target_app") == "TextEdit", f"fenetre active : {result.get('target_app')}"
+        )
 
     def type_():
         # Re-check right before typing: never type into another app.
@@ -97,6 +108,7 @@ def group_textedit(ctx: Context, step) -> None:
         pbcopy(original_clipboard)
 
     if not was_running:
+
         def close():
             call_ok(ctx, "close_app", "TextEdit")
             expect(wait_until(lambda: not app_running("TextEdit")), "TextEdit tourne encore")
@@ -182,8 +194,10 @@ def group_messaging(ctx: Context, step) -> None:
 
     def confirm_after_cancel():
         result = call(ctx, "confirm_action", state["token"])
-        expect(result.get("error_code") == "no_pending_action",
-               f"confirm apres annulation devrait echouer : {result}")
+        expect(
+            result.get("error_code") == "no_pending_action",
+            f"confirm apres annulation devrait echouer : {result}",
+        )
 
     step("prepare_send_message (sans envoi)", prepare, critical=True)
     step("cancel_action", cancel)
@@ -202,16 +216,23 @@ def group_whatsapp(ctx: Context, step) -> None:
     def prepare_and_verify():
         if not contact:
             raise Skipped(
-                "definis JARVIS_SMOKE_WHATSAPP_CONTACT=<contact sur> pour activer ce test")
+                "definis JARVIS_SMOKE_WHATSAPP_CONTACT=<contact sur> pour activer ce test"
+            )
         result = call(
-            ctx, "prepare_send_message", "WhatsApp",
-            "Test smoke Jarvis - ne pas envoyer.", contact,
+            ctx,
+            "prepare_send_message",
+            "WhatsApp",
+            "Test smoke Jarvis - ne pas envoyer.",
+            contact,
         )
         if result.get("error_code") == "recipient_not_verified":
             raise CheckFailed(
-                "conversation non verifiee : la bonne discussion n'a pas pu etre ouverte")
-        expect(result.get("ok") is True,
-               f"prepare -> {result.get('error_code')} : {result.get('message')}")
+                "conversation non verifiee : la bonne discussion n'a pas pu etre ouverte"
+            )
+        expect(
+            result.get("ok") is True,
+            f"prepare -> {result.get('error_code')} : {result.get('message')}",
+        )
         expect(result.get("requires_confirmation") is True, "confirmation non requise")
         expect(bool(result.get("token")), "token absent")
         expect(result.get("recipient_verified") is True, "destinataire non marque verifie")
@@ -239,7 +260,9 @@ def group_telegram(ctx: Context, step) -> None:
 
     def connected():
         if os.environ.get("JARVIS_SMOKE_TELEGRAM", "").strip() != "1":
-            raise Skipped("definis JARVIS_SMOKE_TELEGRAM=1 pour activer ce test (envoi reel a toi-meme)")
+            raise Skipped(
+                "definis JARVIS_SMOKE_TELEGRAM=1 pour activer ce test (envoi reel a toi-meme)"
+            )
         if not TelethonBackend().configured():
             raise Skipped("Telegram non connecte : identifiants API ou session manquants")
         state["ready"] = True
@@ -248,12 +271,17 @@ def group_telegram(ctx: Context, step) -> None:
         if not state.get("ready"):
             raise Skipped("Telegram non connecte")
         result = call(
-            ctx, "prepare_send_message", "Telegram",
-            "Test smoke Jarvis - ne doit jamais partir.", "zz Inconnu Jarvis Smoke",
+            ctx,
+            "prepare_send_message",
+            "Telegram",
+            "Test smoke Jarvis - ne doit jamais partir.",
+            "zz Inconnu Jarvis Smoke",
         )
         expect(result.get("ok") is False, "un destinataire inconnu a ete accepte")
-        expect(result.get("error_code") == "recipient_not_verified",
-               f"refus inattendu : {result.get('error_code')} : {result.get('message')}")
+        expect(
+            result.get("error_code") == "recipient_not_verified",
+            f"refus inattendu : {result.get('error_code')} : {result.get('message')}",
+        )
         expect("token" not in result, "un envoi a ete prepare malgre le refus")
 
     def send_to_saved_messages():
@@ -261,14 +289,16 @@ def group_telegram(ctx: Context, step) -> None:
             raise Skipped("Telegram non connecte")
         stamp = datetime.now().isoformat(timespec="seconds")
         prepared = call_ok(
-            ctx, "prepare_send_message", "Telegram",
-            f"Test smoke Jarvis {stamp} (envoi a moi-meme).", "Messages enregistres",
+            ctx,
+            "prepare_send_message",
+            "Telegram",
+            f"Test smoke Jarvis {stamp} (envoi a moi-meme).",
+            "Messages enregistres",
         )
         expect(prepared.get("recipient_verified") is True, "destinataire non verifie")
         confirmed = call_ok(ctx, "confirm_action", prepared["token"])
         result = confirmed.get("result", confirmed)
-        expect(result.get("state_confirmed") is True,
-               f"envoi non confirme par Telegram : {result}")
+        expect(result.get("state_confirmed") is True, f"envoi non confirme par Telegram : {result}")
         expect(isinstance(result.get("message_id"), int), "identifiant de message absent")
 
     step("connexion Telegram", connected)

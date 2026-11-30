@@ -1,12 +1,13 @@
 """PathResolver: turns user wording into safe paths inside the home folder."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
 
 from jarvis.tools.filesystem_common import (
-    FileSystemError,
     REFERENCE_WORDS,
+    FileSystemError,
     normalize_text,
     path_info,
 )

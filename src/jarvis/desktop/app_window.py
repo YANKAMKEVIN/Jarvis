@@ -1,4 +1,5 @@
 """DesktopWindow: the main window with its navigation, shortcuts and settings pages."""
+
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
@@ -31,8 +32,11 @@ class DesktopWindow(QMainWindow):
         self.resize(460, 560) if compact else self.resize(1080, 800)
         self.setMinimumSize(440, 550) if compact else self.setMinimumSize(800, 730)
         if compact:
-            self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint |
-                                Qt.WindowType.WindowStaysOnTopHint)
+            self.setWindowFlags(
+                Qt.WindowType.Window
+                | Qt.WindowType.FramelessWindowHint
+                | Qt.WindowType.WindowStaysOnTopHint
+            )
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
             self.setStyleSheet("QMainWindow { background: transparent; }")
         root = GlassSurface() if compact else QWidget()
@@ -52,8 +56,14 @@ class DesktopWindow(QMainWindow):
             nav.addSpacing(34)
             self.nav = []
             self.seen_cards = set()
-            for i, (text, kind) in enumerate((("Assistant", "assistant"), ("Cartes", "cards"),
-                                              ("Activité", "activity"), ("Réglages", "settings"))):
+            for i, (text, kind) in enumerate(
+                (
+                    ("Assistant", "assistant"),
+                    ("Cartes", "cards"),
+                    ("Activité", "activity"),
+                    ("Réglages", "settings"),
+                )
+            ):
                 b = NavButton(text, kind, f"⌘{i + 1}")
                 b.clicked.connect(lambda checked=False, index=i: self.navigate(index))
                 b.setToolTip(f"{text} · ⌘{i + 1}")
@@ -64,10 +74,31 @@ class DesktopWindow(QMainWindow):
             nav.addWidget(label("OUTILS", "eyebrow"))
             self.tools = {}
             for key, text, tip, callback in (
-                    ("dashboard", "Tableau de bord", "Usage, métriques et alertes", lambda: shell.show_dashboard()),
-                    ("history", "Historique", "Missions et procédures retenues", lambda: shell.experience.history()),
-                    ("memory", "Mémoire", "Mémoire et préférences retenues", lambda: shell.experience.memory()),
-                    ("palette", "Palette  ⌘K", "Palette de commandes · ⌘K", lambda: shell.experience.palette())):
+                (
+                    "dashboard",
+                    "Tableau de bord",
+                    "Usage, métriques et alertes",
+                    lambda: shell.show_dashboard(),
+                ),
+                (
+                    "history",
+                    "Historique",
+                    "Missions et procédures retenues",
+                    lambda: shell.experience.history(),
+                ),
+                (
+                    "memory",
+                    "Mémoire",
+                    "Mémoire et préférences retenues",
+                    lambda: shell.experience.memory(),
+                ),
+                (
+                    "palette",
+                    "Palette  ⌘K",
+                    "Palette de commandes · ⌘K",
+                    lambda: shell.experience.palette(),
+                ),
+            ):
                 b = button(text, lambda checked=False, run=callback: run())
                 b.setObjectName("tool")
                 b.setToolTip(tip)
@@ -85,12 +116,12 @@ class DesktopWindow(QMainWindow):
         switch = button("Agrandir ↗" if compact else "Mode compact ↙", shell.switch_view)
         switch.setObjectName("quiet")
         heading.addWidget(switch)
-        orb_mode = button('◉', shell.show_orb)
-        orb_mode.setObjectName('quiet')
+        orb_mode = button("◉", shell.show_orb)
+        orb_mode.setObjectName("quiet")
         orb_mode.setFixedSize(34, 34)
-        orb_mode.setStyleSheet('padding: 0; font-size: 19px;')
-        orb_mode.setToolTip('Mode orbe seul')
-        orb_mode.setAccessibleName('Passer au mode orbe seul')
+        orb_mode.setStyleSheet("padding: 0; font-size: 19px;")
+        orb_mode.setToolTip("Mode orbe seul")
+        orb_mode.setAccessibleName("Passer au mode orbe seul")
         heading.addWidget(orb_mode)
         if compact:
             close = button("×", self.close)
@@ -116,8 +147,10 @@ class DesktopWindow(QMainWindow):
 
             voice = section("VOIX ET MICRO", settings_layout)
             self.wake_check = QCheckBox("Réveiller Jarvis en disant « Jarvis » (détection locale)")
-            self.wake_check.setToolTip("Le micro écoute sur ce Mac ; rien n’est envoyé à Gemini avant le mot d’éveil. "
-                                       "Retour en veille après un silence. Remplace le maintien pour parler.")
+            self.wake_check.setToolTip(
+                "Le micro écoute sur ce Mac ; rien n’est envoyé à Gemini avant le mot d’éveil. "
+                "Retour en veille après un silence. Remplace le maintien pour parler."
+            )
             self.wake_check.setChecked(controller.wake_enabled)
             self.wake_check.setEnabled(not controller.demo)
             self.wake_check.toggled.connect(shell.set_wake_word)
@@ -125,7 +158,11 @@ class DesktopWindow(QMainWindow):
             # window, so a controller that outlives it never touches dead widgets.
             controller.changed.connect(self.render_wake_check)
             voice.addWidget(self.wake_check)
-            voice.addWidget(label("Sans mot d’éveil, Gemini Live écoute uniquement après activation.", "subtitle"))
+            voice.addWidget(
+                label(
+                    "Sans mot d’éveil, Gemini Live écoute uniquement après activation.", "subtitle"
+                )
+            )
             voice.addWidget(button("Voix des avatars…", shell.show_voices))
 
             audio = section("AUDIO", settings_layout)
@@ -133,19 +170,19 @@ class DesktopWindow(QMainWindow):
             sounds.setChecked(controller.sounds_enabled)
             sounds.toggled.connect(self.set_sounds)
             audio.addWidget(sounds)
-            audio.addWidget(label('PÉRIPHÉRIQUES ET TESTS LOCAUX', 'eyebrow'))
+            audio.addWidget(label("PÉRIPHÉRIQUES ET TESTS LOCAUX", "eyebrow"))
             self.audio_settings = AudioSettings(controller)
             audio.addWidget(self.audio_settings)
 
             keys = section("RACCOURCIS", settings_layout)
-            self.hotkey_check = QCheckBox('Activer le raccourci global ⌘⇧Espace')
+            self.hotkey_check = QCheckBox("Activer le raccourci global ⌘⇧Espace")
             self.hotkey_check.setChecked(controller.hotkey_enabled)
             self.hotkey_check.setEnabled(not controller.demo)
             self.hotkey_check.toggled.connect(shell.set_global_hotkey)
             keys.addWidget(self.hotkey_check)
-            self.hotkey_status = label(controller.hotkey_message, 'subtitle')
+            self.hotkey_status = label(controller.hotkey_message, "subtitle")
             keys.addWidget(self.hotkey_status)
-            self.hotkey_retry = button('Réessayer le raccourci', shell.retry_hotkey)
+            self.hotkey_retry = button("Réessayer le raccourci", shell.retry_hotkey)
             keys.addWidget(self.hotkey_retry)
             controller.changed.connect(self.render_hotkey)
             keys.addWidget(button("Palette de commandes · ⌘K", lambda: shell.experience.palette()))
@@ -160,22 +197,33 @@ class DesktopWindow(QMainWindow):
             look.addWidget(button("Configurer les routines vocales…", shell.show_routines))
 
             privacy = section("CONFIDENTIALITÉ", settings_layout)
-            privacy.addWidget(label("Cette interface n’affiche et n’enregistre aucun texte de transcription."))
+            privacy.addWidget(
+                label("Cette interface n’affiche et n’enregistre aucun texte de transcription.")
+            )
             self.privacy_more = button("En savoir plus ▸", self.toggle_privacy_details)
             self.privacy_more.setObjectName("quiet")
-            self.privacy_more.setAccessibleName("Afficher ou masquer les explications sur l’écoute et la confidentialité")
+            self.privacy_more.setAccessibleName(
+                "Afficher ou masquer les explications sur l’écoute et la confidentialité"
+            )
             privacy.addWidget(self.privacy_more)
             self.privacy_details = QWidget()
             details = QVBoxLayout(self.privacy_details)
             details.setContentsMargins(0, 4, 0, 0)
             details.setSpacing(10)
             for title, body in (
-                    ("VOTRE VOIX, VOTRE COMMANDE",
-                     "Gemini Live écoute uniquement après activation. Les confirmations des outils restent vocales."),
-                    ("ÉCOUTE ET RÉPONSE",
-                     "L’écoute est suspendue pendant la lecture de la voix de Jarvis pour éviter qu’il se réponde à lui-même. Appuyez sur Échap ou cliquez sur Interrompre pour reprendre la parole."),
-                    ("SESSION ET OUTILS",
-                     "La session Gemini utilise le contexte de votre conversation ; les outils gardent leurs règles existantes de mémoire et de journalisation.")):
+                (
+                    "VOTRE VOIX, VOTRE COMMANDE",
+                    "Gemini Live écoute uniquement après activation. Les confirmations des outils restent vocales.",
+                ),
+                (
+                    "ÉCOUTE ET RÉPONSE",
+                    "L’écoute est suspendue pendant la lecture de la voix de Jarvis pour éviter qu’il se réponde à lui-même. Appuyez sur Échap ou cliquez sur Interrompre pour reprendre la parole.",
+                ),
+                (
+                    "SESSION ET OUTILS",
+                    "La session Gemini utilise le contexte de votre conversation ; les outils gardent leurs règles existantes de mémoire et de journalisation.",
+                ),
+            ):
                 details.addWidget(label(title, "eyebrow"))
                 details.addWidget(label(body, "subtitle"))
             self.privacy_details.hide()
@@ -214,27 +262,36 @@ class DesktopWindow(QMainWindow):
     def render_hotkey(self):
         controller = self.controller
         self.hotkey_status.setText(controller.hotkey_message)
-        self.hotkey_retry.setEnabled(controller.hotkey_enabled and not controller.hotkey_active and not controller.demo)
+        self.hotkey_retry.setEnabled(
+            controller.hotkey_enabled and not controller.hotkey_active and not controller.demo
+        )
 
     def render_nav(self):
         """Counter of result cards not yet looked at, and a live dot while a mission or tool runs."""
         c = self.controller
-        current = {(kind, card.get('time'), card.get('title')) for kind, card in c.cards.items()}
+        current = {(kind, card.get("time"), card.get("title")) for kind, card in c.cards.items()}
         if self.pages.currentIndex() == 1 and self.isVisible():
             self.seen_cards = current
         self.seen_cards &= current
         unseen = len(current - self.seen_cards)
-        busy = (any(m['status'] in {'running', 'cancelling'} for m in c.mission_list())
-                or any(entry['status'] == 'running' for entry in c.activity.values()))
+        busy = any(m["status"] in {"running", "cancelling"} for m in c.mission_list()) or any(
+            entry["status"] == "running" for entry in c.activity.values()
+        )
         motion = not c.reduced_motion
         self.nav[1].set_signal(badge=unseen, motion=motion)
-        self.nav[1].setAccessibleName('Cartes' + (f' · {unseen} nouvelle' + ('s' if unseen > 1 else '') if unseen else ''))
+        self.nav[1].setAccessibleName(
+            "Cartes" + (f" · {unseen} nouvelle" + ("s" if unseen > 1 else "") if unseen else "")
+        )
         self.nav[2].set_signal(live=busy, motion=motion)
-        self.nav[2].setAccessibleName('Activité' + (' · en cours' if busy else ''))
+        self.nav[2].setAccessibleName("Activité" + (" · en cours" if busy else ""))
 
     def render_shortcuts(self):
         c = self.controller
-        usable = c.voice_worker is not None and c.voice_state not in {"starting", "stopping", "error"}
+        usable = c.voice_worker is not None and c.voice_state not in {
+            "starting",
+            "stopping",
+            "error",
+        }
         self.interrupt_shortcut.setEnabled(usable)
         self.mic_shortcut.setEnabled(usable and not c.ptt_enabled)
 
@@ -244,12 +301,12 @@ class DesktopWindow(QMainWindow):
         for i, widget in enumerate(self.nav):
             widget.setChecked(index == i)
         self.page_title.setText(self.nav[index].text().upper())
-        if hasattr(self, 'seen_cards') and hasattr(self, 'mic_shortcut'):
+        if hasattr(self, "seen_cards") and hasattr(self, "mic_shortcut"):
             self.render_nav()
 
     def showEvent(self, event):
         super().showEvent(event)
-        if hasattr(self, 'seen_cards') and hasattr(self, 'mic_shortcut'):
+        if hasattr(self, "seen_cards") and hasattr(self, "mic_shortcut"):
             self.render_nav()  # cards under the user's eyes again count as seen
 
     def toggle_privacy_details(self):

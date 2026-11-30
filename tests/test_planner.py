@@ -1,7 +1,9 @@
 """Planner engine: tool loop, confirmations, budgets, cancellation and clarification."""
+
 import json
 import threading
 import unittest
+
 from livekit.agents import function_tool
 
 from jarvis.planner import (
@@ -12,11 +14,10 @@ from jarvis.planner import (
     ScriptedModel,
     ToolCall,
 )
-
 from planner_fakes import (
+    FakeClock,
     FakeTools,
     call,
-    FakeClock,
     run,
 )
 
@@ -24,26 +25,33 @@ from planner_fakes import (
 class PlannerEngineTest(unittest.TestCase):
     def test_runs_tools_then_completes_with_model_summary(self):
         fake = FakeTools()
-        model = ScriptedModel([
-            ModelTurn(tool_calls=[call("open_app", app_name="Safari")]),
-            ModelTurn(text="Safari est ouvert."),
-        ])
+        model = ScriptedModel(
+            [
+                ModelTurn(tool_calls=[call("open_app", app_name="Safari")]),
+                ModelTurn(text="Safari est ouvert."),
+            ]
+        )
 
         outcome = run(PlannerEngine(model, fake.tools))
 
         self.assertEqual(outcome.status, "completed")
         self.assertEqual(outcome.summary, "Safari est ouvert.")
         self.assertEqual(fake.calls, [("open_app", "Safari")])
-        self.assertEqual(outcome.to_dict()["steps"], [
-            {"tool": "open_app", "ok": True, "state_confirmed": True},
-        ])
+        self.assertEqual(
+            outcome.to_dict()["steps"],
+            [
+                {"tool": "open_app", "ok": True, "state_confirmed": True},
+            ],
+        )
 
     def test_tool_results_are_fed_back_to_the_model(self):
         fake = FakeTools()
-        model = ScriptedModel([
-            ModelTurn(tool_calls=[call("open_app", app_name="Safari")]),
-            ModelTurn(text="ok"),
-        ])
+        model = ScriptedModel(
+            [
+                ModelTurn(tool_calls=[call("open_app", app_name="Safari")]),
+                ModelTurn(text="ok"),
+            ]
+        )
 
         run(PlannerEngine(model, fake.tools))
 
@@ -57,52 +65,70 @@ class PlannerEngineTest(unittest.TestCase):
 
     def test_outward_action_pauses_for_user_confirmation(self):
         fake = FakeTools()
-        model = ScriptedModel([
-            ModelTurn(tool_calls=[call("prepare_send_message", app_name="WhatsApp", text="Salut")]),
-            ModelTurn(text="ne doit jamais etre atteint"),
-        ])
+        model = ScriptedModel(
+            [
+                ModelTurn(
+                    tool_calls=[call("prepare_send_message", app_name="WhatsApp", text="Salut")]
+                ),
+                ModelTurn(text="ne doit jamais etre atteint"),
+            ]
+        )
 
         outcome = run(PlannerEngine(model, fake.tools))
 
         self.assertEqual(outcome.status, "needs_confirmation")
-        self.assertEqual(outcome.pending, {
-            "token": "tok123", "tool": "prepare_send_message", "target_app": "WhatsApp",
-            "arguments": {"app_name": "WhatsApp", "text": "Salut"},
-        })
+        self.assertEqual(
+            outcome.pending,
+            {
+                "token": "tok123",
+                "tool": "prepare_send_message",
+                "target_app": "WhatsApp",
+                "arguments": {"app_name": "WhatsApp", "text": "Salut"},
+            },
+        )
         self.assertEqual(len(model.calls), 1)  # stopped right after preparing
         self.assertNotIn(("confirm_action", "tok123"), fake.calls)
 
     def test_planner_can_never_confirm_an_action(self):
         fake = FakeTools()
-        model = ScriptedModel([
-            ModelTurn(tool_calls=[call("confirm_action", token="tok123")]),
-            ModelTurn(text="fin"),
-        ])
+        model = ScriptedModel(
+            [
+                ModelTurn(tool_calls=[call("confirm_action", token="tok123")]),
+                ModelTurn(text="fin"),
+            ]
+        )
 
         outcome = run(PlannerEngine(model, fake.tools))
 
         self.assertEqual(fake.calls, [])
         self.assertEqual(outcome.steps[0].error_code, "tool_not_allowed")
-        self.assertNotIn("confirm_action", [s["function"]["name"] for s in PlannerEngine(model, fake.tools).schemas])
+        self.assertNotIn(
+            "confirm_action",
+            [s["function"]["name"] for s in PlannerEngine(model, fake.tools).schemas],
+        )
 
     def test_invalid_arguments_are_reported_not_raised(self):
         fake = FakeTools()
-        model = ScriptedModel([
-            ModelTurn(tool_calls=[call("open_app", nom="Safari")]),
-            ModelTurn(tool_calls=[ToolCall("c", "open_app", {"__invalid_json__": "{"})]),
-            ModelTurn(text="fin"),
-        ])
+        model = ScriptedModel(
+            [
+                ModelTurn(tool_calls=[call("open_app", nom="Safari")]),
+                ModelTurn(tool_calls=[ToolCall("c", "open_app", {"__invalid_json__": "{"})]),
+                ModelTurn(text="fin"),
+            ]
+        )
 
         outcome = run(PlannerEngine(model, fake.tools))
 
-        self.assertEqual([s.error_code for s in outcome.steps], ["invalid_arguments", "invalid_arguments"])
+        self.assertEqual(
+            [s.error_code for s in outcome.steps], ["invalid_arguments", "invalid_arguments"]
+        )
         self.assertEqual(outcome.status, "completed")
 
     def test_stops_after_consecutive_failures(self):
         fake = FakeTools(open_app_ok=False)
-        model = ScriptedModel([
-            ModelTurn(tool_calls=[call("open_app", app_name="X")]) for _ in range(5)
-        ])
+        model = ScriptedModel(
+            [ModelTurn(tool_calls=[call("open_app", app_name="X")]) for _ in range(5)]
+        )
 
         outcome = run(PlannerEngine(model, fake.tools, max_consecutive_failures=3))
 
@@ -127,9 +153,9 @@ class PlannerEngineTest(unittest.TestCase):
 
     def test_step_budget(self):
         fake = FakeTools()
-        model = ScriptedModel([
-            ModelTurn(tool_calls=[call("get_active_window")]) for _ in range(10)
-        ])
+        model = ScriptedModel(
+            [ModelTurn(tool_calls=[call("get_active_window")]) for _ in range(10)]
+        )
 
         outcome = run(PlannerEngine(model, fake.tools, max_steps=4))
 
@@ -183,10 +209,12 @@ class PlannerEngineTest(unittest.TestCase):
 
     def test_long_tool_results_are_truncated(self):
         fake = FakeTools()
-        model = ScriptedModel([
-            ModelTurn(tool_calls=[call("get_active_window")]),
-            ModelTurn(text="fin"),
-        ])
+        model = ScriptedModel(
+            [
+                ModelTurn(tool_calls=[call("get_active_window")]),
+                ModelTurn(text="fin"),
+            ]
+        )
 
         run(PlannerEngine(model, fake.tools))
 
@@ -209,13 +237,20 @@ class PlannerEngineTest(unittest.TestCase):
 
         # The real planner engine (what TaskManager builds) gets the full
         # allowlist, web_answer included.
-        planner_exposed = set(
-            PlannerEngine(ScriptedModel([]), registry.planner_tools).tools
-        )
+        planner_exposed = set(PlannerEngine(ScriptedModel([]), registry.planner_tools).tools)
         self.assertEqual(planner_exposed, set(PLANNER_TOOL_NAMES))
 
-        for forbidden in ("confirm_action", "cancel_action", "lock_screen", "click",
-                          "type_text", "hotkey", "remember", "forget", "propose_memory"):
+        for forbidden in (
+            "confirm_action",
+            "cancel_action",
+            "lock_screen",
+            "click",
+            "type_text",
+            "hotkey",
+            "remember",
+            "forget",
+            "propose_memory",
+        ):
             self.assertNotIn(forbidden, planner_exposed)
         names = [
             schema["function"]["name"]
@@ -224,9 +259,11 @@ class PlannerEngineTest(unittest.TestCase):
         self.assertEqual(names, sorted(names))  # stable prompt prefix
 
     def test_ask_clarification_pauses_the_task(self):
-        model = ScriptedModel([
-            ModelTurn(tool_calls=[call("ask_clarification", question="Quel destinataire ?")]),
-        ])
+        model = ScriptedModel(
+            [
+                ModelTurn(tool_calls=[call("ask_clarification", question="Quel destinataire ?")]),
+            ]
+        )
         outcome = run(PlannerEngine(model, FakeTools().tools), goal="envoie un message")
         self.assertEqual(outcome.status, "needs_clarification")
         self.assertEqual(outcome.pending["question"], "Quel destinataire ?")
@@ -237,11 +274,12 @@ class PlannerEngineTest(unittest.TestCase):
         self.assertIn("ask_clarification", names)
 
     def test_clarification_announcement_asks_the_question(self):
-        from jarvis.planner.tasks import announcement_for
         from jarvis.planner.engine import TaskOutcome
+        from jarvis.planner.tasks import announcement_for
 
-        outcome = TaskOutcome("needs_clarification", "manque info",
-                              pending={"question": "Quel contact ?"})
+        outcome = TaskOutcome(
+            "needs_clarification", "manque info", pending={"question": "Quel contact ?"}
+        )
         text = announcement_for("un but", outcome)
         self.assertIn("Quel contact ?", text)
         self.assertIn("precision", text.lower())
@@ -253,13 +291,19 @@ class PlannerEngineTest(unittest.TestCase):
         @function_tool(name="web_answer", description="Recherche web.")
         async def web_answer(question: str) -> dict:
             calls.append(question)
-            return {"ok": True, "state_confirmed": True,
-                    "message": "Trois titres.", "source_count": 3}
+            return {
+                "ok": True,
+                "state_confirmed": True,
+                "message": "Trois titres.",
+                "source_count": 3,
+            }
 
-        model = ScriptedModel([
-            ModelTurn(tool_calls=[call("web_answer", question="les nouvelles")]),
-            ModelTurn(text="Voici les nouvelles."),
-        ])
+        model = ScriptedModel(
+            [
+                ModelTurn(tool_calls=[call("web_answer", question="les nouvelles")]),
+                ModelTurn(text="Voici les nouvelles."),
+            ]
+        )
         outcome = run(PlannerEngine(model, [web_answer]), goal="donne les nouvelles")
 
         self.assertEqual(outcome.status, "completed")

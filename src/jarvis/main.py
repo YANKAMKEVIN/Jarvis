@@ -35,10 +35,13 @@ def start_jarvis():
             result = executor.execute(command)
 
             if result.needs_confirmation:
-                confirmation = input(
-                    "Jarvis > Cette action necessite votre confirmation. "
-                    "Continuer ? (oui/non) "
-                ).strip().lower()
+                confirmation = (
+                    input(
+                        "Jarvis > Cette action necessite votre confirmation. Continuer ? (oui/non) "
+                    )
+                    .strip()
+                    .lower()
+                )
 
                 if confirmation not in {"oui", "o", "yes", "y"}:
                     print("Jarvis > Action annulee.")

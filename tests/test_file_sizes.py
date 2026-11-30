@@ -1,4 +1,5 @@
 """The file-size guard (scripts/check_file_sizes.py) holds and behaves as documented."""
+
 import importlib.util
 from pathlib import Path
 
@@ -39,5 +40,9 @@ def test_vanished_listed_file_is_reported():
 
 
 def test_exact_ceiling_and_small_files_pass():
-    assert guard.violations({"src/big.py": 500, "src/ok.py": 400},
-                            allowed={"src/big.py": 500}, limit=400) == []
+    assert (
+        guard.violations(
+            {"src/big.py": 500, "src/ok.py": 400}, allowed={"src/big.py": 500}, limit=400
+        )
+        == []
+    )

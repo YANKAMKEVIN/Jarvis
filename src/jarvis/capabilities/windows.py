@@ -138,9 +138,7 @@ class WindowCapability:
         if valid_position is None:
             return ToolResult.failure(
                 action="move_window",
-                message=(
-                    "La position doit etre left, right, center ou fullscreen."
-                ),
+                message=("La position doit etre left, right, center ou fullscreen."),
                 error_code="invalid_window_position",
             )
 
@@ -178,8 +176,12 @@ class WindowCapability:
     def arrange_side_by_side(self, left_app: str, right_app: str) -> ToolResult:
         """Tile two apps side by side: left_app on the left half, right_app on
         the right half. Composes move_window; fails if either move fails."""
-        if not (isinstance(left_app, str) and left_app.strip()
-                and isinstance(right_app, str) and right_app.strip()):
+        if not (
+            isinstance(left_app, str)
+            and left_app.strip()
+            and isinstance(right_app, str)
+            and right_app.strip()
+        ):
             return ToolResult.failure(
                 action="arrange_windows",
                 message="Indique les deux applications a placer cote a cote.",
@@ -267,10 +269,7 @@ class WindowCapability:
         if decision.requires_confirmation:
             return ToolResult.failure(
                 action=action,
-                message=(
-                    "Cette action necessite une confirmation non disponible "
-                    "en mode Live."
-                ),
+                message=("Cette action necessite une confirmation non disponible en mode Live."),
                 error_code="confirmation_required",
                 requires_confirmation=True,
                 reason=decision.reason,

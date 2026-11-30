@@ -14,9 +14,7 @@ class UIAccessibilityCapability:
     ):
         self.security = security if security is not None else SecurityManager()
         self.accessibility_tools = (
-            accessibility_tools
-            if accessibility_tools is not None
-            else AccessibilityTools()
+            accessibility_tools if accessibility_tools is not None else AccessibilityTools()
         )
 
     def inspect_ui(self, max_depth: int = 4, max_elements: int = 80) -> ToolResult:
@@ -50,10 +48,7 @@ class UIAccessibilityCapability:
             return ToolResult(
                 ok=False,
                 action="find_ui_elements",
-                message=(
-                    "Plusieurs elements Accessibility correspondent a cette "
-                    "recherche."
-                ),
+                message=("Plusieurs elements Accessibility correspondent a cette recherche."),
                 data=state,
                 error_code="ambiguous_ui_element",
             )
@@ -186,10 +181,7 @@ class UIAccessibilityCapability:
         if decision.requires_confirmation:
             return ToolResult.failure(
                 action=action,
-                message=(
-                    "Cette action necessite une confirmation non disponible "
-                    "en mode Live."
-                ),
+                message=("Cette action necessite une confirmation non disponible en mode Live."),
                 error_code="confirmation_required",
                 requires_confirmation=True,
                 reason=decision.reason,

@@ -7,6 +7,7 @@ environment variable lets the user opt in to a remote backend.
 
 A model with no network endpoint (e.g. an injected test model) counts as local.
 """
+
 from __future__ import annotations
 
 import os

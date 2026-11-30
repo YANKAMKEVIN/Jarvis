@@ -14,7 +14,6 @@ import operator
 
 from jarvis.capabilities.results import ToolResult
 
-
 _BIN_OPS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -26,20 +25,47 @@ _BIN_OPS = {
 }
 _UNARY_OPS = {ast.UAdd: operator.pos, ast.USub: operator.neg}
 _FUNCS = {
-    "sqrt": math.sqrt, "abs": abs, "round": round, "floor": math.floor,
-    "ceil": math.ceil, "log": math.log, "log10": math.log10, "exp": math.exp,
-    "sin": math.sin, "cos": math.cos, "tan": math.tan, "min": min, "max": max,
+    "sqrt": math.sqrt,
+    "abs": abs,
+    "round": round,
+    "floor": math.floor,
+    "ceil": math.ceil,
+    "log": math.log,
+    "log10": math.log10,
+    "exp": math.exp,
+    "sin": math.sin,
+    "cos": math.cos,
+    "tan": math.tan,
+    "min": min,
+    "max": max,
     "pow": pow,
 }
 _CONSTS = {"pi": math.pi, "e": math.e}
 _MAX_POW_EXPONENT = 1000  # guards against 10**10**10 style blowups
 
 # Conversion factors to a base unit per dimension. Temperature is handled apart.
-_LENGTH = {"m": 1.0, "km": 1000.0, "cm": 0.01, "mm": 0.001, "mi": 1609.344,
-           "mile": 1609.344, "miles": 1609.344, "yd": 0.9144, "ft": 0.3048,
-           "in": 0.0254, "inch": 0.0254}
-_MASS = {"g": 1.0, "kg": 1000.0, "mg": 0.001, "lb": 453.59237, "lbs": 453.59237,
-         "oz": 28.349523125, "t": 1_000_000.0}
+_LENGTH = {
+    "m": 1.0,
+    "km": 1000.0,
+    "cm": 0.01,
+    "mm": 0.001,
+    "mi": 1609.344,
+    "mile": 1609.344,
+    "miles": 1609.344,
+    "yd": 0.9144,
+    "ft": 0.3048,
+    "in": 0.0254,
+    "inch": 0.0254,
+}
+_MASS = {
+    "g": 1.0,
+    "kg": 1000.0,
+    "mg": 0.001,
+    "lb": 453.59237,
+    "lbs": 453.59237,
+    "oz": 28.349523125,
+    "t": 1_000_000.0,
+}
 _VOLUME = {"l": 1.0, "ml": 0.001, "cl": 0.01, "gal": 3.785411784, "pt": 0.473176473}
 _DIMENSIONS = {"length": _LENGTH, "mass": _MASS, "volume": _VOLUME}
 
@@ -55,13 +81,16 @@ class ComputeCapability:
     def calculate(self, expression: str) -> ToolResult:
         if not isinstance(expression, str) or not expression.strip():
             return ToolResult.failure(
-                action="calculate", message="L'expression est vide.",
+                action="calculate",
+                message="L'expression est vide.",
                 error_code="invalid_expression",
             )
         try:
             value = _safe_eval(expression)
         except ComputeError as error:
-            return ToolResult.failure(action="calculate", message=error.message, error_code=error.code)
+            return ToolResult.failure(
+                action="calculate", message=error.message, error_code=error.code
+            )
         except Exception:
             return ToolResult.failure(
                 action="calculate",
@@ -82,7 +111,8 @@ class ComputeCapability:
             number = float(value)
         except (TypeError, ValueError):
             return ToolResult.failure(
-                action="convert_units", message="La valeur a convertir est invalide.",
+                action="convert_units",
+                message="La valeur a convertir est invalide.",
                 error_code="invalid_value",
             )
         src = _normalize_unit(from_unit)
@@ -91,7 +121,9 @@ class ComputeCapability:
         try:
             converted = _convert(number, src, dst)
         except ComputeError as error:
-            return ToolResult.failure(action="convert_units", message=error.message, error_code=error.code)
+            return ToolResult.failure(
+                action="convert_units", message=error.message, error_code=error.code
+            )
 
         pretty = _format_number(converted)
         return ToolResult.success(
@@ -109,7 +141,7 @@ def _safe_eval(expression: str) -> float:
     try:
         tree = ast.parse(expression, mode="eval")
     except SyntaxError:
-        raise ComputeError("Expression invalide.", "invalid_expression")
+        raise ComputeError("Expression invalide.", "invalid_expression") from None
     return _eval_node(tree.body)
 
 
@@ -146,9 +178,7 @@ def _convert(value: float, src: str, dst: str) -> float:
     for table in _DIMENSIONS.values():
         if src in table and dst in table:
             return value * table[src] / table[dst]
-    raise ComputeError(
-        "Unites inconnues ou de dimensions differentes.", "incompatible_units"
-    )
+    raise ComputeError("Unites inconnues ou de dimensions differentes.", "incompatible_units")
 
 
 _TEMPERATURE = {"c", "celsius", "f", "fahrenheit", "k", "kelvin"}

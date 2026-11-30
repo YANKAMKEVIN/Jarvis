@@ -1,4 +1,5 @@
 """Shared fakes for the planner task tests: recording capabilities, registry, session."""
+
 from pathlib import Path
 
 from jarvis.capabilities.memory import MemoryCapability

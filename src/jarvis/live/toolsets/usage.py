@@ -3,6 +3,7 @@
 Built by ``build(registry)``; ``jarvis.live.registry`` assembles every
 toolset into the voice and planner tool lists.
 """
+
 import asyncio
 from typing import TYPE_CHECKING, Any
 
@@ -17,6 +18,7 @@ if TYPE_CHECKING:
 
 def build(registry: "ToolRegistry") -> dict[str, Any]:
     """Return this group's tools by name, bound to ``registry``."""
+
     @function_tool(
         name="token_usage",
         description=(
@@ -192,19 +194,23 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
     @registry._journaled("run_claude_task")
     # The schema exposes ``directory`` as a string defaulting to null; kept as-is.
     async def run_claude_task(
-        prompt: str, directory: str = None,  # type: ignore[assignment]
+        prompt: str,
+        directory: str = None,  # type: ignore[assignment]
     ) -> dict:
         """Prepare a one-shot Claude Code task (confirmation required)."""
-        debug_live("tool_call", tool="run_claude_task",
-                   prompt_length=len(prompt) if isinstance(prompt, str) else None)
+        debug_live(
+            "tool_call",
+            tool="run_claude_task",
+            prompt_length=len(prompt) if isinstance(prompt, str) else None,
+        )
         if not isinstance(prompt, str) or not prompt.strip():
-            return ToolResult.failure("run_claude_task",
-                                      "La consigne pour Claude est vide.",
-                                      "invalid_prompt").to_livekit_dict()
+            return ToolResult.failure(
+                "run_claude_task", "La consigne pour Claude est vide.", "invalid_prompt"
+            ).to_livekit_dict()
         if not registry.claude_sessions.available():
-            return ToolResult.failure("run_claude_task",
-                                      "Le CLI claude est introuvable.",
-                                      "claude_missing").to_livekit_dict()
+            return ToolResult.failure(
+                "run_claude_task", "Le CLI claude est introuvable.", "claude_missing"
+            ).to_livekit_dict()
 
         def _executor():
             return registry.claude_sessions.run_task(prompt, directory)
@@ -215,7 +221,8 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
             "run_claude_task",
             "Tache Claude a confirmer. Annonce la consigne et le dossier, "
             "puis attends la confirmation avant confirm_action.",
-            requires_confirmation=True, token=token,
+            requires_confirmation=True,
+            token=token,
             prompt=prompt.strip()[:160],
             directory=registry.claude_sessions.resolve_directory(directory),
         ).to_livekit_dict()
@@ -239,9 +246,9 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         """Prepare opening an interactive Claude session (confirmation required)."""
         debug_live("tool_call", tool="open_claude_session")
         if not registry.claude_sessions.available():
-            return ToolResult.failure("open_claude_session",
-                                      "Le CLI claude est introuvable.",
-                                      "claude_missing").to_livekit_dict()
+            return ToolResult.failure(
+                "open_claude_session", "Le CLI claude est introuvable.", "claude_missing"
+            ).to_livekit_dict()
 
         def _executor():
             return registry.claude_sessions.open_session(directory)
@@ -252,7 +259,8 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
             "open_claude_session",
             "Ouverture de session Claude a confirmer. Annonce le dossier puis "
             "attends la confirmation avant confirm_action.",
-            requires_confirmation=True, token=token,
+            requires_confirmation=True,
+            token=token,
             directory=registry.claude_sessions.resolve_directory(directory),
         ).to_livekit_dict()
 

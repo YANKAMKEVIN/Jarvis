@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
 """Offline voice setup diagnosis. Never opens devices or starts Gemini."""
+
 import argparse
 import asyncio
-from importlib.metadata import PackageNotFoundError, version
-from pathlib import Path
 import platform
 import sys
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
 
 # Works without editable installation when run from this checkout.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from jarvis.desktop.live_runtime import VoiceSetupError, create_components, prepare_environment, setup_step, preload_live_plugins
+from jarvis.desktop.live_runtime import (
+    VoiceSetupError,
+    create_components,
+    preload_live_plugins,
+    prepare_environment,
+    setup_step,
+)
 
 
 def package_version(name):
@@ -23,7 +30,13 @@ async def diagnose():
     print("DIAGNOSTIC VOCAL JARVIS — aucun micro, aucune connexion Gemini")
     print(f"Système : {platform.system()} / {platform.machine()}")
     print(f"Python : {platform.python_version()}")
-    for package in ("PySide6", "livekit-agents", "livekit-plugins-google", "sounddevice", "python-dotenv"):
+    for package in (
+        "PySide6",
+        "livekit-agents",
+        "livekit-plugins-google",
+        "sounddevice",
+        "python-dotenv",
+    ):
         print(f"{package} : {package_version(package)}")
     components = None
     try:
@@ -31,7 +44,9 @@ async def diagnose():
         print("Configuration Gemini : présente (clé masquée)")
         components = create_components()
         print("Préparation : OK")
-        print("Le diagnostic ne teste ni la connexion Gemini, ni le son, ni l’autorisation du micro.")
+        print(
+            "Le diagnostic ne teste ni la connexion Gemini, ni le son, ni l’autorisation du micro."
+        )
         return 0
     except VoiceSetupError as error:
         print(f"ÉCHEC : {error.stage}")
@@ -47,8 +62,11 @@ async def diagnose():
         return 1
     finally:
         if components is not None:
-            for closer in (components.assistant.registry.aclose,
-                           components.session.aclose, components.model.aclose):
+            for closer in (
+                components.assistant.registry.aclose,
+                components.session.aclose,
+                components.model.aclose,
+            ):
                 try:
                     await closer()
                 except Exception:
@@ -60,14 +78,18 @@ def run_in_worker(coroutine_factory=diagnose):
     # session.start/audio.open: this remains an offline preparation-only test.
     from PySide6.QtCore import QThread, QTimer
     from PySide6.QtWidgets import QApplication
+
     app = QApplication.instance() or QApplication([])
+
     class DiagnosticWorker(QThread):
         code = 1
+
         def run(self):
             try:
                 self.code = asyncio.run(coroutine_factory())
             except Exception as error:
                 print(f"ÉCHEC : thread desktop ({type(error).__name__})", flush=True)
+
     worker = DiagnosticWorker()
     worker.finished.connect(app.quit)
     QTimer.singleShot(0, worker.start)
@@ -78,7 +100,11 @@ def run_in_worker(coroutine_factory=diagnose):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--worker", action="store_true", help="Reproduire la préparation dans le thread Qt utilisé par l’interface")
+    parser.add_argument(
+        "--worker",
+        action="store_true",
+        help="Reproduire la préparation dans le thread Qt utilisé par l’interface",
+    )
     args = parser.parse_args()
     print("Mode : thread Qt desktop" if args.worker else "Mode : thread principal", flush=True)
     if args.worker:

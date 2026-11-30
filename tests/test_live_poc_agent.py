@@ -1,11 +1,13 @@
 """Live POC: agent entry point, assistant class and tool catalogue."""
+
 import asyncio
 import pathlib
 import unittest
-from livekit.agents import AgentServer
-from livekit.agents.cli.discover import ModuleData, get_app_name
 from types import SimpleNamespace
 from unittest.mock import patch
+
+from livekit.agents import AgentServer
+from livekit.agents.cli.discover import ModuleData, get_app_name
 
 from jarvis.live import agent
 from jarvis.live.config import LiveConfig, debug_live
@@ -99,7 +101,9 @@ class LivePocAgentTest(unittest.TestCase):
         self.assertIn("type_text n'appuie jamais automatiquement sur Entree", LIVE_SYSTEM_PROMPT)
         self.assertIn("state_confirmed=false", LIVE_SYSTEM_PROMPT)
         self.assertIn("command_executed=true signifie uniquement", LIVE_SYSTEM_PROMPT)
-        self.assertIn("ne dis jamais que l'effet dans l'application s'est produit", LIVE_SYSTEM_PROMPT)
+        self.assertIn(
+            "ne dis jamais que l'effet dans l'application s'est produit", LIVE_SYSTEM_PROMPT
+        )
         self.assertIn("c'est copie", LIVE_SYSTEM_PROMPT)
         self.assertIn("j'ai annule", LIVE_SYSTEM_PROMPT)
         self.assertIn("cela a fonctionne", LIVE_SYSTEM_PROMPT)
@@ -137,8 +141,8 @@ class LivePocAgentTest(unittest.TestCase):
         self.assertIn("find_ui_elements", LIVE_SYSTEM_PROMPT)
         self.assertIn("activate_ui_element", LIVE_SYSTEM_PROMPT)
         self.assertIn("preferes a MouseCapability", LIVE_SYSTEM_PROMPT)
-        self.assertIn("ne dis jamais \"je vois\"", LIVE_SYSTEM_PROMPT)
-        self.assertIn("\"je vois que\"", LIVE_SYSTEM_PROMPT)
+        self.assertIn('ne dis jamais "je vois"', LIVE_SYSTEM_PROMPT)
+        self.assertIn('"je vois que"', LIVE_SYSTEM_PROMPT)
         self.assertIn("d'apres l'interface accessible", LIVE_SYSTEM_PROMPT)
         self.assertIn("Ne reutilise jamais un ancien resultat Accessibility", LIVE_SYSTEM_PROMPT)
         self.assertIn("Si plusieurs elements correspondent", LIVE_SYSTEM_PROMPT)
@@ -306,9 +310,7 @@ class LivePocAgentTest(unittest.TestCase):
         live_source = (
             agent.__loader__.get_source(agent.__name__)
             + "\n"
-            + debug_live.__globals__["__loader__"].get_source(
-                debug_live.__module__
-            )
+            + debug_live.__globals__["__loader__"].get_source(debug_live.__module__)
         )
 
         forbidden_fragments = (

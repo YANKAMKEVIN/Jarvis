@@ -1,4 +1,5 @@
 """Planner tasks: task manager and announcements."""
+
 import asyncio
 import tempfile
 import threading
@@ -12,11 +13,10 @@ from jarvis.memory.store import MemoryStore
 from jarvis.planner import ModelTurn, PlannerEngine, ScriptedModel, TaskOutcome
 from jarvis.planner.engine import StepRecord
 from jarvis.planner.tasks import TaskManager, announcement_for
-
 from planner_tasks_fakes import (
-    call,
-    FakeSession,
     FakeAgentBase,
+    FakeSession,
+    call,
 )
 
 
@@ -133,15 +133,27 @@ class TaskManagerTest(unittest.TestCase):
 
 class AnnouncementTest(unittest.TestCase):
     def test_confirmation_announcement_carries_details_and_token(self):
-        outcome = TaskOutcome("needs_confirmation", "x", pending={
-            "token": "tok1", "tool": "prepare_send_message", "target_app": "WhatsApp",
-            "arguments": {"app_name": "WhatsApp", "recipient": "Paul", "text": "J'arrive"},
-        })
+        outcome = TaskOutcome(
+            "needs_confirmation",
+            "x",
+            pending={
+                "token": "tok1",
+                "tool": "prepare_send_message",
+                "target_app": "WhatsApp",
+                "arguments": {"app_name": "WhatsApp", "recipient": "Paul", "text": "J'arrive"},
+            },
+        )
 
         text = announcement_for("previens Paul", outcome)
 
-        for expected in ("PREPARE", "WhatsApp", "Paul", "J'arrive", 'confirm_action(token="tok1")',
-                         'cancel_action(token="tok1")'):
+        for expected in (
+            "PREPARE",
+            "WhatsApp",
+            "Paul",
+            "J'arrive",
+            'confirm_action(token="tok1")',
+            'cancel_action(token="tok1")',
+        ):
             self.assertIn(expected, text)
 
     def test_other_statuses(self):
@@ -194,11 +206,15 @@ class LastCompletedTest(unittest.TestCase):
     def test_returns_goal_and_ok_tool_names(self):
         mgr = self.manager()
         mgr._goal = "préparer réunion"
-        mgr._outcome = TaskOutcome("completed", "ok", steps=[
-            StepRecord("open_app", True),
-            StepRecord("get_volume", False),  # failed step dropped
-            StepRecord("browse_open_url", True),
-        ])
+        mgr._outcome = TaskOutcome(
+            "completed",
+            "ok",
+            steps=[
+                StepRecord("open_app", True),
+                StepRecord("get_volume", False),  # failed step dropped
+                StepRecord("browse_open_url", True),
+            ],
+        )
 
         self.assertEqual(
             mgr.last_completed(), ("préparer réunion", ["open_app", "browse_open_url"])

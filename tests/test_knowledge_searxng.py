@@ -1,13 +1,13 @@
 """Knowledge: SearXNG provider (parsing, encoding, errors)."""
+
+import unittest
 import urllib.error
 import urllib.parse
-import unittest
 
 from jarvis.knowledge.models import (
     SearchMode,
 )
 from jarvis.knowledge.searxng import SearXNGError, SearXNGProvider
-
 from knowledge_fakes import (
     FakeResponse,
     RecordingUrlOpen,
@@ -17,18 +17,22 @@ from knowledge_fakes import (
 
 class SearXNGProviderTest(unittest.TestCase):
     def test_parses_valid_response(self):
-        opener = RecordingUrlOpen(json_response({
-            "results": [
+        opener = RecordingUrlOpen(
+            json_response(
                 {
-                    "title": "Titre",
-                    "url": "https://example.com",
-                    "content": "Extrait utile",
-                    "publishedDate": "2026-09-19",
-                    "engines": ["duckduckgo"],
-                    "score": 3.5,
+                    "results": [
+                        {
+                            "title": "Titre",
+                            "url": "https://example.com",
+                            "content": "Extrait utile",
+                            "publishedDate": "2026-09-19",
+                            "engines": ["duckduckgo"],
+                            "score": 3.5,
+                        }
+                    ]
                 }
-            ]
-        }))
+            )
+        )
         provider = SearXNGProvider(
             base_url="http://127.0.0.1:8888",
             timeout=7,
@@ -47,17 +51,21 @@ class SearXNGProviderTest(unittest.TestCase):
         self.assertEqual(opener.timeouts, [7])
 
     def test_parses_pubdate_from_response(self):
-        opener = RecordingUrlOpen(json_response({
-            "results": [
+        opener = RecordingUrlOpen(
+            json_response(
                 {
-                    "title": "Titre",
-                    "url": "https://example.com",
-                    "content": "Extrait utile",
-                    "publishedDate": None,
-                    "pubdate": "1 hour ago",
+                    "results": [
+                        {
+                            "title": "Titre",
+                            "url": "https://example.com",
+                            "content": "Extrait utile",
+                            "publishedDate": None,
+                            "pubdate": "1 hour ago",
+                        }
+                    ]
                 }
-            ]
-        }))
+            )
+        )
         provider = SearXNGProvider(urlopen=opener)
 
         results = provider.search("question")
@@ -83,9 +91,7 @@ class SearXNGProviderTest(unittest.TestCase):
             "actualités IA",
             mode=SearchMode.NEWS,
         )
-        params = urllib.parse.parse_qs(
-            urllib.parse.urlparse(url).query
-        )
+        params = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
 
         self.assertEqual(params["categories"], ["news"])
 
@@ -96,21 +102,23 @@ class SearXNGProviderTest(unittest.TestCase):
             "président actuel",
             mode=SearchMode.GENERAL,
         )
-        params = urllib.parse.parse_qs(
-            urllib.parse.urlparse(url).query
-        )
+        params = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
 
         self.assertNotIn("categories", params)
 
     def test_result_without_snippet_is_parsed(self):
-        opener = RecordingUrlOpen(json_response({
-            "results": [
+        opener = RecordingUrlOpen(
+            json_response(
                 {
-                    "title": "Titre sans extrait",
-                    "url": "https://example.com",
+                    "results": [
+                        {
+                            "title": "Titre sans extrait",
+                            "url": "https://example.com",
+                        }
+                    ]
                 }
-            ]
-        }))
+            )
+        )
         provider = SearXNGProvider(urlopen=opener)
 
         results = provider.search("question")

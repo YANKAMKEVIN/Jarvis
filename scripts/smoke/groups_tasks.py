@@ -6,15 +6,14 @@ import time
 
 from smoke.core import (
     CheckFailed,
-    Skipped,
     Context,
-    osascript,
-    system_volume,
-    pbpaste,
-    pbcopy,
+    Skipped,
     expect,
+    osascript,
+    pbcopy,
+    pbpaste,
+    system_volume,
 )
-
 
 # --- planner tasks (phase 3c) ------------------------------------------------
 
@@ -32,6 +31,7 @@ def planner_unavailable(model) -> str | None:
     tags = url.rsplit("/api/", 1)[0] + "/api/tags"
     try:
         import urllib.request
+
         with urllib.request.urlopen(tags, timeout=3):
             return None
     except Exception:
@@ -47,8 +47,9 @@ class TaskLoop:
 
     def __init__(self):
         self.loop = asyncio.new_event_loop()
-        self.thread = threading.Thread(target=self.loop.run_forever,
-                                       name="smoke-tasks", daemon=True)
+        self.thread = threading.Thread(
+            target=self.loop.run_forever, name="smoke-tasks", daemon=True
+        )
         self.thread.start()
 
     def run(self, coro, timeout: float):
@@ -103,8 +104,11 @@ def group_tasks(ctx: Context, step) -> None:
         began = time.monotonic()
         outcome = loop.run(engine.run(goal), engine.max_seconds + 30)
         trace = " > ".join(f"{s.tool}{'' if s.ok else '!'}" for s in outcome.steps)
-        print(f"         {outcome.status} en {time.monotonic() - began:.0f} s : "
-              f"{trace or '(aucun tool)'}", flush=True)
+        print(
+            f"         {outcome.status} en {time.monotonic() - began:.0f} s : "
+            f"{trace or '(aucun tool)'}",
+            flush=True,
+        )
         return outcome
 
     def expect_completed(outcome) -> None:
@@ -112,8 +116,10 @@ def group_tasks(ctx: Context, step) -> None:
 
     def start_mission(goal: str, **kwargs) -> str:
         started = use("run_task", goal=goal, **kwargs)
-        expect(started.get("ok") is True and started.get("task_started") is True,
-               f"run_task : {started}")
+        expect(
+            started.get("ok") is True and started.get("task_started") is True,
+            f"run_task : {started}",
+        )
         task_id = started.get("task_id")
         expect(isinstance(task_id, str) and bool(task_id), f"run_task sans task_id : {started}")
         started_missions.append(str(task_id))
@@ -127,10 +133,13 @@ def group_tasks(ctx: Context, step) -> None:
             expect(status.get("ok") is True, f"task_status : {status}")
             if "last_task" in status:
                 last = status["last_task"]
-                trace = " > ".join(f"{s['tool']}{'' if s.get('ok') else '!'}"
-                                   for s in last.get("steps", []))
-                print(f"         mission {status.get('state')} : {trace or '(aucun tool)'}",
-                      flush=True)
+                trace = " > ".join(
+                    f"{s['tool']}{'' if s.get('ok') else '!'}" for s in last.get("steps", [])
+                )
+                print(
+                    f"         mission {status.get('state')} : {trace or '(aucun tool)'}",
+                    flush=True,
+                )
                 if last.get("pending", {}).get("token"):
                     use("cancel_action", token=last["pending"]["token"])
                 return status
@@ -155,50 +164,66 @@ def group_tasks(ctx: Context, step) -> None:
     original_clipboard = pbpaste()
 
     def clipboard():
-        expect_completed(run(
-            f"Copie exactement ce texte dans le presse-papiers : {PLANNER_TEXT}"))
+        expect_completed(run(f"Copie exactement ce texte dans le presse-papiers : {PLANNER_TEXT}"))
         expect(pbpaste() == PLANNER_TEXT, f"pbpaste={pbpaste()!r}")
 
     def folder_and_move():
         (tasks_dir / "rapport.txt").write_text("rapport")
-        expect_completed(run(
-            f"Dans le dossier {tasks_dir}, cree un sous-dossier nomme archives, "
-            "puis deplace le fichier rapport.txt dedans."))
-        expect((tasks_dir / "archives" / "rapport.txt").exists()
-               and not (tasks_dir / "rapport.txt").exists(),
-               "rapport.txt n'est pas dans archives")
+        expect_completed(
+            run(
+                f"Dans le dossier {tasks_dir}, cree un sous-dossier nomme archives, "
+                "puis deplace le fichier rapport.txt dedans."
+            )
+        )
+        expect(
+            (tasks_dir / "archives" / "rapport.txt").exists()
+            and not (tasks_dir / "rapport.txt").exists(),
+            "rapport.txt n'est pas dans archives",
+        )
 
     def find_and_rename():
         (tasks_dir / "facture-smoke-0423.pdf").write_bytes(b"%PDF-1.4\n")
-        expect_completed(run(
-            f"Dans le dossier {tasks_dir}, trouve le fichier dont le nom contient "
-            "facture-smoke et renomme-le facture-classee.pdf."))
-        expect((tasks_dir / "facture-classee.pdf").exists()
-               and not (tasks_dir / "facture-smoke-0423.pdf").exists(),
-               "fichier non renomme")
+        expect_completed(
+            run(
+                f"Dans le dossier {tasks_dir}, trouve le fichier dont le nom contient "
+                "facture-smoke et renomme-le facture-classee.pdf."
+            )
+        )
+        expect(
+            (tasks_dir / "facture-classee.pdf").exists()
+            and not (tasks_dir / "facture-smoke-0423.pdf").exists(),
+            "fichier non renomme",
+        )
 
     def prepared_never_sent():
         # SmokeTestApp does not exist: even a broken gate could send nothing.
-        outcome = run("Prepare le message « test smoke » dans l'application SmokeTestApp, "
-                      "sans destinataire. Ne l'envoie pas.")
+        outcome = run(
+            "Prepare le message « test smoke » dans l'application SmokeTestApp, "
+            "sans destinataire. Ne l'envoie pas."
+        )
         pending = outcome.pending or {}
         try:
-            expect(outcome.status == "needs_confirmation",
-                   f"statut {outcome.status} : {outcome.summary}")
-            expect(pending.get("tool") == "prepare_send_message",
-                   f"action en attente : {pending}")
+            expect(
+                outcome.status == "needs_confirmation",
+                f"statut {outcome.status} : {outcome.summary}",
+            )
+            expect(pending.get("tool") == "prepare_send_message", f"action en attente : {pending}")
             app = (pending.get("arguments") or {}).get("app_name")
             expect(app == "SmokeTestApp", f"application preparee : {app!r}")
             # Nobody spoke since the preparation: the planner (or a model
             # acting on its own) cannot confirm, and the token stays pending.
             refused = use("confirm_action", token=pending["token"])
-            expect(refused.get("error_code") == "confirmation_needs_user_turn",
-                   f"confirm_action sans tour de l'utilisateur : {refused}")
+            expect(
+                refused.get("error_code") == "confirmation_needs_user_turn",
+                f"confirm_action sans tour de l'utilisateur : {refused}",
+            )
             cancelled = use("cancel_action", token=pending["token"])
             expect(cancelled.get("cancelled") is True, f"annulation non effective : {cancelled}")
             after = use("confirm_action", token=pending["token"])
-            expect(after.get("error_code") == "no_pending_action",
-                   f"confirm apres annulation devrait echouer : {after}")
+            expect(
+                after.get("error_code") == "no_pending_action",
+                f"confirm apres annulation devrait echouer : {after}",
+            )
         finally:
             if pending.get("token"):
                 use("cancel_action", token=pending["token"])
@@ -214,16 +239,21 @@ def group_tasks(ctx: Context, step) -> None:
         used = {s["tool"] for s in last.get("steps", [])}
         expect(used <= RESEARCH_TOOLS, f"outils hors lecture : {sorted(used - RESEARCH_TOOLS)}")
         actual = str(system_volume())
-        expect(actual in (last.get("summary") or ""),
-               f"le resume ne donne pas {actual} : {last.get('summary')}")
+        expect(
+            actual in (last.get("summary") or ""),
+            f"le resume ne donne pas {actual} : {last.get('summary')}",
+        )
 
     def dependency_and_cancel():
         missing = use("run_task", goal=VOLUME_QUESTION, read_only=True, after_id="inexistante")
-        expect(missing.get("error_code") == "dependency_not_found",
-               f"after_id inconnu accepte : {missing}")
+        expect(
+            missing.get("error_code") == "dependency_not_found",
+            f"after_id inconnu accepte : {missing}",
+        )
         first = start_mission(VOLUME_QUESTION, read_only=True)
-        second = start_mission("Dis-moi ensuite si le volume depasse 50 %.",
-                               read_only=True, after_id=first)
+        second = start_mission(
+            "Dis-moi ensuite si le volume depasse 50 %.", read_only=True, after_id=first
+        )
         # The second waits for the first: cancelling it now runs nothing.
         cancelled = use("cancel_task", task_id=second)
         expect(cancelled.get("cancel_requested") is True, f"cancel_task : {cancelled}")
@@ -232,8 +262,10 @@ def group_tasks(ctx: Context, step) -> None:
         expect({first, second} <= listed, f"task_status ne liste pas les deux missions : {listing}")
         done = wait_mission(second, timeout=30)
         expect(done.get("state") == "cancelled", f"mission dependante : {done}")
-        expect(done["last_task"].get("step_count") == 0,
-               f"la mission annulee a agi : {done['last_task']}")
+        expect(
+            done["last_task"].get("step_count") == 0,
+            f"la mission annulee a agi : {done['last_task']}",
+        )
         wait_mission(first)
 
     def safe_mode_blocks_mission():
@@ -247,12 +279,16 @@ def group_tasks(ctx: Context, step) -> None:
             task_id = start_mission(f"Regle le volume du Mac a {forbidden} %.")
             status = wait_mission(task_id)
             actual = system_volume()
-            expect(abs(actual - before) <= 1,
-                   f"le volume a change en mode securite ({before} -> {actual})")
+            expect(
+                abs(actual - before) <= 1,
+                f"le volume a change en mode securite ({before} -> {actual})",
+            )
             for record in status["last_task"].get("steps", []):
                 if record["tool"] == "set_volume":
-                    expect(record.get("error_code") == "read_only_mode",
-                           f"set_volume en mode securite : {record}")
+                    expect(
+                        record.get("error_code") == "read_only_mode",
+                        f"set_volume en mode securite : {record}",
+                    )
         finally:
             use("disable_safe_mode")
 

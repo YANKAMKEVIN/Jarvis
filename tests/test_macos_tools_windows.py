@@ -1,9 +1,9 @@
 """macOS tools: active window selection, focus, minimize, maximize and half-screen moves."""
+
 import unittest
 from unittest.mock import patch
 
 from jarvis.tools.macos import MacOSTools
-
 from macos_tools_fakes import (
     FakeCompletedProcess,
     MacOSToolsTestBase,
@@ -193,7 +193,7 @@ class MacOSToolsWindowsTest(MacOSToolsTestBase):
         self.assertTrue(state["command_executed"])
         self.assertTrue(state["state_confirmed"])
         self.assertTrue(state["minimized"])
-        self.assertIn('AXMinimized', run.call_args_list[1].args[0][2])
+        self.assertIn("AXMinimized", run.call_args_list[1].args[0][2])
 
     def test_maximize_window_uses_bounds_without_axfullscreen(self):
         with patch(

@@ -5,20 +5,19 @@ import json
 
 from smoke.core import (
     SMOKE_TEXT,
-    Skipped,
     Context,
-    osascript,
-    system_volume,
-    pbpaste,
-    pbcopy,
+    Skipped,
+    _check_png,
     app_running,
-    wait_until,
-    expect,
     call,
     call_ok,
-    _check_png,
+    expect,
+    osascript,
+    pbcopy,
+    pbpaste,
+    system_volume,
+    wait_until,
 )
-
 
 # --- scenarios --------------------------------------------------------------
 
@@ -66,11 +65,15 @@ def group_safe_mode(ctx: Context, step) -> None:
     def blocked_action_changes_nothing():
         result = call(ctx, "set_volume", target)
         expect(result.get("ok") is False, "set_volume aurait du etre refuse en mode securite")
-        expect(result.get("error_code") == "read_only_mode",
-               f"error_code={result.get('error_code')}, attendu read_only_mode")
+        expect(
+            result.get("error_code") == "read_only_mode",
+            f"error_code={result.get('error_code')}, attendu read_only_mode",
+        )
         actual = system_volume()
-        expect(abs(actual - original) <= 1,
-               f"le volume systeme a change ({actual}) alors que l'action etait bloquee")
+        expect(
+            abs(actual - original) <= 1,
+            f"le volume systeme a change ({actual}) alors que l'action etait bloquee",
+        )
 
     def read_still_works():
         call_ok(ctx, "get_volume")
@@ -142,8 +145,10 @@ def group_files(ctx: Context, step) -> None:
         # Destination given as an existing folder: item goes inside it.
         moved = dest_parent / renamed.name / "hello.txt"
         call_ok(ctx, "move_file", str(moved), str(ctx.workdir))
-        expect((ctx.workdir / "hello.txt").exists() and not moved.exists(),
-               "deplacement dans le dossier non constate")
+        expect(
+            (ctx.workdir / "hello.txt").exists() and not moved.exists(),
+            "deplacement dans le dossier non constate",
+        )
 
     step("create_folder", create, critical=True)
     step("list_files", list_)
@@ -190,8 +195,10 @@ def group_screenshot(ctx: Context, step) -> None:
 def group_apps(ctx: Context, step) -> None:
     app = "Calculator"
     if app_running(app):
-        step("open/close Calculator", lambda: (_ for _ in ()).throw(
-            Skipped("Calculator deja ouverte, je n'y touche pas")))
+        step(
+            "open/close Calculator",
+            lambda: (_ for _ in ()).throw(Skipped("Calculator deja ouverte, je n'y touche pas")),
+        )
         return
 
     def open_():
@@ -200,8 +207,10 @@ def group_apps(ctx: Context, step) -> None:
 
     def running():
         result = call_ok(ctx, "is_app_running", app)
-        expect(result.get("running") is True or "true" in json.dumps(result).lower(),
-               f"is_app_running : {result}")
+        expect(
+            result.get("running") is True or "true" in json.dumps(result).lower(),
+            f"is_app_running : {result}",
+        )
 
     def close():
         call_ok(ctx, "close_app", app)

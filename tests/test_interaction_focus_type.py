@@ -1,14 +1,15 @@
 """Interaction: open app, focus a UI element and type, with readiness checks."""
+
 import unittest
 
 from interaction_fakes import (
-    success,
-    failure,
-    RecordingApps,
-    RecordingWindows,
-    RecordingUI,
-    RecordingKeyboard,
     InteractionCapabilityTestBase,
+    RecordingApps,
+    RecordingKeyboard,
+    RecordingUI,
+    RecordingWindows,
+    failure,
+    success,
 )
 
 

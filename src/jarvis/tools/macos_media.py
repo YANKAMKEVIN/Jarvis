@@ -1,4 +1,5 @@
 """Media playback (Music, Spotify) with observed state."""
+
 import time
 
 from jarvis.tools.macos_base import (
@@ -17,9 +18,7 @@ class MediaToolsMixin:
         if app_name is None:
             raise RuntimeError("Aucune application media compatible active.")
 
-        self._run_osascript(
-            f'tell application "{self._escape_applescript(app_name)}" to playpause'
-        )
+        self._run_osascript(f'tell application "{self._escape_applescript(app_name)}" to playpause')
         state = self.get_media_state(app_name)
         state["app"] = app_name
 
@@ -91,20 +90,22 @@ class MediaToolsMixin:
             }
 
         safe_name = self._escape_applescript(app_name)
-        script = "\n".join([
-            f'tell application "{safe_name}"',
-            'set track_name to ""',
-            'set artist_name to ""',
-            "try",
-            "set track_name to name of current track",
-            "end try",
-            "try",
-            "set artist_name to artist of current track",
-            "end try",
-            "set playback_state to player state as text",
-            "return playback_state & linefeed & track_name & linefeed & artist_name",
-            "end tell",
-        ])
+        script = "\n".join(
+            [
+                f'tell application "{safe_name}"',
+                'set track_name to ""',
+                'set artist_name to ""',
+                "try",
+                "set track_name to name of current track",
+                "end try",
+                "try",
+                "set artist_name to artist of current track",
+                "end try",
+                "set playback_state to player state as text",
+                "return playback_state & linefeed & track_name & linefeed & artist_name",
+                "end tell",
+            ]
+        )
         output = self._run_osascript(script).stdout.splitlines()
         playback_state = output[0].strip().lower() if output else ""
         title = output[1].strip() if len(output) > 1 and output[1].strip() else None
