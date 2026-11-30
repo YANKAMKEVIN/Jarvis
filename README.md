@@ -273,6 +273,10 @@ PYTHONPATH=src .venv/bin/python scripts/smoke_test.py --group safari --group tex
 PYTHONPATH=src .venv/bin/python scripts/smoke_test.py --list
 ```
 
+Pour le lancer automatiquement chaque nuit, avec taux de réussite, latences p50/p95
+par groupe et comparaison avec la veille : `scripts/qa_nightly.py install`
+(voir [la recette automatique](docs/testing-quality.md#recette-automatique-chaque-nuit)).
+
 Il pilote clavier et souris : ne pas utiliser le Mac pendant l'exécution.
 Les groupes qui exigent une permission macOS absente (Accessibilité,
 Enregistrement de l'écran) ou un écran déverrouillé sont marqués `SKIP`, jamais

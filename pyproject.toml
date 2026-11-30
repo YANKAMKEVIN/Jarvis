@@ -54,6 +54,8 @@ files = [
     "src/jarvis/memory/records.py",
     "scripts/smoke_test.py",
     "scripts/smoke",
+    "scripts/qa_nightly.py",
+    "scripts/nightly",
 ]
 follow_imports = "silent"
 ignore_missing_imports = true

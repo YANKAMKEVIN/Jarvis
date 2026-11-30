@@ -1,0 +1,157 @@
+"""Nightly qualification: aggregation, regressions, history and scheduling (no Mac needed)."""
+
+import json
+import plistlib
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import qa_nightly  # noqa: E402
+from nightly import launchd, report  # noqa: E402
+
+
+def step(group, status, ms=100, name="etape", detail=""):
+    return {"group": group, "name": name, "status": status, "duration_ms": ms, "detail": detail}
+
+
+def test_percentile_is_nearest_rank_and_empty_is_none():
+    assert report.percentile([], 0.5) is None
+    assert report.percentile([30, 10, 20], 0.5) == 20
+    assert report.percentile(list(range(1, 101)), 0.95) == 95
+    assert report.percentile([7], 0.95) == 7
+
+
+def test_skipped_steps_are_never_counted_as_success():
+    result = report.summarize([[step("volume", "pass"), step("safari", "skip")]], "2026-12-01")
+    assert result["groups"]["volume"]["success_rate"] == 1.0
+    assert result["groups"]["safari"]["success_rate"] is None
+    assert result["groups"]["safari"]["skipped"] == 1
+    assert result["totals"]["success_rate"] == 1.0
+    assert result["totals"]["skipped"] == 1
+
+
+def test_repeated_runs_are_pooled_per_group_with_latency_percentiles():
+    runs = [
+        [step("files", "pass", 100), step("files", "fail", 900, detail="disque")],
+        [step("files", "pass", 200), step("files", "pass", 300)],
+    ]
+    stats = report.summarize(runs, "2026-12-01")["groups"]["files"]
+    assert (stats["passed"], stats["failed"]) == (3, 1)
+    assert stats["success_rate"] == 0.75
+    assert stats["p50_ms"] == 200
+    assert stats["p95_ms"] == 900
+    assert stats["failures"] == ["etape: disque"]
+
+
+def test_regressions_flag_rate_drops_slowdowns_and_lost_coverage():
+    before = report.summarize(
+        [[step("a", "pass", 1000), step("b", "pass", 100), step("c", "pass")]], "d1"
+    )
+    after = report.summarize(
+        [[step("a", "pass", 2000), step("b", "fail", 100), step("c", "skip")]], "d2"
+    )
+    found = report.regressions(before, after)
+    assert any(item.startswith("a : p95") for item in found)
+    assert any(item.startswith("b : réussite 100%") for item in found)
+    assert any(item.startswith("c : plus couvert") for item in found)
+
+
+def test_small_latency_noise_and_new_groups_are_not_regressions():
+    before = report.summarize([[step("a", "pass", 40)]], "d1")
+    after = report.summarize([[step("a", "pass", 90), step("new", "fail")]], "d2")
+    assert report.regressions(before, after) == []
+    assert report.regressions(None, after) == []
+
+
+def test_markdown_names_failures_and_explains_uncovered_steps():
+    result = report.summarize(
+        [[step("mail", "fail", detail="boite absente"), step("safari", "skip")]], "2026-12-01"
+    )
+    text = report.render_markdown(result, ["mail : réussite 100% → 0%"])
+    assert "Recette Jarvis du 2026-12-01" in text
+    assert "## Régressions depuis la veille" in text
+    assert "boite absente" in text
+    assert "| safari | — | 0 | 0 | 1 |" in text
+    assert "jamais comptée comme réussie" in text
+
+
+def test_run_saves_history_compares_with_an_earlier_day_and_fails_on_regression(tmp_path):
+    good = [step("volume", "pass", 100)]
+    bad = [step("volume", "fail", 100, detail="volume non applique")]
+    args = qa_nightly.parse_args(["--out", str(tmp_path), "run"])
+    assert qa_nightly.run(args, runner=lambda groups: good, today="2026-12-01") == 0
+    assert qa_nightly.run(args, runner=lambda groups: bad, today="2026-12-02") == 1
+    latest = json.loads((tmp_path / "latest.json").read_text())
+    assert latest["date"] == "2026-12-02"
+    assert latest["regressions"] == ["volume : réussite 100% → 0%"]
+    assert "volume non applique" in (tmp_path / "latest.md").read_text()
+    assert sorted(p.name for p in (tmp_path / "reports").iterdir()) == [
+        "2026-12-01.json",
+        "2026-12-02.json",
+    ]
+
+
+def test_same_day_rerun_compares_with_the_previous_day_not_itself(tmp_path):
+    args = qa_nightly.parse_args(["--out", str(tmp_path), "run"])
+    qa_nightly.run(args, runner=lambda g: [step("v", "pass")], today="2026-12-01")
+    qa_nightly.run(args, runner=lambda g: [step("v", "fail")], today="2026-12-02")
+    assert qa_nightly.run(args, runner=lambda g: [step("v", "fail")], today="2026-12-02") == 1
+    assert json.loads((tmp_path / "latest.json").read_text())["regressions"]
+
+
+def test_history_keeps_only_the_most_recent_reports(tmp_path):
+    for day in range(1, 6):
+        result = report.summarize([[step("v", "pass")]], f"2026-12-0{day}")
+        qa_nightly.save(tmp_path, result, [], keep=3)
+    names = sorted(p.stem for p in (tmp_path / "reports").iterdir())
+    assert names == ["2026-12-03", "2026-12-04", "2026-12-05"]
+
+
+def test_corrupted_previous_report_is_ignored_not_fatal(tmp_path):
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "reports" / "2026-11-30.json").write_text("{tronque")
+    assert qa_nightly.previous_report(tmp_path, "2026-12-01") is None
+
+
+def test_repeat_and_groups_are_passed_to_the_runner():
+    calls = []
+    runs = qa_nightly.collect(lambda groups: calls.append(list(groups)) or [], ["volume"], 3)
+    assert len(runs) == 3 and calls == [["volume"]] * 3
+    with pytest.raises(ValueError):
+        qa_nightly.collect(lambda groups: [], [], 0)
+
+
+def test_crashed_smoke_run_becomes_a_visible_failure(monkeypatch):
+    class Proc:
+        returncode = 2
+        stdout = ""
+        stderr = "Traceback...\nImportError: livekit"
+
+    monkeypatch.setattr(qa_nightly.subprocess, "run", lambda *a, **k: Proc())
+    steps = qa_nightly.smoke_runner(["volume"])
+    assert steps[0]["status"] == "fail"
+    assert "ImportError: livekit" in steps[0]["detail"]
+
+
+def test_launchd_agent_runs_daily_once_without_relaunch_loop(tmp_path):
+    data = launchd.build_plist(
+        python="/venv/bin/python",
+        script=tmp_path / "qa_nightly.py",
+        repo=tmp_path,
+        out_dir=tmp_path / "out",
+        hour=3,
+        minute=15,
+    )
+    plist = plistlib.loads(data)
+    assert plist["Label"] == launchd.LABEL
+    assert plist["StartCalendarInterval"] == {"Hour": 3, "Minute": 15}
+    assert plist["ProgramArguments"][2:4] == ["run", "--out"]
+    assert plist["EnvironmentVariables"]["PYTHONPATH"] == str(tmp_path / "src")
+    assert plist["KeepAlive"] is False and plist["RunAtLoad"] is False
+    assert launchd.agent_path(tmp_path).name == "com.jarvis.qa-nightly.plist"
+    with pytest.raises(ValueError):
+        launchd.build_plist(
+            python="p", script=tmp_path, repo=tmp_path, out_dir=tmp_path, hour=24, minute=0
+        )
