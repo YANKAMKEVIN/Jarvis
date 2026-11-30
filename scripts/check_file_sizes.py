@@ -20,29 +20,14 @@ SCANNED_DIRS = ("src", "scripts", "tests")
 
 # Explicit, decreasing list of the files still above MAX_LINES (path: ceiling).
 ALLOWED_OVERSIZE: dict[str, int] = {
-    "scripts/smoke_test.py": 1735,
     "src/jarvis/capabilities/messaging.py": 569,
     "src/jarvis/desktop/companion.py": 411,
     "src/jarvis/desktop/live_audio.py": 470,
     "src/jarvis/desktop/onboarding.py": 498,
-    "src/jarvis/knowledge/service.py": 619,
-    "src/jarvis/memory/store.py": 538,
     "src/jarvis/planner/tasks.py": 411,
-    "src/jarvis/tools/browser.py": 509,
     "src/jarvis/tools/keyboard.py": 465,
     "src/jarvis/tools/mouse.py": 445,
     "src/jarvis/usage/store.py": 506,
-    "tests/test_accessibility_tools.py": 590,
-    "tests/test_desktop_live_runtime.py": 647,
-    "tests/test_desktop_ui.py": 690,
-    "tests/test_filesystem_tools.py": 441,
-    "tests/test_interaction_capability.py": 1299,
-    "tests/test_knowledge.py": 1656,
-    "tests/test_macos_tools.py": 1442,
-    "tests/test_memory_capability.py": 425,
-    "tests/test_messaging_capability.py": 496,
-    "tests/test_planner.py": 472,
-    "tests/test_planner_tasks.py": 427,
 }
 
 

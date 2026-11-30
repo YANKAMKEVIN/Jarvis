@@ -121,7 +121,9 @@ class DesktopWindow(QMainWindow):
             self.wake_check.setChecked(controller.wake_enabled)
             self.wake_check.setEnabled(not controller.demo)
             self.wake_check.toggled.connect(shell.set_wake_word)
-            controller.changed.connect(lambda: self.wake_check.setChecked(controller.wake_enabled))
+            # Bound methods (not lambdas): Qt drops the connection with the
+            # window, so a controller that outlives it never touches dead widgets.
+            controller.changed.connect(self.render_wake_check)
             voice.addWidget(self.wake_check)
             voice.addWidget(label("Sans mot d’éveil, Gemini Live écoute uniquement après activation.", "subtitle"))
             voice.addWidget(button("Voix des avatars…", shell.show_voices))
@@ -145,10 +147,7 @@ class DesktopWindow(QMainWindow):
             keys.addWidget(self.hotkey_status)
             self.hotkey_retry = button('Réessayer le raccourci', shell.retry_hotkey)
             keys.addWidget(self.hotkey_retry)
-            def render_hotkey():
-                self.hotkey_status.setText(controller.hotkey_message)
-                self.hotkey_retry.setEnabled(controller.hotkey_enabled and not controller.hotkey_active and not controller.demo)
-            controller.changed.connect(render_hotkey)
+            controller.changed.connect(self.render_hotkey)
             keys.addWidget(button("Palette de commandes · ⌘K", lambda: shell.experience.palette()))
 
             look = section("COMPAGNON ET APPARENCE", settings_layout)
@@ -208,6 +207,14 @@ class DesktopWindow(QMainWindow):
         if not compact:
             controller.changed.connect(self.render_nav)
             self.render_nav()
+
+    def render_wake_check(self):
+        self.wake_check.setChecked(self.controller.wake_enabled)
+
+    def render_hotkey(self):
+        controller = self.controller
+        self.hotkey_status.setText(controller.hotkey_message)
+        self.hotkey_retry.setEnabled(controller.hotkey_enabled and not controller.hotkey_active and not controller.demo)
 
     def render_nav(self):
         """Counter of result cards not yet looked at, and a live dot while a mission or tool runs."""
