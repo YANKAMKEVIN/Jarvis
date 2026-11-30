@@ -357,3 +357,23 @@ def test_device_preferences_are_saved_and_invalid_preferences_block_capture(app,
         controller.voice_worker = None
         shell.finish_transfer()
         for window in (shell.full, shell.compact, shell.orb_window): window.hide()
+
+
+def test_controller_outliving_its_window_never_touches_deleted_widgets(app, monkeypatch):
+    # Regression: settings rows were refreshed by lambdas connected to
+    # controller.changed, which kept firing after the window was destroyed
+    # (RuntimeError "Internal C++ object already deleted" from a stale shell).
+    import sys
+    import shiboken6
+    errors = []
+    monkeypatch.setattr(sys, 'excepthook', lambda *args: errors.append(args))
+    c, shell = make_shell(app, monkeypatch)
+    try:
+        c.changed.emit()
+        assert shell.full.hotkey_status.text() == c.hotkey_message
+        shiboken6.delete(shell.full)
+        c.changed.emit()
+        app.processEvents()
+        assert not errors
+    finally:
+        shell.compact.hide()
