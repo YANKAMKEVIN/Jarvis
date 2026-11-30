@@ -17,10 +17,10 @@ The logic is split so it stays testable off a real Mac:
   best-effort side (never raise); the dialog takes them injected so tests pass
   fakes and never touch TCC.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
-
 
 # Bump when the set of onboarding permissions changes so returning users see the
 # screen again for the new item.
@@ -35,7 +35,7 @@ class PermissionSpec:
     key: str
     title: str
     why: str
-    pane: str          # System Settings privacy pane suffix
+    pane: str  # System Settings privacy pane suffix
     requestable: bool  # can be triggered programmatically (else: manual toggle)
 
     @property
@@ -46,38 +46,48 @@ class PermissionSpec:
 # Order shown to the user: the voice/agenda core first, system control last.
 PERMISSIONS: tuple[PermissionSpec, ...] = (
     PermissionSpec(
-        "microphone", "Microphone",
+        "microphone",
+        "Microphone",
         "Pour vous entendre quand vous activez le vocal. Le micro ne s'ouvre "
         "que pendant une session vocale.",
-        "Microphone", False,
+        "Microphone",
+        False,
     ),
     PermissionSpec(
-        "calendar", "Calendrier",
-        "Pour lire votre agenda et proposer des créneaux, uniquement à votre "
-        "demande.",
-        "Calendars", True,
+        "calendar",
+        "Calendrier",
+        "Pour lire votre agenda et proposer des créneaux, uniquement à votre demande.",
+        "Calendars",
+        True,
     ),
     PermissionSpec(
-        "reminders", "Rappels",
+        "reminders",
+        "Rappels",
         "Pour lire et créer des rappels, uniquement à votre demande.",
-        "Reminders", True,
+        "Reminders",
+        True,
     ),
     PermissionSpec(
-        "automation", "Automatisation",
+        "automation",
+        "Automatisation",
         "Pour piloter d'autres apps (Mail, WhatsApp, Calendrier...) afin "
         "d'exécuter ce que vous demandez.",
-        "Automation", False,
+        "Automation",
+        False,
     ),
     PermissionSpec(
-        "accessibility", "Accessibilité",
-        "Pour contrôler les fenêtres, le clavier et la souris quand une action "
-        "le nécessite.",
-        "Accessibility", False,
+        "accessibility",
+        "Accessibilité",
+        "Pour contrôler les fenêtres, le clavier et la souris quand une action le nécessite.",
+        "Accessibility",
+        False,
     ),
     PermissionSpec(
-        "screen_recording", "Enregistrement de l'écran",
+        "screen_recording",
+        "Enregistrement de l'écran",
         "Pour lire ou décrire votre écran quand vous le demandez.",
-        "ScreenCapture", True,
+        "ScreenCapture",
+        True,
     ),
 )
 
@@ -112,19 +122,23 @@ def permission_items(snapshot: dict | None = None) -> list[dict]:
     rows = []
     for spec in PERMISSIONS:
         status = snapshot.get(spec.key)
-        rows.append({
-            "key": spec.key,
-            "title": spec.title,
-            "why": spec.why,
-            "requestable": spec.requestable,
-            "settings_url": spec.settings_url,
-            "status": status,
-            "status_text": (
-                "accordé" if status is True
-                else "à autoriser" if status is False
-                else "au premier usage"
-            ),
-        })
+        rows.append(
+            {
+                "key": spec.key,
+                "title": spec.title,
+                "why": spec.why,
+                "requestable": spec.requestable,
+                "settings_url": spec.settings_url,
+                "status": status,
+                "status_text": (
+                    "accordé"
+                    if status is True
+                    else "à autoriser"
+                    if status is False
+                    else "au premier usage"
+                ),
+            }
+        )
     return rows
 
 
@@ -144,15 +158,19 @@ def onboarding_steps(snapshot: dict | None = None) -> list[dict]:
     steps = []
     for row in rows:
         essential = row["key"] == ESSENTIAL
-        steps.append({
-            **row,
-            "essential": essential,
-            "note": (
-                "Déjà accordé." if row["status"] is True
-                else "Indispensable pour parler à Jarvis. macOS le demande au premier démarrage du vocal."
-                if essential else "Peut attendre : plus tard, au premier usage."
-            ),
-        })
+        steps.append(
+            {
+                **row,
+                "essential": essential,
+                "note": (
+                    "Déjà accordé."
+                    if row["status"] is True
+                    else "Indispensable pour parler à Jarvis. macOS le demande au premier démarrage du vocal."
+                    if essential
+                    else "Peut attendre : plus tard, au premier usage."
+                ),
+            }
+        )
     steps.append({"key": "done", "title": "Tout est prêt", "essential": False, "note": ""})
     return steps
 
@@ -170,7 +188,8 @@ def _accessibility_granted() -> bool | None:
         import ctypes
 
         ax = ctypes.cdll.LoadLibrary(
-            "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
+            "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices"
+        )
         ax.AXIsProcessTrusted.restype = ctypes.c_bool
         return bool(ax.AXIsProcessTrusted())
     except Exception:
@@ -182,7 +201,8 @@ def _screen_recording_granted() -> bool | None:
         import ctypes
 
         cg = ctypes.cdll.LoadLibrary(
-            "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+            "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics"
+        )
         cg.CGPreflightScreenCaptureAccess.restype = ctypes.c_bool
         return bool(cg.CGPreflightScreenCaptureAccess())
     except Exception:
@@ -250,7 +270,8 @@ def request_permission(key: str) -> bool:
             import ctypes
 
             cg = ctypes.cdll.LoadLibrary(
-                "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+                "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics"
+            )
             cg.CGRequestScreenCaptureAccess.restype = ctypes.c_bool
             cg.CGRequestScreenCaptureAccess()
             return True
@@ -321,8 +342,14 @@ def make_onboarding_dialog(
     """
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import (
-        QDialog, QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton,
-        QStackedWidget, QVBoxLayout,
+        QDialog,
+        QFrame,
+        QHBoxLayout,
+        QLabel,
+        QProgressBar,
+        QPushButton,
+        QStackedWidget,
+        QVBoxLayout,
     )
 
     steps = onboarding_steps(snapshot if snapshot is not None else default_snapshot())
@@ -394,16 +421,20 @@ def make_onboarding_dialog(
             label = "Demander l'autorisation" if item["requestable"] else "Ouvrir les Réglages"
             request_button = QPushButton(label)
 
-            def _make_request(key=item["key"], title=item["title"], header=header,
-                              requestable=item["requestable"]):
+            def _make_request(
+                key=item["key"], title=item["title"], header=header, requestable=item["requestable"]
+            ):
                 def handler():
                     if requestable:
                         request(key)
-                        header.setText(_header_html(title, "demande envoyée · vérifiez Réglages", "#e8b971"))
+                        header.setText(
+                            _header_html(title, "demande envoyée · vérifiez Réglages", "#e8b971")
+                        )
                         recap[key].setText(f"{title} · demande envoyée")
                     else:
                         spec = {s.key: s for s in PERMISSIONS}[key]
                         open_settings_fn(spec.settings_url)
+
                 return handler
 
             request_button.clicked.connect(_make_request())

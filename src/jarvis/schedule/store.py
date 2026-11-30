@@ -11,16 +11,17 @@ module only stores and transitions rows.
 
 from __future__ import annotations
 
-import os
 import math
+import os
 import sqlite3
-from jarvis.storage_privacy import private_deletes, checkpoint_erasure
 import time
+from collections.abc import Callable
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
+from jarvis.storage_privacy import checkpoint_erasure, private_deletes
 
 STATUSES = ("pending", "sending", "sent", "failed", "cancelled")
 
@@ -74,7 +75,7 @@ def parse_due_at(when: str, now: float | None = None) -> float:
     except ValueError:
         raise ScheduleError(
             "Date/heure non comprise (format ISO 8601 attendu).", "invalid_when"
-        )
+        ) from None
     if moment.tzinfo is None:
         moment = moment.astimezone()  # assume local time
     epoch = moment.timestamp()
@@ -117,9 +118,7 @@ class ScheduledMessageStore:
         recurrence: str = "none",
     ) -> dict[str, Any]:
         app = self._require(app, "app", MAX_APP_LENGTH, "invalid_app")
-        recipient = self._require(
-            recipient, "recipient", MAX_RECIPIENT_LENGTH, "invalid_recipient"
-        )
+        recipient = self._require(recipient, "recipient", MAX_RECIPIENT_LENGTH, "invalid_recipient")
         text = self._require(text, "text", MAX_TEXT_LENGTH, "invalid_text")
         try:
             if isinstance(due_at, bool):
@@ -128,7 +127,7 @@ class ScheduledMessageStore:
             if not math.isfinite(due):
                 raise ValueError
         except (TypeError, ValueError, OverflowError):
-            raise ScheduleError("La date d'envoi est invalide.", "invalid_due_at")
+            raise ScheduleError("La date d'envoi est invalide.", "invalid_due_at") from None
         if recurrence is not None and not isinstance(recurrence, str):
             raise ScheduleError("Recurrence inconnue.", "invalid_recurrence")
         recurrence = (recurrence or "none").strip().lower()
@@ -155,7 +154,9 @@ class ScheduledMessageStore:
             ).fetchall()
         return [dict(row) for row in rows]
 
-    def list(self, status: str | None = None, limit: int = DEFAULT_LIST_LIMIT) -> list[dict[str, Any]]:
+    def list(
+        self, status: str | None = None, limit: int = DEFAULT_LIST_LIMIT
+    ) -> list[dict[str, Any]]:
         limit = max(1, min(int(limit), 500))
         with closing(self._connect()) as conn:
             if status is None:
@@ -172,9 +173,7 @@ class ScheduledMessageStore:
 
     def get(self, row_id: int) -> dict[str, Any] | None:
         with closing(self._connect()) as conn:
-            row = conn.execute(
-                "SELECT * FROM scheduled WHERE id = ?", (int(row_id),)
-            ).fetchone()
+            row = conn.execute("SELECT * FROM scheduled WHERE id = ?", (int(row_id),)).fetchone()
         return dict(row) if row is not None else None
 
     def purge_pending(self) -> int:
@@ -189,8 +188,7 @@ class ScheduledMessageStore:
         """Cancel a still-pending message. Returns whether a row changed."""
         with closing(self._connect()) as conn, conn:
             cursor = conn.execute(
-                "UPDATE scheduled SET status = 'cancelled' "
-                "WHERE id = ? AND status = 'pending'",
+                "UPDATE scheduled SET status = 'cancelled' WHERE id = ? AND status = 'pending'",
                 (int(row_id),),
             )
             return cursor.rowcount > 0
@@ -207,24 +205,35 @@ class ScheduledMessageStore:
     def complete_delivery(self, row_id: int, now: float) -> None:
         """Settle a confirmed send and its recurrence in one commit."""
         with closing(self._connect()) as conn, conn:
-            conn.execute('BEGIN IMMEDIATE')
-            row = conn.execute("SELECT * FROM scheduled WHERE id=? AND status='sending'", (row_id,)).fetchone()
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT * FROM scheduled WHERE id=? AND status='sending'", (row_id,)
+            ).fetchone()
             if row is None:
-                raise ScheduleError('Envoi non reclame.', 'delivery_not_claimed')
-            conn.execute("UPDATE scheduled SET status='sent',sent_at=?,last_error=NULL WHERE id=?", (self._clock(),row_id))
-            period = RECURRENCES.get(row['recurrence'])
+                raise ScheduleError("Envoi non reclame.", "delivery_not_claimed")
+            conn.execute(
+                "UPDATE scheduled SET status='sent',sent_at=?,last_error=NULL WHERE id=?",
+                (self._clock(), row_id),
+            )
+            period = RECURRENCES.get(row["recurrence"])
             if period:
-                nxt = row['due_at'] + (math.floor((now-row['due_at'])/period)+1)*period
+                nxt = row["due_at"] + (math.floor((now - row["due_at"]) / period) + 1) * period
                 conn.execute(
                     "INSERT INTO scheduled(app,recipient,text,due_at,status,attempts,created_at,recurrence) VALUES (?,?,?,?,'pending',0,?,?)",
-                    (row['app'],row['recipient'],row['text'],nxt,self._clock(),row['recurrence']),
+                    (
+                        row["app"],
+                        row["recipient"],
+                        row["text"],
+                        nxt,
+                        self._clock(),
+                        row["recurrence"],
+                    ),
                 )
 
     def mark_sent(self, row_id: int) -> None:
         with closing(self._connect()) as conn, conn:
             conn.execute(
-                "UPDATE scheduled SET status = 'sent', sent_at = ?, last_error = NULL "
-                "WHERE id = ?",
+                "UPDATE scheduled SET status = 'sent', sent_at = ?, last_error = NULL WHERE id = ?",
                 (self._clock(), int(row_id)),
             )
 

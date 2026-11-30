@@ -52,7 +52,7 @@ class WakeWordDetector:
             if self._normalize(match.group()) != self.wake_word:
                 continue
 
-            command = text[match.end():]
+            command = text[match.end() :]
             command = re.sub(r"^[\s,;:!?.-]+", "", command)
             command = re.sub(r"\s+", " ", command).strip()
 

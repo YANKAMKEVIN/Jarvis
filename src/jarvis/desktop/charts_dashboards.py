@@ -1,10 +1,13 @@
 """Token-usage and machine-metrics dashboards assembled from cards and charts."""
+
 from __future__ import annotations
 
 import datetime as dt
 import time
+from collections.abc import Sequence
+from typing import Any
+
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
-from typing import Any, Sequence
 
 from jarvis.capabilities.usage import _human
 from jarvis.desktop.charts_cards import (
@@ -15,14 +18,14 @@ from jarvis.desktop.charts_cards import (
     _usage_cards,
 )
 from jarvis.desktop.charts_format import (
-    METRIC_PERIODS,
-    TREND_DAYS,
     _ACCENTS,
     _ALERT,
     _MUTED,
     _PEAK,
     _TODAY,
     _WEEKLY_AFTER,
+    METRIC_PERIODS,
+    TREND_DAYS,
     _every_other,
     _long_day,
     _short_day,
@@ -76,23 +79,36 @@ def make_metrics_dashboard(
     label = {"1h": "1 h", "6h": "6 h", "24h": "24 h", "7d": "7 j"}.get(period, "24 h")
     dashed = _swatch(_ALERT, "seuil d'alerte")
     if cpu_series:
-        layout.addWidget(_panel(f"Processeur · % sur {label}",
-                                _line_chart(cpu_series, _ACCENTS[0], period, limits.cpu_percent),
-                                dashed), 1)
+        layout.addWidget(
+            _panel(
+                f"Processeur · % sur {label}",
+                _line_chart(cpu_series, _ACCENTS[0], period, limits.cpu_percent),
+                dashed,
+            ),
+            1,
+        )
     if mem_series:
-        layout.addWidget(_panel(f"Mémoire · % sur {label}",
-                                _line_chart(mem_series, _ACCENTS[1], period, limits.mem_percent),
-                                dashed), 1)
+        layout.addWidget(
+            _panel(
+                f"Mémoire · % sur {label}",
+                _line_chart(mem_series, _ACCENTS[1], period, limits.mem_percent),
+                dashed,
+            ),
+            1,
+        )
     if not cpu_series and not mem_series:
-        note = QLabel("L'historique se remplit pendant que Jarvis tourne. "
-                      "Reviens dans quelques minutes pour voir les courbes.")
+        note = QLabel(
+            "L'historique se remplit pendant que Jarvis tourne. "
+            "Reviens dans quelques minutes pour voir les courbes."
+        )
         note.setObjectName("sub")
         note.setWordWrap(True)
         layout.addWidget(note)
 
     if processes:
-        layout.addWidget(_panel("Applications les plus gourmandes en mémoire",
-                                _apps_list(processes)))
+        layout.addWidget(
+            _panel("Applications les plus gourmandes en mémoire", _apps_list(processes))
+        )
 
     if not cpu_series and not mem_series and not processes:
         layout.addStretch(1)
@@ -141,8 +157,10 @@ def make_usage_dashboard(
             buckets, title, now_word = weekly(daily), "Tokens par semaine", "cette semaine"
             labels = [_short_day(d["day"]) for d in buckets]
             labels = _every_other(labels) if len(labels) > 10 else labels
-            tips = [f"Semaine du {_long_day(d['day'])} · {_human(d['total_tokens'])} tokens"
-                    for d in buckets]
+            tips = [
+                f"Semaine du {_long_day(d['day'])} · {_human(d['total_tokens'])} tokens"
+                for d in buckets
+            ]
         else:
             buckets, title, now_word = daily, "Tokens par jour", "aujourd'hui"
             if len(daily) > 14:
@@ -165,22 +183,40 @@ def make_usage_dashboard(
             legend.append(_swatch(_PEAK, f"pic {when} · {_human(vals[peak])}"))
         elif peak == current:
             legend[0] = _swatch(_TODAY, f"{now_word}, le pic")
-        layout.addWidget(_panel(title, _daily_chart(labels, vals, tips, current, peak),
-                                "&nbsp;&nbsp;&nbsp;".join(legend)), 3)
+        layout.addWidget(
+            _panel(
+                title,
+                _daily_chart(labels, vals, tips, current, peak),
+                "&nbsp;&nbsp;&nbsp;".join(legend),
+            ),
+            3,
+        )
 
     breakdown = QHBoxLayout()
     breakdown.setSpacing(12)
     if model_rows:
         rows = model_rows[:6]
         names = [pretty_model(r["model"]) for r in rows]
-        tips = [f"{n} · {_human(r['total_tokens'])} tokens" for n, r in zip(names, rows)]
-        breakdown.addWidget(_panel("Par modèle", _ranking_chart(
-            names, [r["total_tokens"] for r in rows], _ACCENTS[1], tips)), 1)
+        tips = [
+            f"{n} · {_human(r['total_tokens'])} tokens" for n, r in zip(names, rows, strict=False)
+        ]
+        breakdown.addWidget(
+            _panel(
+                "Par modèle",
+                _ranking_chart(names, [r["total_tokens"] for r in rows], _ACCENTS[1], tips),
+            ),
+            1,
+        )
     if project_rows:
         names = [plain_label(r["project"], 22) for r in project_rows]
         tips = [f"{r['project']} · {_human(r['total_tokens'])} tokens" for r in project_rows]
-        breakdown.addWidget(_panel("Par projet", _ranking_chart(
-            names, [r["total_tokens"] for r in project_rows], _ACCENTS[2], tips)), 1)
+        breakdown.addWidget(
+            _panel(
+                "Par projet",
+                _ranking_chart(names, [r["total_tokens"] for r in project_rows], _ACCENTS[2], tips),
+            ),
+            1,
+        )
     if breakdown.count():
         layout.addLayout(breakdown, 3)
 

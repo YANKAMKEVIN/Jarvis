@@ -14,8 +14,9 @@ import statistics
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from typing import Any, Callable
+from typing import Any
 
 from jarvis.activity import log_event
 from jarvis.metrics.store import MetricsStore
@@ -24,25 +25,25 @@ from jarvis.metrics.store import MetricsStore
 @dataclass(frozen=True)
 class Thresholds:
     window_seconds: float = 5 * 60
-    min_samples: int = 6            # ~2 min of 20 s samples before judging a load
+    min_samples: int = 6  # ~2 min of 20 s samples before judging a load
     cpu_percent: float = 85.0
     mem_percent: float = 90.0
     disk_percent: float = 90.0
-    token_ratio: float = 2.0        # today vs median of past active days
-    token_floor: int = 5_000_000    # ignore spikes on small absolute volumes
-    token_min_days: int = 5         # history needed before a baseline is trusted
+    token_ratio: float = 2.0  # today vs median of past active days
+    token_floor: int = 5_000_000  # ignore spikes on small absolute volumes
+    token_min_days: int = 5  # history needed before a baseline is trusted
     token_lookback_days: int = 14
 
 
 @dataclass(frozen=True)
 class Insight:
     kind: str
-    severity: str                   # "warning" or "info"
+    severity: str  # "warning" or "info"
     title: str
     message: str
     ts: float
-    key: str = ""                   # cooldown identity (defaults to kind)
-    once: bool = False              # fire once per key, never again (day-scoped keys)
+    key: str = ""  # cooldown identity (defaults to kind)
+    once: bool = False  # fire once per key, never again (day-scoped keys)
     data: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -62,12 +63,17 @@ def _human(n: int) -> str:
 
 
 class InsightDetector:
-    def __init__(self, metrics: MetricsStore | None = None, usage=None, probe=None,
-                 thresholds: Thresholds | None = None,
-                 clock: Callable[[], float] | None = None):
+    def __init__(
+        self,
+        metrics: MetricsStore | None = None,
+        usage=None,
+        probe=None,
+        thresholds: Thresholds | None = None,
+        clock: Callable[[], float] | None = None,
+    ):
         self.metrics = metrics if metrics is not None else MetricsStore()
-        self.usage = usage          # UsageStore, optional (token rule skipped without it)
-        self.probe = probe          # SystemMetricsProbe, optional (names the culprit)
+        self.usage = usage  # UsageStore, optional (token rule skipped without it)
+        self.probe = probe  # SystemMetricsProbe, optional (names the culprit)
         self.t = thresholds if thresholds is not None else Thresholds()
         self._clock = clock if clock is not None else time.time
 
@@ -87,28 +93,50 @@ class InsightDetector:
         if cpu["samples"] >= self.t.min_samples and cpu["avg"] >= self.t.cpu_percent:
             culprit = self._top("cpu")
             tail = f" Le plus gourmand : {culprit['name']}." if culprit else ""
-            out.append(Insight(
-                "cpu_sustained", "warning", "Processeur saturé",
-                f"Le processeur tourne à {cpu['avg']:.0f} % en moyenne depuis "
-                f"{self.t.window_seconds / 60:.0f} minutes.{tail}",
-                now, data={"avg": cpu["avg"], "top_process": culprit}))
+            out.append(
+                Insight(
+                    "cpu_sustained",
+                    "warning",
+                    "Processeur saturé",
+                    f"Le processeur tourne à {cpu['avg']:.0f} % en moyenne depuis "
+                    f"{self.t.window_seconds / 60:.0f} minutes.{tail}",
+                    now,
+                    data={"avg": cpu["avg"], "top_process": culprit},
+                )
+            )
         mem = self.metrics.summary("mem", since=since, until=now)
         if mem["samples"] >= self.t.min_samples and mem["avg"] >= self.t.mem_percent:
             culprit = self._top("memory")
             tail = f" Le plus gourmand : {culprit['name']}." if culprit else ""
-            out.append(Insight(
-                "mem_pressure", "warning", "Mémoire presque pleine",
-                f"La mémoire est occupée à {mem['avg']:.0f} % depuis "
-                f"{self.t.window_seconds / 60:.0f} minutes.{tail}",
-                now, data={"avg": mem["avg"], "top_process": culprit}))
+            out.append(
+                Insight(
+                    "mem_pressure",
+                    "warning",
+                    "Mémoire presque pleine",
+                    f"La mémoire est occupée à {mem['avg']:.0f} % depuis "
+                    f"{self.t.window_seconds / 60:.0f} minutes.{tail}",
+                    now,
+                    data={"avg": mem["avg"], "top_process": culprit},
+                )
+            )
         latest = self.metrics.latest()
-        if latest and latest.get("disk") is not None and latest["ts"] >= since \
-                and latest["disk"] >= self.t.disk_percent:
+        if (
+            latest
+            and latest.get("disk") is not None
+            and latest["ts"] >= since
+            and latest["disk"] >= self.t.disk_percent
+        ):
             free = (latest.get("disk_total") or 0) - (latest.get("disk_used") or 0)
-            out.append(Insight(
-                "disk_full", "warning", "Disque presque plein",
-                f"Le disque est rempli à {latest['disk']:.0f} %, il reste {_gb(free)}.",
-                now, data={"percent": latest["disk"], "free_bytes": free}))
+            out.append(
+                Insight(
+                    "disk_full",
+                    "warning",
+                    "Disque presque plein",
+                    f"Le disque est rempli à {latest['disk']:.0f} %, il reste {_gb(free)}.",
+                    now,
+                    data={"percent": latest["disk"], "free_bytes": free},
+                )
+            )
         return out
 
     def _top(self, by: str) -> dict | None:
@@ -143,12 +171,19 @@ class InsightDetector:
         if baseline <= 0 or current < self.t.token_ratio * baseline:
             return []
         ratio = current / baseline
-        return [Insight(
-            "token_day_spike", "info", "Consommation de tokens inhabituelle",
-            f"Aujourd'hui : {_human(current)} tokens, soit {ratio:.1f}".replace(".", ",")
-            + f" fois votre journée type ({_human(int(baseline))}).",
-            now, key=f"token_day_spike:{today}", once=True,
-            data={"today": current, "baseline": int(baseline), "ratio": round(ratio, 2)})]
+        return [
+            Insight(
+                "token_day_spike",
+                "info",
+                "Consommation de tokens inhabituelle",
+                f"Aujourd'hui : {_human(current)} tokens, soit {ratio:.1f}".replace(".", ",")
+                + f" fois votre journée type ({_human(int(baseline))}).",
+                now,
+                key=f"token_day_spike:{today}",
+                once=True,
+                data={"today": current, "baseline": int(baseline), "ratio": round(ratio, 2)},
+            )
+        ]
 
 
 class InsightMonitor:
@@ -158,10 +193,14 @@ class InsightMonitor:
     passes a `notifier` that hands each new insight back to the GUI.
     """
 
-    def __init__(self, detector: InsightDetector,
-                 notifier: Callable[[Insight], None] | None = None,
-                 cooldown_seconds: float = 3600.0, token_every_seconds: float = 1800.0,
-                 clock: Callable[[], float] | None = None):
+    def __init__(
+        self,
+        detector: InsightDetector,
+        notifier: Callable[[Insight], None] | None = None,
+        cooldown_seconds: float = 3600.0,
+        token_every_seconds: float = 1800.0,
+        clock: Callable[[], float] | None = None,
+    ):
         self.detector = detector
         self.notifier = notifier
         self.cooldown = cooldown_seconds
@@ -177,8 +216,9 @@ class InsightMonitor:
             return []  # a previous tick (slow token ingest) is still running
         try:
             now = self._clock()
-            check_tokens = (self._last_token_check is None
-                            or now - self._last_token_check >= self.token_every)
+            check_tokens = (
+                self._last_token_check is None or now - self._last_token_check >= self.token_every
+            )
             if check_tokens:
                 self._last_token_check = now
             try:
@@ -206,4 +246,4 @@ class InsightMonitor:
             self._lock.release()
 
     def recent(self, limit: int = 10) -> list[Insight]:
-        return list(self._recent)[-max(1, int(limit)):][::-1]
+        return list(self._recent)[-max(1, int(limit)) :][::-1]

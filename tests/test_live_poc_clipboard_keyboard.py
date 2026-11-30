@@ -1,4 +1,5 @@
 """Live POC: clipboard and keyboard tools."""
+
 import asyncio
 import os
 import unittest
@@ -20,10 +21,7 @@ class LiveClipboardToolTest(unittest.TestCase):
             security=security or RecordingLiveSecurity(),
             clipboard_tools=clipboard_tools or RecordingLiveClipboardTools(),
         )
-        return {
-            tool.info.name: tool
-            for tool in tools
-        }
+        return {tool.info.name: tool for tool in tools}
 
     def test_get_clipboard_text_success_returns_structured_result(self):
         clipboard_tools = RecordingLiveClipboardTools()
@@ -57,9 +55,7 @@ class LiveClipboardToolTest(unittest.TestCase):
     def test_clipboard_tool_arguments_are_not_modified_by_log_redaction(self):
         secret = "JARVIS_CLIPBOARD_ARGUMENT_SENTINEL_41d4"
         clipboard_tools = RecordingLiveClipboardTools()
-        tool = self.make_tools(clipboard_tools=clipboard_tools)[
-            "set_clipboard_text"
-        ]
+        tool = self.make_tools(clipboard_tools=clipboard_tools)["set_clipboard_text"]
 
         result = asyncio.run(tool(secret))
 
@@ -78,9 +74,7 @@ class LiveClipboardToolTest(unittest.TestCase):
                 "content_type": "text",
             },
         )
-        tool = self.make_tools(clipboard_tools=clipboard_tools)[
-            "get_clipboard_text"
-        ]
+        tool = self.make_tools(clipboard_tools=clipboard_tools)["get_clipboard_text"]
 
         result = asyncio.run(tool())
 
@@ -205,14 +199,9 @@ class LiveKeyboardToolTest(unittest.TestCase):
     def make_tools(self, keyboard_capability=None):
         tools = create_live_tools(
             security=RecordingLiveSecurity(),
-            keyboard_capability=(
-                keyboard_capability or RecordingLiveKeyboardCapability()
-            ),
+            keyboard_capability=(keyboard_capability or RecordingLiveKeyboardCapability()),
         )
-        return {
-            tool.info.name: tool
-            for tool in tools
-        }
+        return {tool.info.name: tool for tool in tools}
 
     def test_keyboard_tools_are_named_for_gemini(self):
         tools = self.make_tools()

@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import secrets
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
-
+from typing import Any
 
 # Executor runs the real, side-effectful action and returns its ToolResult. It
 # is captured at preparation time and only invoked on explicit confirmation.

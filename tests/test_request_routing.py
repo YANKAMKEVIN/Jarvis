@@ -1,5 +1,5 @@
-import unittest
 import os
+import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from unittest.mock import patch
@@ -190,9 +190,12 @@ class CommandExecutorRoutingTest(unittest.TestCase):
         self.assertEqual(result.request_type, RequestType.KNOWLEDGE)
         self.assertTrue(result.requires_external_knowledge)
         self.assertTrue(result.external_knowledge_retrieved)
-        self.assertEqual(knowledge.questions, [
-            "Comment dit-on au revoir en japonais ?",
-        ])
+        self.assertEqual(
+            knowledge.questions,
+            [
+                "Comment dit-on au revoir en japonais ?",
+            ],
+        )
         self.assertEqual(brain.detected_commands, [])
         self.assertEqual(brain.thought_commands, [])
 
@@ -209,9 +212,12 @@ class CommandExecutorRoutingTest(unittest.TestCase):
 
         self.assertEqual(result.request_type, RequestType.CONVERSATION)
         self.assertEqual(result.message, "reponse locale")
-        self.assertEqual(brain.thought_commands, [
-            "Aide-moi à rédiger un message",
-        ])
+        self.assertEqual(
+            brain.thought_commands,
+            [
+                "Aide-moi à rédiger un message",
+            ],
+        )
         self.assertEqual(brain.detected_commands, [])
 
     def test_unknown_dangerous_action_still_goes_through_security(self):
@@ -283,9 +289,12 @@ class CommandExecutorRoutingTest(unittest.TestCase):
 
         self.assertEqual(result.request_type, RequestType.CONVERSATION)
         self.assertEqual(result.message, "Le volume est à 80%.")
-        self.assertEqual(brain.thought_commands, [
-            "Mets le volume du Mac à 80%.",
-        ])
+        self.assertEqual(
+            brain.thought_commands,
+            [
+                "Mets le volume du Mac à 80%.",
+            ],
+        )
         self.assertEqual(tools.calls, [])
 
     def test_routing_debug_disabled_outputs_nothing(self):

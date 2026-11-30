@@ -1,4 +1,5 @@
 """Live POC: volume and application tools."""
+
 import asyncio
 import unittest
 from unittest.mock import patch
@@ -14,10 +15,7 @@ class LiveSetVolumeToolTest(unittest.TestCase):
             security=security or RecordingLiveSecurity(),
             macos_tools=macos_tools or RecordingLiveMacOSTools(),
         )
-        return {
-            tool.info.name: tool
-            for tool in tools
-        }
+        return {tool.info.name: tool for tool in tools}
 
     def make_tool(self, security=None, macos_tools=None):
         return self.make_tools(
@@ -135,10 +133,7 @@ class LiveGetVolumeToolTest(unittest.TestCase):
             security=RecordingLiveSecurity(),
             macos_tools=macos_tools or RecordingLiveMacOSTools(),
         )
-        by_name = {
-            tool.info.name: tool
-            for tool in tools
-        }
+        by_name = {tool.info.name: tool for tool in tools}
         return by_name["get_volume"]
 
     def test_get_volume_success_returns_structured_result(self):
@@ -194,10 +189,7 @@ class LiveAppToolTest(unittest.TestCase):
             security=security or RecordingLiveSecurity(),
             macos_tools=macos_tools or RecordingLiveMacOSTools(),
         )
-        return {
-            tool.info.name: tool
-            for tool in tools
-        }
+        return {tool.info.name: tool for tool in tools}
 
     def test_open_app_success_returns_structured_result(self):
         security = RecordingLiveSecurity()

@@ -19,9 +19,7 @@ class RouteDecision:
 def normalize_text(text: str) -> str:
     text = text.lower()
     text = "".join(
-        char
-        for char in unicodedata.normalize("NFD", text)
-        if unicodedata.category(char) != "Mn"
+        char for char in unicodedata.normalize("NFD", text) if unicodedata.category(char) != "Mn"
     )
     text = re.sub(r"[^a-z0-9\s%]", " ", text)
     return " ".join(text.split())

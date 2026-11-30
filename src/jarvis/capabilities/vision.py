@@ -1,13 +1,11 @@
 from __future__ import annotations
 
 import re
-from typing import Any
 
 from jarvis.capabilities.results import ToolResult
 from jarvis.capabilities.screenshot import ScreenshotCapability
 from jarvis.tools.accessibility import normalize_text
 from jarvis.tools.vision import VisionError, VisionTools
-
 
 VALID_TARGETS = {"screen", "window"}
 
@@ -79,8 +77,7 @@ class VisionCapability:
             )
 
         prompt = (
-            f"{_BASE_RULES} Reponds a cette question a partir de la capture : "
-            f"{question.strip()}"
+            f"{_BASE_RULES} Reponds a cette question a partir de la capture : {question.strip()}"
         )
         return self._capture_and_analyze(
             action="ask_about_screen",
@@ -116,10 +113,7 @@ class VisionCapability:
         if not capture.ok:
             return ToolResult.failure(
                 action=action,
-                message=(
-                    "La capture a echoue, aucune analyse n'a ete lancee : "
-                    f"{capture.message}"
-                ),
+                message=(f"La capture a echoue, aucune analyse n'a ete lancee : {capture.message}"),
                 error_code=capture.error_code or "capture_failed",
             )
 
@@ -127,8 +121,7 @@ class VisionCapability:
             return ToolResult.failure(
                 action=action,
                 message=(
-                    "La capture n'a pas pu etre confirmee ; aucune analyse "
-                    "visuelle n'a ete lancee."
+                    "La capture n'a pas pu etre confirmee ; aucune analyse visuelle n'a ete lancee."
                 ),
                 error_code="capture_not_confirmed",
             )

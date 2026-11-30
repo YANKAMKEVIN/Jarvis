@@ -17,8 +17,8 @@ from pathlib import Path
 from unittest import mock
 
 from scripts import smoke_test
-from jarvis.live.registry import create_live_registry
 
+from jarvis.live.registry import create_live_registry
 
 SCRIPT = Path(smoke_test.__file__)
 # The scenarios themselves live in scripts/smoke/ next to the entry point.
@@ -42,7 +42,8 @@ def tool_names_used_by_script() -> set[str]:
             value = node.value
             # ctx.tools["x"] and the local alias t = ctx.tools.
             if (isinstance(value, ast.Attribute) and value.attr == "tools") or (
-                    isinstance(value, ast.Name) and value.id == "t"):
+                isinstance(value, ast.Name) and value.id == "t"
+            ):
                 names.add(node.slice.value)
     return names
 
@@ -50,14 +51,25 @@ def tool_names_used_by_script() -> set[str]:
 class SmokeToolNamesTest(unittest.TestCase):
     def test_scenarios_are_split_into_the_smoke_package(self):
         modules = {path.stem for path in SCRIPT_FILES}
-        self.assertTrue({"core", "groups_system", "groups_apps", "groups_assistant",
-                         "groups_daily", "groups_tasks"} <= modules)
+        self.assertTrue(
+            {
+                "core",
+                "groups_system",
+                "groups_apps",
+                "groups_assistant",
+                "groups_daily",
+                "groups_tasks",
+            }
+            <= modules
+        )
         # Every group module is wired into the runner, none forgotten.
         for path in SCRIPT_FILES[1:]:
             for node in ast.parse(path.read_text(encoding="utf-8")).body:
                 if isinstance(node, ast.FunctionDef) and node.name.startswith("group_"):
-                    self.assertIs(smoke_test.GROUPS[node.name.removeprefix("group_")],
-                                  getattr(smoke_test, node.name))
+                    self.assertIs(
+                        smoke_test.GROUPS[node.name.removeprefix("group_")],
+                        getattr(smoke_test, node.name),
+                    )
 
     def test_every_tool_called_by_the_smoke_test_exists(self):
         registry = create_live_registry()
@@ -65,8 +77,17 @@ class SmokeToolNamesTest(unittest.TestCase):
         used = tool_names_used_by_script()
         # Guards the parser itself: an empty set would pass vacuously.
         self.assertGreater(len(used), 50)
-        self.assertTrue({"run_task", "task_status", "cancel_task", "confirm_action",
-                         "cancel_action", "enable_safe_mode"} <= used)
+        self.assertTrue(
+            {
+                "run_task",
+                "task_status",
+                "cancel_task",
+                "confirm_action",
+                "cancel_action",
+                "enable_safe_mode",
+            }
+            <= used
+        )
         self.assertEqual(sorted(used - exposed), [])
 
     def test_mission_tools_accept_the_arguments_the_group_passes(self):
@@ -74,7 +95,8 @@ class SmokeToolNamesTest(unittest.TestCase):
         tools = {tool.info.name: tool for tool in registry.livekit_tools()}
         self.assertEqual(
             list(inspect.signature(tools["run_task"]._func).parameters),
-            ["goal", "read_only", "after_id"])
+            ["goal", "read_only", "after_id"],
+        )
         self.assertIn("task_id", inspect.signature(tools["task_status"]._func).parameters)
         self.assertIn("task_id", inspect.signature(tools["cancel_task"]._func).parameters)
         self.assertTrue(registry.planner_tools)
@@ -98,8 +120,10 @@ class TasksGroupSkipTest(unittest.TestCase):
         self.assertIn("GOOGLE_API_KEY", str(raised.exception))
 
     def test_unreachable_ollama_is_skipped(self):
-        env = {"JARVIS_PLANNER_BACKEND": "ollama",
-               "JARVIS_OLLAMA_URL": "http://127.0.0.1:9/api/chat"}
+        env = {
+            "JARVIS_PLANNER_BACKEND": "ollama",
+            "JARVIS_OLLAMA_URL": "http://127.0.0.1:9/api/chat",
+        }
         with mock.patch.dict(os.environ, env):
             with self.assertRaises(smoke_test.Skipped) as raised:
                 smoke_test.group_tasks(self.ctx, self.never_called)

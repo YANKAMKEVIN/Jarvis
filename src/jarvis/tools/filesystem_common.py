@@ -1,4 +1,5 @@
 """Filesystem constants, error type and pure path helpers."""
+
 from __future__ import annotations
 
 import unicodedata
@@ -6,14 +7,22 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-
 BUNDLE_SUFFIXES = {".app", ".bundle", ".pkg"}
 # read_text never returns secrets: credential folders and files anywhere in
 # the home folder are refused, whatever the path or symlink used to reach them.
-SENSITIVE_DIRECTORIES = frozenset({
-    ".ssh", ".aws", ".gnupg", ".gpg", ".kube", ".docker", ".azure",
-    ".password-store", ".1password",
-})
+SENSITIVE_DIRECTORIES = frozenset(
+    {
+        ".ssh",
+        ".aws",
+        ".gnupg",
+        ".gpg",
+        ".kube",
+        ".docker",
+        ".azure",
+        ".password-store",
+        ".1password",
+    }
+)
 SENSITIVE_NESTED_DIRECTORIES = (
     (".config", "gcloud"),
     (".config", "gh"),
@@ -22,24 +31,74 @@ SENSITIVE_NESTED_DIRECTORIES = (
     ("library", "cookies"),
     (".local", "share", "keyrings"),
 )
-SENSITIVE_FILE_NAMES = frozenset({
-    ".env", ".netrc", ".npmrc", ".pypirc", ".git-credentials", ".pgpass",
-    ".my.cnf", ".htpasswd", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519",
-    "credentials", "credentials.json", "service-account.json",
-})
-SENSITIVE_SUFFIXES = frozenset({
-    ".pem", ".key", ".p12", ".pfx", ".keychain", ".keychain-db", ".kdbx",
-    ".ovpn", ".mobileprovision",
-})
+SENSITIVE_FILE_NAMES = frozenset(
+    {
+        ".env",
+        ".netrc",
+        ".npmrc",
+        ".pypirc",
+        ".git-credentials",
+        ".pgpass",
+        ".my.cnf",
+        ".htpasswd",
+        "id_rsa",
+        "id_dsa",
+        "id_ecdsa",
+        "id_ed25519",
+        "credentials",
+        "credentials.json",
+        "service-account.json",
+    }
+)
+SENSITIVE_SUFFIXES = frozenset(
+    {
+        ".pem",
+        ".key",
+        ".p12",
+        ".pfx",
+        ".keychain",
+        ".keychain-db",
+        ".kdbx",
+        ".ovpn",
+        ".mobileprovision",
+    }
+)
 # Opening these with macOS `open` launches, runs or installs something rather
 # than displaying a document, so open_file/open_folder refuse them.
-EXECUTABLE_SUFFIXES = frozenset({
-    ".app", ".command", ".terminal", ".tool", ".sh", ".bash", ".zsh", ".csh",
-    ".ksh", ".fish", ".pkg", ".mpkg",
-    ".scpt", ".scptd", ".applescript", ".workflow", ".action", ".shortcut",
-    ".prefpane", ".mobileconfig", ".fileloc", ".bundle", ".plugin", ".kext",
-    ".osax", ".saver", ".qlgenerator", ".dylib", ".xpc", ".appex",
-})
+EXECUTABLE_SUFFIXES = frozenset(
+    {
+        ".app",
+        ".command",
+        ".terminal",
+        ".tool",
+        ".sh",
+        ".bash",
+        ".zsh",
+        ".csh",
+        ".ksh",
+        ".fish",
+        ".pkg",
+        ".mpkg",
+        ".scpt",
+        ".scptd",
+        ".applescript",
+        ".workflow",
+        ".action",
+        ".shortcut",
+        ".prefpane",
+        ".mobileconfig",
+        ".fileloc",
+        ".bundle",
+        ".plugin",
+        ".kext",
+        ".osax",
+        ".saver",
+        ".qlgenerator",
+        ".dylib",
+        ".xpc",
+        ".appex",
+    }
+)
 # Interpreted scripts and Java archives: depending on the default app, `open`
 # shows them in an editor or runs them (Python Launcher, Jar Launcher...).
 # open_file only opens them once the user has confirmed (allow_script=True).
@@ -122,7 +181,7 @@ def is_sensitive_path(parts: tuple[str, ...]) -> bool:
     for nested in SENSITIVE_NESTED_DIRECTORIES:
         size = len(nested)
         for index in range(len(folders) - size + 1):
-            if tuple(folders[index:index + size]) == nested:
+            if tuple(folders[index : index + size]) == nested:
                 return True
     name = lowered[-1]
     if name in SENSITIVE_FILE_NAMES or name.startswith(".env."):
@@ -136,7 +195,5 @@ def is_bundle(path: Path) -> bool:
 
 def normalize_text(value: str) -> str:
     normalized = unicodedata.normalize("NFKD", value)
-    without_accents = "".join(
-        char for char in normalized if not unicodedata.combining(char)
-    )
+    without_accents = "".join(char for char in normalized if not unicodedata.combining(char))
     return " ".join(without_accents.casefold().strip().split())

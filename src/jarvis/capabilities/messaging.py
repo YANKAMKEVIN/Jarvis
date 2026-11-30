@@ -10,7 +10,6 @@ from jarvis.capabilities.ui_accessibility import UIAccessibilityCapability
 from jarvis.capabilities.windows import WindowCapability
 from jarvis.tools.accessibility import normalize_text
 
-
 # Label fields checked on the conversation header element. AXValue is never
 # read. Message bubbles are never scanned, so a name that merely appears inside
 # a message cannot be mistaken for the open conversation's recipient.
@@ -21,9 +20,7 @@ MIN_RECIPIENT_LENGTH = 2
 # app. Extensible: add an app's header id here rather than branching on the app
 # name. WhatsApp exposes the open conversation's recipient as the description of
 # NavigationBar_HeaderViewButton.
-DEFAULT_CONVERSATION_HEADER_IDENTIFIERS = (
-    "NavigationBar_HeaderViewButton",
-)
+DEFAULT_CONVERSATION_HEADER_IDENTIFIERS = ("NavigationBar_HeaderViewButton",)
 
 # Accessibility query that focuses the message composer, per app. The value is
 # an AX identifier (matched by focus_ui_element), which is stable and
@@ -99,9 +96,7 @@ class MessagingCapability:
     ):
         self.windows = windows if windows is not None else WindowCapability()
         self.ui_accessibility = (
-            ui_accessibility
-            if ui_accessibility is not None
-            else UIAccessibilityCapability()
+            ui_accessibility if ui_accessibility is not None else UIAccessibilityCapability()
         )
         self.apps = apps if apps is not None else AppCapability()
         self.keyboard = keyboard if keyboard is not None else KeyboardCapability()
@@ -110,22 +105,10 @@ class MessagingCapability:
             if header_identifiers is not None
             else DEFAULT_CONVERSATION_HEADER_IDENTIFIERS
         )
-        source = (
-            composer_queries
-            if composer_queries is not None
-            else DEFAULT_COMPOSER_QUERIES
-        )
-        self._composer_queries = {
-            key.casefold(): value for key, value in source.items()
-        }
-        search_source = (
-            search_queries
-            if search_queries is not None
-            else DEFAULT_SEARCH_QUERIES
-        )
-        self._search_queries = {
-            key.casefold(): value for key, value in search_source.items()
-        }
+        source = composer_queries if composer_queries is not None else DEFAULT_COMPOSER_QUERIES
+        self._composer_queries = {key.casefold(): value for key, value in source.items()}
+        search_source = search_queries if search_queries is not None else DEFAULT_SEARCH_QUERIES
+        self._search_queries = {key.casefold(): value for key, value in search_source.items()}
         self._send_button_queries = {
             key.casefold(): value for key, value in DEFAULT_SEND_BUTTON_QUERIES.items()
         }
@@ -546,8 +529,7 @@ class MessagingCapability:
         return [
             element
             for element in elements
-            if isinstance(element, dict)
-            and element.get("identifier") in self.header_identifiers
+            if isinstance(element, dict) and element.get("identifier") in self.header_identifiers
         ]
 
     @staticmethod

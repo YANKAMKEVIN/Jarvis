@@ -1,4 +1,5 @@
 """Live POC: prepared actions and their confirmation."""
+
 import asyncio
 import os
 import unittest
@@ -18,12 +19,8 @@ class LiveConfirmationToolTest(unittest.TestCase):
     def make_tools(self, interaction_capability=None, messaging_capability=None):
         self.registry = create_live_registry(
             security=RecordingLiveSecurity(),
-            interaction_capability=(
-                interaction_capability or RecordingLiveInteractionCapability()
-            ),
-            messaging_capability=(
-                messaging_capability or RecordingLiveMessagingCapability()
-            ),
+            interaction_capability=(interaction_capability or RecordingLiveInteractionCapability()),
+            messaging_capability=(messaging_capability or RecordingLiveMessagingCapability()),
         )
         return {tool.info.name: tool for tool in self.registry.livekit_tools()}
 
@@ -202,9 +199,7 @@ class LiveConfirmationToolTest(unittest.TestCase):
         with patch.dict(os.environ, {"JARVIS_DEBUG_LIVE": "1"}, clear=True):
             output = StringIO()
             with redirect_stdout(output):
-                prepared = asyncio.run(
-                    tools["prepare_send_message"]("WhatsApp", "SECRET_MSG_TEXT")
-                )
+                prepared = asyncio.run(tools["prepare_send_message"]("WhatsApp", "SECRET_MSG_TEXT"))
                 self.registry.note_user_turn()
                 asyncio.run(tools["confirm_action"](prepared["token"]))
 
@@ -217,9 +212,7 @@ class LiveConfirmationToolTest(unittest.TestCase):
         messaging = RecordingLiveMessagingCapability(verified=True)
         tools = self.make_tools(interaction, messaging)
 
-        result = asyncio.run(
-            tools["prepare_send_message"]("WhatsApp", "Salut", "Kevin")
-        )
+        result = asyncio.run(tools["prepare_send_message"]("WhatsApp", "Salut", "Kevin"))
 
         self.assertTrue(result["ok"])
         self.assertIn("token", result)
@@ -231,9 +224,7 @@ class LiveConfirmationToolTest(unittest.TestCase):
         messaging = RecordingLiveMessagingCapability(verified=False)
         tools = self.make_tools(interaction, messaging)
 
-        result = asyncio.run(
-            tools["prepare_send_message"]("WhatsApp", "Salut", "Kevin")
-        )
+        result = asyncio.run(tools["prepare_send_message"]("WhatsApp", "Salut", "Kevin"))
 
         self.assertFalse(result["ok"])
         self.assertEqual(result["error_code"], "recipient_not_verified")

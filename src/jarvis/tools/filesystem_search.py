@@ -1,4 +1,5 @@
 """Listing, bounded search and Spotlight search."""
+
 from __future__ import annotations
 
 import subprocess
@@ -123,16 +124,17 @@ class FileSearchMixin:
             return self.spotlight_runner(argv)
         try:
             completed = subprocess.run(
-                argv, capture_output=True, text=True, timeout=10,
+                argv,
+                capture_output=True,
+                text=True,
+                timeout=10,
             )
         except Exception as error:
             raise FileSystemError(
                 f"Recherche Spotlight impossible : {error}", "spotlight_error"
-            )
+            ) from error
         if completed.returncode != 0:
-            raise FileSystemError(
-                "La recherche Spotlight a echoue.", "spotlight_error"
-            )
+            raise FileSystemError("La recherche Spotlight a echoue.", "spotlight_error")
         return completed.stdout
 
     def _walk_bounded(self, root: Path):

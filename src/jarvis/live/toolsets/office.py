@@ -3,6 +3,7 @@
 Built by ``build(registry)``; ``jarvis.live.registry`` assembles every
 toolset into the voice and planner tool lists.
 """
+
 import asyncio
 from typing import TYPE_CHECKING, Any
 
@@ -17,6 +18,7 @@ if TYPE_CHECKING:
 
 def build(registry: "ToolRegistry") -> dict[str, Any]:
     """Return this group's tools by name, bound to ``registry``."""
+
     @function_tool(
         name="save_note",
         description=(
@@ -29,8 +31,9 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
     @registry._journaled("save_note")
     async def save_note(text: str, title: str | None = None) -> dict:
         """Save a dictated note to a local Markdown file."""
-        debug_live("tool_call", tool="save_note",
-                   char_count=len(text) if isinstance(text, str) else None)
+        debug_live(
+            "tool_call", tool="save_note", char_count=len(text) if isinstance(text, str) else None
+        )
         result = await asyncio.to_thread(registry.notes.save_note, text, title)
         registry._debug_tool_result("save_note", result)
         return result.to_livekit_dict()
@@ -87,6 +90,7 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
                 error_code="invalid_title",
             ).to_livekit_dict()
         from jarvis.capabilities.calendar import _parse_iso
+
         try:
             start_dt = _parse_iso(start)
             end_dt = _parse_iso(end)
@@ -169,7 +173,11 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
     @registry._desktop_access
     async def draft_email(recipient: str, subject: str, body: str) -> dict:
         """Create an unsent Apple Mail draft."""
-        debug_live("tool_call", tool="draft_email", body_length=len(body) if isinstance(body, str) else None)
+        debug_live(
+            "tool_call",
+            tool="draft_email",
+            body_length=len(body) if isinstance(body, str) else None,
+        )
         result = await asyncio.to_thread(registry.mail.create_draft, recipient, subject, body)
         registry._debug_tool_result("draft_email", result)
         return result.to_livekit_dict()

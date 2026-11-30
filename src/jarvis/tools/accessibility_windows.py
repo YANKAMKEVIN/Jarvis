@@ -1,14 +1,15 @@
 """Focused window lookup and visible window candidates."""
+
 from __future__ import annotations
 
 from typing import Any
 
 from jarvis.tools.accessibility_common import (
-    AccessibilityError,
     K_CG_NULL_WINDOW_ID,
     K_CG_WINDOW_LIST_EXCLUDE_DESKTOP_ELEMENTS,
     K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY,
     SYSTEM_WINDOW_OWNERS,
+    AccessibilityError,
 )
 
 
@@ -77,11 +78,13 @@ class AXWindowsMixin:
             try:
                 return self.copy_attribute(app, "AXFocusedWindow")
             except AccessibilityError as error:
-                fallback_errors.append({
-                    "pid": pid,
-                    "owner": candidate.get("owner"),
-                    "error_code": error.code,
-                })
+                fallback_errors.append(
+                    {
+                        "pid": pid,
+                        "owner": candidate.get("owner"),
+                        "error_code": error.code,
+                    }
+                )
             finally:
                 self.release(app)
 
@@ -92,10 +95,7 @@ class AXWindowsMixin:
         )
 
     def visible_window_candidates(self) -> list[dict[str, Any]]:
-        options = (
-            K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY
-            | K_CG_WINDOW_LIST_EXCLUDE_DESKTOP_ELEMENTS
-        )
+        options = K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY | K_CG_WINDOW_LIST_EXCLUDE_DESKTOP_ELEMENTS
         window_info = self.core_graphics.CGWindowListCopyWindowInfo(
             options,
             K_CG_NULL_WINDOW_ID,

@@ -1,4 +1,5 @@
 """Step bookkeeping, result checks and clipboard observation for composites."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -62,8 +63,7 @@ class InteractionResultsMixin:
             failed_step=step_name,
             steps=steps,
             message=(
-                f"L'etape {step_name} a echoue. Les etapes dependantes "
-                "n'ont pas ete lancees."
+                f"L'etape {step_name} a echoue. Les etapes dependantes n'ont pas ete lancees."
             ),
             error_code=result.error_code or "dependency_failed",
         )
@@ -161,11 +161,7 @@ class InteractionResultsMixin:
             "requires_confirmation": result.requires_confirmation,
             "command_executed": result.data.get("command_executed"),
             "state_confirmed": result.data.get("state_confirmed"),
-            **{
-                key: value
-                for key, value in extra.items()
-                if value is not None
-            },
+            **{key: value for key, value in extra.items() if value is not None},
         }
 
     @staticmethod

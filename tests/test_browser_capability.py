@@ -66,15 +66,17 @@ class FakeBrowserTools:
 
 class BrowserOpenUrlCapabilityTest(unittest.TestCase):
     def test_open_url_success_is_confirmed(self):
-        tools = FakeBrowserTools(open_result={
-            "browser": "Safari",
-            "requested_url": "https://example.com",
-            "active_url": "https://example.com/",
-            "active_title": "Example",
-            "new_tab": True,
-            "command_executed": True,
-            "state_confirmed": True,
-        })
+        tools = FakeBrowserTools(
+            open_result={
+                "browser": "Safari",
+                "requested_url": "https://example.com",
+                "active_url": "https://example.com/",
+                "active_title": "Example",
+                "new_tab": True,
+                "command_executed": True,
+                "state_confirmed": True,
+            }
+        )
         capability = BrowserCapability(browser_tools=tools)
 
         result = capability.open_url("example.com")
@@ -84,12 +86,14 @@ class BrowserOpenUrlCapabilityTest(unittest.TestCase):
         self.assertEqual(tools.calls, [("open_url", "example.com", None, True)])
 
     def test_open_url_unconfirmed_still_ok_but_flagged(self):
-        tools = FakeBrowserTools(open_result={
-            "browser": "Safari",
-            "active_url": None,
-            "command_executed": True,
-            "state_confirmed": False,
-        })
+        tools = FakeBrowserTools(
+            open_result={
+                "browser": "Safari",
+                "active_url": None,
+                "command_executed": True,
+                "state_confirmed": False,
+            }
+        )
         capability = BrowserCapability(browser_tools=tools)
 
         result = capability.open_url("example.com")
@@ -119,12 +123,14 @@ class BrowserOpenUrlCapabilityTest(unittest.TestCase):
 
 class BrowserSearchWebCapabilityTest(unittest.TestCase):
     def test_search_web_builds_url_then_opens_it(self):
-        tools = FakeBrowserTools(open_result={
-            "browser": "Safari",
-            "active_url": "https://www.google.com/search?q=x",
-            "command_executed": True,
-            "state_confirmed": True,
-        })
+        tools = FakeBrowserTools(
+            open_result={
+                "browser": "Safari",
+                "active_url": "https://www.google.com/search?q=x",
+                "command_executed": True,
+                "state_confirmed": True,
+            }
+        )
         capability = BrowserCapability(browser_tools=tools)
 
         result = capability.search_web("meteo", engine="google")
@@ -148,12 +154,14 @@ class BrowserSearchWebCapabilityTest(unittest.TestCase):
 
 class BrowserReadCapabilityTest(unittest.TestCase):
     def test_get_active_tab_with_window(self):
-        tools = FakeBrowserTools(active_tab_result={
-            "browser": "Safari",
-            "has_window": True,
-            "url": "https://example.com/",
-            "title": "Example",
-        })
+        tools = FakeBrowserTools(
+            active_tab_result={
+                "browser": "Safari",
+                "has_window": True,
+                "url": "https://example.com/",
+                "title": "Example",
+            }
+        )
         capability = BrowserCapability(browser_tools=tools)
 
         result = capability.get_active_tab()
@@ -163,12 +171,14 @@ class BrowserReadCapabilityTest(unittest.TestCase):
         self.assertIn("Example", result.message)
 
     def test_get_active_tab_without_window(self):
-        tools = FakeBrowserTools(active_tab_result={
-            "browser": "Safari",
-            "has_window": False,
-            "url": None,
-            "title": None,
-        })
+        tools = FakeBrowserTools(
+            active_tab_result={
+                "browser": "Safari",
+                "has_window": False,
+                "url": None,
+                "title": None,
+            }
+        )
         capability = BrowserCapability(browser_tools=tools)
 
         result = capability.get_active_tab()
@@ -177,15 +187,17 @@ class BrowserReadCapabilityTest(unittest.TestCase):
         self.assertIn("aucune fenetre", result.message)
 
     def test_list_tabs_reports_count(self):
-        tools = FakeBrowserTools(list_tabs_result={
-            "browser": "Google Chrome",
-            "active_index": 1,
-            "tabs": [
-                {"index": 1, "url": "https://a/", "title": "A"},
-                {"index": 2, "url": "https://b/", "title": "B"},
-            ],
-            "count": 2,
-        })
+        tools = FakeBrowserTools(
+            list_tabs_result={
+                "browser": "Google Chrome",
+                "active_index": 1,
+                "tabs": [
+                    {"index": 1, "url": "https://a/", "title": "A"},
+                    {"index": 2, "url": "https://b/", "title": "B"},
+                ],
+                "count": 2,
+            }
+        )
         capability = BrowserCapability(browser_tools=tools)
 
         result = capability.list_tabs("chrome")
@@ -290,15 +302,17 @@ class BrowserActivateTabCapabilityTest(unittest.TestCase):
         )
 
     def _confirmed_index_tools(self, index=8):
-        return FakeBrowserTools(activate_result={
-            "browser": "Safari",
-            "index": index,
-            "active_index": index,
-            "active_url": "https://youtube.com/watch",
-            "active_title": "YouTube",
-            "command_executed": True,
-            "state_confirmed": True,
-        })
+        return FakeBrowserTools(
+            activate_result={
+                "browser": "Safari",
+                "index": index,
+                "active_index": index,
+                "active_url": "https://youtube.com/watch",
+                "active_title": "YouTube",
+                "command_executed": True,
+                "state_confirmed": True,
+            }
+        )
 
     def test_activate_tab_by_explicit_index_is_direct(self):
         tools = self._confirmed_index_tools(index=8)
@@ -344,15 +358,17 @@ class BrowserActivateTabCapabilityTest(unittest.TestCase):
                 self.assertEqual(tools.calls, [])
 
     def test_activate_tab_by_index_requires_confirmation(self):
-        tools = FakeBrowserTools(activate_result={
-            "browser": "Safari",
-            "index": 8,
-            "active_index": 3,
-            "active_url": "https://github.com/",
-            "active_title": "GitHub",
-            "command_executed": True,
-            "state_confirmed": False,
-        })
+        tools = FakeBrowserTools(
+            activate_result={
+                "browser": "Safari",
+                "index": 8,
+                "active_index": 3,
+                "active_url": "https://github.com/",
+                "active_title": "GitHub",
+                "command_executed": True,
+                "state_confirmed": False,
+            }
+        )
         capability = BrowserCapability(browser_tools=tools)
 
         result = capability.activate_tab(index=8)

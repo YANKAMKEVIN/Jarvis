@@ -50,7 +50,9 @@ class WebReadTests(unittest.TestCase):
         self.assertIn("20 euros", model.calls[0][-1]["content"])
 
     def test_fetch_failure(self):
-        cap = WebReadCapability(fetcher=FakeFetcher(error=SearXNGError("URL invalide")), model=FakeModel())
+        cap = WebReadCapability(
+            fetcher=FakeFetcher(error=SearXNGError("URL invalide")), model=FakeModel()
+        )
         result = cap.summarize_url("ftp://nope")
         self.assertFalse(result.ok)
         self.assertEqual(result.error_code, "fetch_failed")
@@ -62,7 +64,9 @@ class WebReadTests(unittest.TestCase):
         self.assertEqual(result.error_code, "empty_page")
 
     def test_model_error(self):
-        cap = WebReadCapability(fetcher=FakeFetcher(text="contenu"), model=FakeModel(error=RuntimeError("down")))
+        cap = WebReadCapability(
+            fetcher=FakeFetcher(text="contenu"), model=FakeModel(error=RuntimeError("down"))
+        )
         result = cap.summarize_url("https://x.com")
         self.assertFalse(result.ok)
         self.assertEqual(result.error_code, "model_error")
@@ -71,6 +75,7 @@ class WebReadTests(unittest.TestCase):
 class FetchTextValidationTests(unittest.TestCase):
     def test_rejects_non_http(self):
         from jarvis.knowledge.keyless import KeylessWebProvider
+
         provider = KeylessWebProvider(opener=lambda *a, **k: None)
         with self.assertRaises(SearXNGError):
             provider.fetch_text("file:///etc/passwd")

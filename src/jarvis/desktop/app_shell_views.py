@@ -1,4 +1,5 @@
 """Window placement and switching between the full, compact and orb views."""
+
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, QRect
@@ -25,19 +26,24 @@ class ShellViewsMixin:
         if self.position_restored:
             return
         self.position_restored = True
-        self.restore_position(self.compact, 'companion/position')
+        self.restore_position(self.compact, "companion/position")
 
     def restore_position(self, window, key):
         point = self.settings.value(key)
         screens = QGuiApplication.screens()
-        screen = next((s for s in screens if isinstance(point, QPoint) and
-                       s.availableGeometry().contains(point)), QGuiApplication.primaryScreen())
+        screen = next(
+            (
+                s
+                for s in screens
+                if isinstance(point, QPoint) and s.availableGeometry().contains(point)
+            ),
+            QGuiApplication.primaryScreen(),
+        )
         if screen is None:
             return
         area = screen.availableGeometry()
         if not isinstance(point, QPoint):
-            point = QPoint(area.right() - window.width() - 24,
-                           area.bottom() - window.height() - 24)
+            point = QPoint(area.right() - window.width() - 24, area.bottom() - window.height() - 24)
         x = max(area.left(), min(point.x(), area.right() - window.width() + 1))
         y = max(area.top(), min(point.y(), area.bottom() - window.height() + 1))
         window.move(x, y)
@@ -45,19 +51,23 @@ class ShellViewsMixin:
     def remember_companion(self):
         if self.position_restored and not self.controller.demo:
             origin = getattr(self.compact, "dance_origin", None)
-            self.settings.setValue("companion/position", origin if origin is not None else self.compact.pos())
+            self.settings.setValue(
+                "companion/position", origin if origin is not None else self.compact.pos()
+            )
 
     def remember_orb(self):
         if self.orb_position_restored and not self.controller.demo:
-            self.settings.setValue('orb/position', self.orb_window.pos())
+            self.settings.setValue("orb/position", self.orb_window.pos())
 
     def visible_window(self):
-        return next((w for w in (self.full, self.compact, self.orb_window) if w.isVisible()), self.full)
+        return next(
+            (w for w in (self.full, self.compact, self.orb_window) if w.isVisible()), self.full
+        )
 
     def show_orb(self):
         if not self.orb_position_restored:
             self.orb_position_restored = True
-            self.restore_position(self.orb_window, 'orb/position')
+            self.restore_position(self.orb_window, "orb/position")
         self.present(self.orb_window, self.visible_window())
 
     def show_details(self):
@@ -80,7 +90,11 @@ class ShellViewsMixin:
 
     def present(self, target, source):
         self.finish_transfer()
-        animate = source.assistant.orb.isVisible() and not target.isVisible() and not self.controller.reduced_motion
+        animate = (
+            source.assistant.orb.isVisible()
+            and not target.isVisible()
+            and not self.controller.reduced_motion
+        )
         pixmap = source.assistant.orb.grab() if animate else None
         start = QRect(source.assistant.orb.mapToGlobal(QPoint()), source.assistant.orb.size())
         if source is self.compact:
@@ -100,9 +114,11 @@ class ShellViewsMixin:
             effect = QGraphicsOpacityEffect(orb)
             effect.setOpacity(0.0)
             orb.setGraphicsEffect(effect)
+
             def finished():
                 orb.setGraphicsEffect(None)
                 self.transfer = None
+
             self.transfer = OrbTransfer(pixmap, start, end, finished)
             self.transfer.begin()
 

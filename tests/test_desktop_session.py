@@ -31,7 +31,9 @@ def test_confirmation_freezes_target_and_is_single_use():
     session = DesktopSession()
     job = session.begin("ouvre Safari")
     intent = Intent("open_app", "Safari")
-    session.finish(job, SimpleNamespace(message="Confirmer", needs_confirmation=True, intent=intent))
+    session.finish(
+        job, SimpleNamespace(message="Confirmer", needs_confirmation=True, intent=intent)
+    )
     intent.target = "Terminal"
     with pytest.raises(ValueError):
         session.begin("autre demande")
@@ -50,7 +52,12 @@ def test_cancel_does_not_execute_and_running_cannot_be_cleared():
         session.cancel()
     with pytest.raises(ValueError):
         session.clear()
-    session.finish(job, SimpleNamespace(message="Confirmer", needs_confirmation=True, intent=Intent("open_app", "Safari")))
+    session.finish(
+        job,
+        SimpleNamespace(
+            message="Confirmer", needs_confirmation=True, intent=Intent("open_app", "Safari")
+        ),
+    )
     session.cancel()
     assert session.pending is None
     assert session.turns[-1].status == "cancelled"
@@ -78,12 +85,15 @@ def test_approved_intent_never_calls_model_again():
 
     class Tools:
         calls = []
+
         def open_app(self, name):
             self.calls.append(name)
             return "Commande exécutée"
 
     tools = Tools()
-    executor = CommandExecutor(brain=NoBrain(), security=Security(), tools=tools, knowledge_service=object())
+    executor = CommandExecutor(
+        brain=NoBrain(), security=Security(), tools=tools, knowledge_service=object()
+    )
     preview = executor.execute_intent(Intent("open_app", "Safari"))
     assert preview.needs_confirmation and tools.calls == []
     executor.execute_intent(preview.intent, confirmed=True)
@@ -92,20 +102,22 @@ def test_approved_intent_never_calls_model_again():
 
 def test_crafted_intent_cannot_downgrade_unknown_action():
     executor = CommandExecutor(brain=object(), tools=object(), knowledge_service=object())
-    result = executor.execute_intent(Intent("run_arbitrary_shell", "rm", RiskLevel.SAFE), confirmed=True)
+    result = executor.execute_intent(
+        Intent("run_arbitrary_shell", "rm", RiskLevel.SAFE), confirmed=True
+    )
     assert "pas autorisee" in result.message
 
 
 def test_voice_transcripts_keep_chronology_and_never_become_commands():
     session = DesktopSession()
-    session.record_voice('assistant', 'Bonjour')
-    session.record_voice('user', 'Ouvre Safari')
-    session.record_voice('assistant', 'Je vais…', interrupted=True)
+    session.record_voice("assistant", "Bonjour")
+    session.record_voice("user", "Ouvre Safari")
+    session.record_voice("assistant", "Je vais…", interrupted=True)
     assert len(session.turns) == 2
-    assert session.turns[-1].command == 'Ouvre Safari'
-    assert session.turns[-1].reply == 'Je vais…'
+    assert session.turns[-1].command == "Ouvre Safari"
+    assert session.turns[-1].reply == "Je vais…"
     assert session.turns[-1].interrupted
     assert not session.busy and session.pending is None
-    job = session.begin('Puis une question écrite')
-    assert session.turns[-1].channel == 'text'
+    job = session.begin("Puis une question écrite")
+    assert session.turns[-1].channel == "text"
     assert job.id > session.turns[-2].id

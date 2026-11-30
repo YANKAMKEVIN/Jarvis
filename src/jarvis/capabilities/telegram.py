@@ -11,17 +11,18 @@ from jarvis.tools.telegram_api import (
     TelethonBackend,
 )
 
-
 MIN_RECIPIENT_LENGTH = 2
 
 # Spoken names of the user's own "Saved Messages" chat (normalized).
-SELF_ALIASES = frozenset({
-    "messages enregistres",
-    "saved messages",
-    "moi",
-    "moi meme",
-    "moi-meme",
-})
+SELF_ALIASES = frozenset(
+    {
+        "messages enregistres",
+        "saved messages",
+        "moi",
+        "moi meme",
+        "moi-meme",
+    }
+)
 
 
 class TelegramMessaging:
@@ -82,8 +83,8 @@ class TelegramMessaging:
         message = (
             "Aucune conversation Telegram ne correspond a ce destinataire. "
             "Donne le nom exact du contact ; rien n'a ete prepare."
-            if not matches else
-            f"{len(matches)} conversations Telegram correspondent a ce nom. "
+            if not matches
+            else f"{len(matches)} conversations Telegram correspondent a ce nom. "
             "Donne le nom complet du contact ; rien n'a ete prepare."
         )
         return ToolResult(
@@ -148,16 +149,15 @@ class TelegramMessaging:
             return []
         # Broadcast channels are never targets: posting there is public.
         dialogs = [
-            d for d in dialogs
-            if isinstance(d, dict) and "id" in d and d.get("kind") != "channel"
+            d for d in dialogs if isinstance(d, dict) and "id" in d and d.get("kind") != "channel"
         ]
 
         if needle.startswith("@"):
             handle = needle[1:]
             return [
-                d for d in dialogs
-                if isinstance(d.get("username"), str)
-                and d["username"].casefold() == handle
+                d
+                for d in dialogs
+                if isinstance(d.get("username"), str) and d["username"].casefold() == handle
             ]
 
         exact = [d for d in dialogs if normalize_text(d.get("name")) == needle]
@@ -166,8 +166,7 @@ class TelegramMessaging:
 
         words = needle.split()
         leading = [
-            d for d in dialogs
-            if normalize_text(d.get("name")).split()[: len(words)] == words
+            d for d in dialogs if normalize_text(d.get("name")).split()[: len(words)] == words
         ]
         return _unique(leading)
 

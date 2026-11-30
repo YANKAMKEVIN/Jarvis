@@ -10,9 +10,7 @@ from jarvis.tools.calendar import CalendarError, CalendarTools
 
 class CalendarCapability:
     def __init__(self, calendar_tools: CalendarTools | None = None, events_reader=None):
-        self.calendar_tools = (
-            calendar_tools if calendar_tools is not None else CalendarTools()
-        )
+        self.calendar_tools = calendar_tools if calendar_tools is not None else CalendarTools()
         # Built lazily on the first read (EventKit import + store init are heavy,
         # and most sessions never read the calendar). An explicit reader (tests)
         # is used as-is.
@@ -61,14 +59,26 @@ class CalendarCapability:
 
     def read_interval(self, start_epoch, end_epoch):
         reader = self._reader()
-        if reader is None or not hasattr(reader, 'read_interval'):
-            return ToolResult.failure('read_calendar_interval', 'La lecture native de l’agenda est requise pour analyser les disponibilites.', 'eventkit_required')
+        if reader is None or not hasattr(reader, "read_interval"):
+            return ToolResult.failure(
+                "read_calendar_interval",
+                "La lecture native de l’agenda est requise pour analyser les disponibilites.",
+                "eventkit_required",
+            )
         try:
-            return ToolResult.success('read_calendar_interval', 'Intervalle lu.', **reader.read_interval(start_epoch, end_epoch))
+            return ToolResult.success(
+                "read_calendar_interval",
+                "Intervalle lu.",
+                **reader.read_interval(start_epoch, end_epoch),
+            )
         except CalendarError as error:
-            return self._failure('read_calendar_interval', error)
+            return self._failure("read_calendar_interval", error)
         except Exception:
-            return ToolResult.failure('read_calendar_interval', 'Lecture de l’agenda indisponible.', 'calendar_read_failed')
+            return ToolResult.failure(
+                "read_calendar_interval",
+                "Lecture de l’agenda indisponible.",
+                "calendar_read_failed",
+            )
 
     def create_event(
         self,
@@ -115,13 +125,17 @@ class CalendarCapability:
     @staticmethod
     def _failure(action: str, error: CalendarError) -> ToolResult:
         return ToolResult.failure(
-            action=action, message=error.message, error_code=error.code or "calendar_error",
+            action=action,
+            message=error.message,
+            error_code=error.code or "calendar_error",
         )
 
     @staticmethod
     def _system_error(action: str, error: Exception) -> ToolResult:
         return ToolResult.failure(
-            action=action, message=f"Echec de l'agenda : {error}", error_code="system_error",
+            action=action,
+            message=f"Echec de l'agenda : {error}",
+            error_code="system_error",
         )
 
 
@@ -132,4 +146,3 @@ def _parse_iso(value: str) -> datetime:
     if text.endswith("Z"):
         text = text[:-1] + "+00:00"
     return datetime.fromisoformat(text)
-

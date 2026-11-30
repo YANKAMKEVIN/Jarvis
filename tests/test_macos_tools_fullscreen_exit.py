@@ -1,9 +1,9 @@
 """macOS tools: leaving fullscreen safely before resizing, minimizing or maximizing."""
+
 import unittest
 from unittest.mock import patch
 
 from jarvis.tools.macos import MacOSTools
-
 from macos_tools_fakes import (
     FakeCompletedProcess,
     MacOSToolsTestBase,
@@ -185,7 +185,7 @@ class MacOSToolsFullscreenExitTest(MacOSToolsTestBase):
         self.assertTrue(state["window_ready_for_action"])
         self.assertTrue(state["minimized"])
         self.assertTrue(state["state_confirmed"])
-        self.assertIn('AXMinimized', run.call_args_list[5].args[0][2])
+        self.assertIn("AXMinimized", run.call_args_list[5].args[0][2])
 
     def test_maximize_window_exits_fullscreen_before_maximizing(self):
         with patch("jarvis.tools.macos.time.sleep") as sleep:
@@ -268,10 +268,7 @@ class MacOSToolsFullscreenExitTest(MacOSToolsTestBase):
         self.assertEqual(sleep.call_count, 7)
         self.assertEqual(run.call_count, 10)
         self.assertFalse(
-            any(
-                "set position of target_window" in call.args[0][2]
-                for call in run.call_args_list
-            )
+            any("set position of target_window" in call.args[0][2] for call in run.call_args_list)
         )
 
     def test_process_present_without_window_reports_no_window(self):

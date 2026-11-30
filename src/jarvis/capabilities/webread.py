@@ -10,7 +10,6 @@ from __future__ import annotations
 from jarvis.capabilities.results import ToolResult
 from jarvis.knowledge.searxng import SearXNGError
 
-
 _SYSTEM = (
     "Tu resumes ou reponds a partir UNIQUEMENT du contenu de la page fourni. "
     "Si l'information demandee n'y est pas, dis-le sans inventer. Reste concis, "
@@ -42,11 +41,14 @@ class WebReadCapability:
             text = self._get_fetcher().fetch_text(url)
         except SearXNGError as error:
             return ToolResult.failure(
-                action="summarize_url", message=str(error), error_code="fetch_failed",
+                action="summarize_url",
+                message=str(error),
+                error_code="fetch_failed",
             )
         except Exception as error:
             return ToolResult.failure(
-                action="summarize_url", message=f"Lecture de la page impossible : {error}",
+                action="summarize_url",
+                message=f"Lecture de la page impossible : {error}",
                 error_code="fetch_failed",
             )
         if not text.strip():
@@ -56,8 +58,10 @@ class WebReadCapability:
                 error_code="empty_page",
             )
 
-        ask = question.strip() if isinstance(question, str) and question.strip() else (
-            "Resume cette page en quelques phrases."
+        ask = (
+            question.strip()
+            if isinstance(question, str) and question.strip()
+            else ("Resume cette page en quelques phrases.")
         )
         messages = [
             {"role": "system", "content": _SYSTEM},
@@ -67,13 +71,15 @@ class WebReadCapability:
             turn = self._get_model().complete(messages, [])
         except Exception as error:
             return ToolResult.failure(
-                action="summarize_url", message=f"La synthese a echoue : {error}",
+                action="summarize_url",
+                message=f"La synthese a echoue : {error}",
                 error_code="model_error",
             )
         answer = (turn.text or "").strip()
         if not answer:
             return ToolResult.failure(
-                action="summarize_url", message="Le modele n'a pas renvoye de reponse.",
+                action="summarize_url",
+                message="Le modele n'a pas renvoye de reponse.",
                 error_code="empty_result",
             )
         return ToolResult.success(action="summarize_url", message=answer, url=url.strip())

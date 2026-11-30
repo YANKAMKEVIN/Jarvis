@@ -1,4 +1,5 @@
 """Live POC: media and system tools."""
+
 import asyncio
 import unittest
 from unittest.mock import patch
@@ -14,10 +15,7 @@ class LiveMediaToolTest(unittest.TestCase):
             security=security or RecordingLiveSecurity(),
             macos_tools=macos_tools or RecordingLiveMacOSTools(),
         )
-        return {
-            tool.info.name: tool
-            for tool in tools
-        }
+        return {tool.info.name: tool for tool in tools}
 
     def test_play_pause_success_returns_structured_result(self):
         security = RecordingLiveSecurity()
@@ -222,8 +220,9 @@ class LiveMediaToolTest(unittest.TestCase):
         self.assertEqual(order[2].split(":")[0], "start")
         self.assertEqual(order[3].split(":")[0], "end")
         self.assertEqual(order[2].split(":")[1], order[3].split(":")[1])
-        self.assertEqual({order[0].split(":")[1], order[2].split(":")[1]},
-                         {"next_track", "get_media_state"})
+        self.assertEqual(
+            {order[0].split(":")[1], order[2].split(":")[1]}, {"next_track", "get_media_state"}
+        )
 
     def test_audio_and_app_tools_remain_exposed(self):
         tools = self.make_tools()
@@ -241,10 +240,7 @@ class LiveSystemToolTest(unittest.TestCase):
             security=security or RecordingLiveSecurity(),
             macos_tools=macos_tools or RecordingLiveMacOSTools(),
         )
-        return {
-            tool.info.name: tool
-            for tool in tools
-        }
+        return {tool.info.name: tool for tool in tools}
 
     def test_get_battery_status_success_returns_structured_result(self):
         macos_tools = RecordingLiveMacOSTools()

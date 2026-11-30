@@ -1,5 +1,4 @@
 import json
-import socket
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -55,12 +54,10 @@ class SearXNGProvider:
                 status = response.getcode()
 
                 if status != 200:
-                    raise SearXNGError(
-                        f"SearXNG a retourne le statut HTTP {status}."
-                    )
+                    raise SearXNGError(f"SearXNG a retourne le statut HTTP {status}.")
 
                 raw_body = response.read()
-        except (TimeoutError, socket.timeout) as error:
+        except TimeoutError as error:
             raise SearXNGError("La recherche SearXNG a expire.") from error
         except urllib.error.URLError as error:
             raise SearXNGError("SearXNG est inaccessible.") from error
@@ -75,11 +72,7 @@ class SearXNGProvider:
         if not isinstance(results, list):
             raise SearXNGError("La reponse SearXNG ne contient pas de resultats.")
 
-        return [
-            self._parse_result(item)
-            for item in results
-            if isinstance(item, dict)
-        ]
+        return [self._parse_result(item) for item in results if isinstance(item, dict)]
 
     @staticmethod
     def _parse_result(item: dict) -> SearchResult:
@@ -94,10 +87,6 @@ class SearXNGProvider:
             snippet=str(item.get("content") or "").strip(),
             published_date=item.get("publishedDate"),
             pubdate=item.get("pubdate"),
-            engines=[
-                str(engine)
-                for engine in engines
-                if engine is not None
-            ],
+            engines=[str(engine) for engine in engines if engine is not None],
             score=item.get("score"),
         )

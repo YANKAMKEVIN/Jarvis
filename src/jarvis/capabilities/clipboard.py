@@ -13,11 +13,7 @@ class ClipboardCapability:
         clipboard_tools=None,
     ):
         self.security = security if security is not None else SecurityManager()
-        self.clipboard_tools = (
-            clipboard_tools
-            if clipboard_tools is not None
-            else ClipboardTools()
-        )
+        self.clipboard_tools = clipboard_tools if clipboard_tools is not None else ClipboardTools()
 
     def get_clipboard_text(self) -> ToolResult:
         try:
@@ -112,10 +108,7 @@ class ClipboardCapability:
         if decision.requires_confirmation:
             return ToolResult.failure(
                 action=action,
-                message=(
-                    "Cette action necessite une confirmation non disponible "
-                    "en mode Live."
-                ),
+                message=("Cette action necessite une confirmation non disponible en mode Live."),
                 error_code="confirmation_required",
                 requires_confirmation=True,
                 reason=decision.reason,

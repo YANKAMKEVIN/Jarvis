@@ -1,9 +1,9 @@
 """macOS tools: media state, play/pause and track navigation."""
+
 import unittest
 from unittest.mock import patch
 
 from jarvis.tools.macos import MacOSTools
-
 from macos_tools_fakes import (
     FakeCompletedProcess,
     MacOSToolsTestBase,
@@ -146,10 +146,7 @@ class MacOSToolsMediaTest(MacOSToolsTestBase):
         self.assertEqual(run.call_count, 6)
         self.assertEqual(sleep.call_count, 2)
         self.assertEqual(
-            sum(
-                "next track" in call.args[0][2]
-                for call in run.call_args_list
-            ),
+            sum("next track" in call.args[0][2] for call in run.call_args_list),
             1,
         )
 
@@ -174,10 +171,7 @@ class MacOSToolsMediaTest(MacOSToolsTestBase):
         self.assertEqual(state["command_attempts"], 1)
         self.assertEqual(sleep.call_count, 1)
         self.assertEqual(
-            sum(
-                "next track" in call.args[0][2]
-                for call in run.call_args_list
-            ),
+            sum("next track" in call.args[0][2] for call in run.call_args_list),
             1,
         )
 
@@ -222,10 +216,7 @@ class MacOSToolsMediaTest(MacOSToolsTestBase):
         self.assertEqual(state["observation_attempts"], 1)
         self.assertEqual(sleep.call_count, 2)
         self.assertEqual(
-            sum(
-                "previous track" in call.args[0][2]
-                for call in run.call_args_list
-            ),
+            sum("previous track" in call.args[0][2] for call in run.call_args_list),
             2,
         )
 
@@ -253,10 +244,7 @@ class MacOSToolsMediaTest(MacOSToolsTestBase):
         self.assertEqual(state["command_attempts"], 2)
         self.assertEqual(sleep.call_count, 4)
         self.assertEqual(
-            sum(
-                "previous track" in call.args[0][2]
-                for call in run.call_args_list
-            ),
+            sum("previous track" in call.args[0][2] for call in run.call_args_list),
             2,
         )
 
@@ -278,10 +266,7 @@ class MacOSToolsMediaTest(MacOSToolsTestBase):
         self.assertEqual(state["command_attempts"], 1)
         self.assertEqual(sleep.call_count, 0)
         self.assertEqual(
-            sum(
-                "previous track" in call.args[0][2]
-                for call in run.call_args_list
-            ),
+            sum("previous track" in call.args[0][2] for call in run.call_args_list),
             1,
         )
 
@@ -298,10 +283,7 @@ class MacOSToolsMediaTest(MacOSToolsTestBase):
                 MacOSTools().previous_track()
 
         self.assertEqual(
-            sum(
-                "previous track" in call.args[0][2]
-                for call in run.call_args_list
-            ),
+            sum("previous track" in call.args[0][2] for call in run.call_args_list),
             1,
         )
 

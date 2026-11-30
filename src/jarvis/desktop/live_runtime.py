@@ -1,39 +1,39 @@
 """Roomless Gemini Live session, controlled from the desktop worker thread."""
+
 from __future__ import annotations
 
 import asyncio
 import os
-import traceback
 import time
+import traceback
+import uuid
 from collections import deque
 from pathlib import Path
+from queue import Empty, Full, Queue
 from threading import Event
 from time import monotonic
-from queue import Empty, Full, Queue
 from types import SimpleNamespace
-import uuid
 
 from jarvis.activity import log_event
-from jarvis.live.confirmation import note_user_turn_from_text
-from jarvis.desktop.presentation import project_activity, project_task
 from jarvis.desktop.devices import AudioDeviceError
-from jarvis.desktop.live_setup import (  # noqa: F401 -- re-exported
-    VoiceSetupError,
-    setup_failure,
-    setup_step,
-    prepare_environment,
-    preload_live_plugins,
-    DEFAULT_TURN_SILENCE_MS,
-    turn_silence_ms,
-    desktop_turn_detection_config,
-    introduced_marker_path,
-    session_greeting,
-    long_session_options,
-    create_components,
-)
 from jarvis.desktop.live_runtime_controls import LiveRuntimeControlsMixin
 from jarvis.desktop.live_runtime_events import LiveRuntimeEventsMixin
-
+from jarvis.desktop.live_setup import (  # noqa: F401 -- re-exported
+    DEFAULT_TURN_SILENCE_MS,
+    VoiceSetupError,
+    create_components,
+    desktop_turn_detection_config,
+    introduced_marker_path,
+    long_session_options,
+    preload_live_plugins,
+    prepare_environment,
+    session_greeting,
+    setup_failure,
+    setup_step,
+    turn_silence_ms,
+)
+from jarvis.desktop.presentation import project_activity, project_task
+from jarvis.live.confirmation import note_user_turn_from_text
 
 ANNOUNCEMENT_MAX_AGE = 120.0
 ANNOUNCEMENT_GAP = 5.0  # lets the agent state leave "listening" before the next one
@@ -43,7 +43,9 @@ class LiveRuntime(
     LiveRuntimeControlsMixin,
     LiveRuntimeEventsMixin,
 ):
-    def __init__(self, emit, factory=create_components, prepare=prepare_environment, wake_factory=None):
+    def __init__(
+        self, emit, factory=create_components, prepare=prepare_environment, wake_factory=None
+    ):
         self.emit = emit
         self.wake_factory = wake_factory
         self.wake_mode_requested = Event()
@@ -51,6 +53,7 @@ class LiveRuntime(
         self.factory = factory
         self.voice_override = None
         from jarvis.desktop.experience_core import TurnProgress, UndoLedger
+
         self.turn_progress = TurnProgress()
         self.undo_ledger = UndoLedger()
         self.desktop_requests = Queue(maxsize=10)
@@ -63,7 +66,7 @@ class LiveRuntime(
         self.stop_requested = Event()
         self.mute_requested = Event()
         self.ptt_release_requested = Event()
-        self.ptt_mode_requested=Event()
+        self.ptt_mode_requested = Event()
         self.interrupt_requested = Event()
         self.ready = False
         self.failed = False
@@ -76,14 +79,14 @@ class LiveRuntime(
         self.cancel_task_requested = Event()
         self.task_cancellations = Queue(maxsize=32)
         self.observed_tools = set()
-        self.activity_serial=0
+        self.activity_serial = 0
         # Mission results have no other spoken channel: they never expire.
         self.task_announcements = deque()
         self.last_task_snapshot = None
         self.input_choice = self.output_choice = None
         self.closing = False
         self.announcements = Queue(maxsize=32)
-        self.routine_requests=Queue(maxsize=10)
+        self.routine_requests = Queue(maxsize=10)
 
     def _admit(self, queue, value):
         if self.stop_requested.is_set() or self.closing:
@@ -94,14 +97,14 @@ class LiveRuntime(
             return False
         return True
 
-    async def _announce_task(self,instructions):
+    async def _announce_task(self, instructions):
         while len(self.task_announcements) >= 10:
             if self.stop_requested.is_set() or self.closing:
                 return False
-            await asyncio.sleep(.02)
+            await asyncio.sleep(0.02)
         if self.stop_requested.is_set() or self.closing:
             return False
-        self.task_announcements.append((monotonic(),instructions))
+        self.task_announcements.append((monotonic(), instructions))
         return True
 
     def announce(self, message):
@@ -109,28 +112,48 @@ class LiveRuntime(
         return self._admit(self.announcements, (monotonic(), message))
 
     def _registry_activity(self, event):
-        self.activity_serial+=1
+        self.activity_serial += 1
         self.turn_progress.response()
-        if event.get('phase') == 'started':
-            label = project_activity(event['tool'], None, event['id'], 'started')['label']
-            self.service_calls[event['id']] = [label, monotonic(), False]
-        else:self.service_calls.pop(event['id'], None)
+        if event.get("phase") == "started":
+            label = project_activity(event["tool"], None, event["id"], "started")["label"]
+            self.service_calls[event["id"]] = [label, monotonic(), False]
+        else:
+            self.service_calls.pop(event["id"], None)
         if event.get("phase") == "result":
             before = tuple(self.undo_ledger.tickets)
             self.undo_ledger.record(event.get("tool"), event.get("result"))
             if tuple(self.undo_ledger.tickets) != before:
-                self.emit({"type":"undo_available", "tickets":self.undo_ledger.summaries()})
-        self.observed_tools.add(event['tool'])
+                self.emit({"type": "undo_available", "tickets": self.undo_ledger.summaries()})
+        self.observed_tools.add(event["tool"])
         from jarvis.desktop.experience_core import ACTION_LABELS
-        projected = project_activity(event['tool'], event.get('result'), event['id'], event['phase'])
-        projected['label'] = ACTION_LABELS.get(event['tool'], projected['label'])
+
+        projected = project_activity(
+            event["tool"], event.get("result"), event["id"], event["phase"]
+        )
+        projected["label"] = ACTION_LABELS.get(event["tool"], projected["label"])
         self.emit(projected)
-        if event.get('phase') == 'result' and self.profile.get('history'):
-            from jarvis.desktop.result_history import ResultRecorder,archive_receipt
-            if self.result_recorder is None:self.result_recorder=ResultRecorder(on_error=lambda:self.emit({"type":"desktop_result","ok":False,"message":"Stockage indisponible : certains résultats n’ont pas pu être archivés. Les cartes de la session restent disponibles."}))
-            row=archive_receipt(event['tool'],event['id'],event.get('result'),projected)
+        if event.get("phase") == "result" and self.profile.get("history"):
+            from jarvis.desktop.result_history import ResultRecorder, archive_receipt
+
+            if self.result_recorder is None:
+                self.result_recorder = ResultRecorder(
+                    on_error=lambda: self.emit(
+                        {
+                            "type": "desktop_result",
+                            "ok": False,
+                            "message": "Stockage indisponible : certains résultats n’ont pas pu être archivés. Les cartes de la session restent disponibles.",
+                        }
+                    )
+                )
+            row = archive_receipt(event["tool"], event["id"], event.get("result"), projected)
             if row and not self.result_recorder.submit(row):
-                self.emit({'type':'desktop_result','ok':False,'message':'Historique occupé : ce résultat n’a pas été archivé. Les cartes restent disponibles dans la session.'})
+                self.emit(
+                    {
+                        "type": "desktop_result",
+                        "ok": False,
+                        "message": "Historique occupé : ce résultat n’a pas été archivé. Les cartes restent disponibles dans la session.",
+                    }
+                )
 
     async def _start(self):
         c = self.components
@@ -150,7 +173,7 @@ class LiveRuntime(
     async def run(self):
         phase = "setup"
         error_message = None
-        caught_audio_error=None
+        caught_audio_error = None
         try:
             if self.stop_requested.is_set():
                 return
@@ -175,7 +198,7 @@ class LiveRuntime(
                 c.assistant.registry.set_presentation_observer(self.emit)
             if hasattr(c.assistant.registry, "set_activity_observer"):
                 c.assistant.registry.set_activity_observer(self._registry_activity)
-            if hasattr(c.assistant.registry,"set_task_notifier"):
+            if hasattr(c.assistant.registry, "set_task_notifier"):
                 c.assistant.registry.set_task_notifier(self._announce_task)
             c.session.input.audio = c.audio.input
             c.session.output.audio = c.audio.output
@@ -196,7 +219,9 @@ class LiveRuntime(
             phase = "audio"
             if self.wake_listener is not None:
                 c.audio.attach_wake(self.wake_listener)  # Asleep before capture starts.
-            c.audio.open(microphone=not self.mute_requested.is_set())  # Never briefly reopen a muted microphone.
+            c.audio.open(
+                microphone=not self.mute_requested.is_set()
+            )  # Never briefly reopen a muted microphone.
             self.ready = True
             sounds = self.sounds_requested.is_set()
             if sounds:
@@ -204,6 +229,7 @@ class LiveRuntime(
             self.state("muted" if self.mute_requested.is_set() or self._standby() else "listening")
             phase = "session"
             from jarvis.live.prompts import INSIGHT_ANNOUNCEMENT
+
             if not self.ptt_mode_requested.is_set() and self.wake_listener is None:
                 c.session.generate_reply(instructions=session_greeting())
             suppressed = False
@@ -213,35 +239,56 @@ class LiveRuntime(
             idle_limit = None
             if self.wake_listener is not None:
                 from jarvis.desktop.wake_word import wake_idle_seconds
+
                 idle_limit = wake_idle_seconds()
             last_activity = monotonic()
             while not self.stop_requested.is_set():
-                if self.profile_dirty:await self._apply_profile()
-                progress = self.turn_progress.poll(self.agent_state, self.user_state, bool(getattr(c.audio, "input_suppressed", False)))
-                if progress:self.emit(progress)
-                if self.agent_state == 'listening' and self.user_state != 'speaking':
+                if self.profile_dirty:
+                    await self._apply_profile()
+                progress = self.turn_progress.poll(
+                    self.agent_state,
+                    self.user_state,
+                    bool(getattr(c.audio, "input_suppressed", False)),
+                )
+                if progress:
+                    self.emit(progress)
+                if self.agent_state == "listening" and self.user_state != "speaking":
                     for call in self.service_calls.values():
-                        if not call[2] and monotonic()-call[1]>=10:
-                            call[2]=True
-                            self.emit({'type':'request_progress','stage':'service_waiting',
-                                'message':call[0]+' · service en attente. Les détails restent disponibles dans l’activité.'})
+                        if not call[2] and monotonic() - call[1] >= 10:
+                            call[2] = True
+                            self.emit(
+                                {
+                                    "type": "request_progress",
+                                    "stage": "service_waiting",
+                                    "message": call[0]
+                                    + " · service en attente. Les détails restent disponibles dans l’activité.",
+                                }
+                            )
                 if self.desktop_task is None or self.desktop_task.done():
-                    try:name, arguments = self.desktop_requests.get_nowait()
-                    except Empty:pass
-                    else:self.desktop_task = asyncio.create_task(self._desktop_action(name, arguments))
-                if hasattr(c.audio, 'check_health'):
+                    try:
+                        name, arguments = self.desktop_requests.get_nowait()
+                    except Empty:
+                        pass
+                    else:
+                        self.desktop_task = asyncio.create_task(
+                            self._desktop_action(name, arguments)
+                        )
+                if hasattr(c.audio, "check_health"):
                     c.audio.check_health()
                 if sounds != self.sounds_requested.is_set():
                     sounds = self.sounds_requested.is_set()
                     if not sounds:
                         c.audio.clear_cue()
                 now = asyncio.get_running_loop().time()
-                try:routine=self.routine_requests.get_nowait()
-                except Empty:pass
-                else:await self._launch_routine(routine)
+                try:
+                    routine = self.routine_requests.get_nowait()
+                except Empty:
+                    pass
+                else:
+                    await self._launch_routine(routine)
                 if self.cancel_task_requested.is_set():
                     self.cancel_task_requested.clear()
-                    tasks = getattr(c.assistant.registry, 'tasks', None)
+                    tasks = getattr(c.assistant.registry, "tasks", None)
                     # Yield back to audio controls even if a producer keeps
                     # replenishing the queue while cancellations are processed.
                     for _ in range(32):
@@ -255,7 +302,9 @@ class LiveRuntime(
                     self._task_progress()
                     next_task_poll = now + 0.25
                 if now >= next_meter:
-                    incoming, outgoing = c.audio.levels() if hasattr(c.audio, "levels") else (0.0, 0.0)
+                    incoming, outgoing = (
+                        c.audio.levels() if hasattr(c.audio, "levels") else (0.0, 0.0)
+                    )
                     self.emit({"type": "audio_level", "input": incoming, "output": outgoing})
                     next_meter = now + 0.1
                 current_suppression = bool(getattr(c.audio, "input_suppressed", False))
@@ -265,12 +314,17 @@ class LiveRuntime(
                 if self.ptt_release_requested.is_set():
                     self.ptt_release_requested.clear()
                     if self.mute_requested.is_set() and c.audio.mic_open:
-                        if hasattr(c.audio,'finish_push_to_talk'): c.audio.finish_push_to_talk()
-                        else:c.audio.set_microphone(False)
+                        if hasattr(c.audio, "finish_push_to_talk"):
+                            c.audio.finish_push_to_talk()
+                        else:
+                            c.audio.set_microphone(False)
                         self.state(self.presentation_state())
                 if idle_limit is not None:
                     if getattr(self.wake_listener, "failed", False):
-                        raise VoiceSetupError("Le mot d’éveil local s’est arrêté. Relancez le vocal.", stage="wake_word")
+                        raise VoiceSetupError(
+                            "Le mot d’éveil local s’est arrêté. Relancez le vocal.",
+                            stage="wake_word",
+                        )
                     if c.audio.consume_wake():
                         last_activity = monotonic()
                         log_event("wake", "hey_jarvis")
@@ -320,7 +374,7 @@ class LiveRuntime(
             if self.failed:
                 error_message = "La session Gemini s’est interrompue. Vérifiez la connexion, la clé et le modèle, puis relancez le vocal."
         except (VoiceSetupError, AudioDeviceError) as error:
-            caught_audio_error=error
+            caught_audio_error = error
             error_message = str(error)
         except Exception:
             error_message = {
@@ -356,7 +410,10 @@ class LiveRuntime(
                     await c.assistant.registry.aclose()
                     self._task_progress()
                 except Exception:
-                    error_message = error_message or "Une tâche vocale n’a pas pu être fermée correctement. Vérifiez son résultat avant de réessayer."
+                    error_message = (
+                        error_message
+                        or "Une tâche vocale n’a pas pu être fermée correctement. Vérifiez son résultat avant de réessayer."
+                    )
                 if hasattr(c.assistant.registry, "set_presentation_observer"):
                     c.assistant.registry.set_presentation_observer(None)
                 if hasattr(c.assistant.registry, "set_activity_observer"):
@@ -365,11 +422,22 @@ class LiveRuntime(
                     try:
                         await close()
                     except Exception:
-                        error_message = error_message or "La session vocale n’a pas pu être fermée correctement. Vérifiez les actions en cours."
+                        error_message = (
+                            error_message
+                            or "La session vocale n’a pas pu être fermée correctement. Vérifiez les actions en cours."
+                        )
             if self.failed and not error_message:
-                error_message = "La connexion Gemini s’est interrompue. Vérifiez la clé, le modèle et Internet."
-            final = {"type": "state", "state": "error" if error_message else "off",
-                     "mic_open": False, "message": error_message or ""}
+                error_message = (
+                    "La connexion Gemini s’est interrompue. Vérifiez la clé, le modèle et Internet."
+                )
+            final = {
+                "type": "state",
+                "state": "error" if error_message else "off",
+                "mic_open": False,
+                "message": error_message or "",
+            }
             if error_message:
-                final["retryable"] = phase in {"connection", "session"} or (phase=="audio" and isinstance(caught_audio_error,AudioDeviceError))
+                final["retryable"] = phase in {"connection", "session"} or (
+                    phase == "audio" and isinstance(caught_audio_error, AudioDeviceError)
+                )
             self.emit(final)

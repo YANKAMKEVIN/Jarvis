@@ -1,4 +1,5 @@
 """Capability wiring of the Live tool registry."""
+
 import asyncio
 from typing import Any
 
@@ -85,51 +86,19 @@ class RegistryCapabilities:
         pending_actions=None,
         planner_model=None,
     ):
-        self.audio = (
-            audio_capability
-            if audio_capability is not None
-            else AudioCapability()
-        )
-        self.apps = (
-            app_capability
-            if app_capability is not None
-            else AppCapability()
-        )
-        self.media = (
-            media_capability
-            if media_capability is not None
-            else MediaCapability()
-        )
-        self.system = (
-            system_capability
-            if system_capability is not None
-            else SystemCapability()
-        )
-        self.windows = (
-            window_capability
-            if window_capability is not None
-            else WindowCapability()
-        )
-        self.files = (
-            files_capability
-            if files_capability is not None
-            else FilesCapability()
-        )
+        self.audio = audio_capability if audio_capability is not None else AudioCapability()
+        self.apps = app_capability if app_capability is not None else AppCapability()
+        self.media = media_capability if media_capability is not None else MediaCapability()
+        self.system = system_capability if system_capability is not None else SystemCapability()
+        self.windows = window_capability if window_capability is not None else WindowCapability()
+        self.files = files_capability if files_capability is not None else FilesCapability()
         self.clipboard = (
-            clipboard_capability
-            if clipboard_capability is not None
-            else ClipboardCapability()
+            clipboard_capability if clipboard_capability is not None else ClipboardCapability()
         )
         self.keyboard = (
-            keyboard_capability
-            if keyboard_capability is not None
-            else KeyboardCapability()
+            keyboard_capability if keyboard_capability is not None else KeyboardCapability()
         )
-        self.mouse = (
-            mouse_capability
-            if mouse_capability is not None
-            else MouseCapability()
-        )
+        self.mouse = mouse_capability if mouse_capability is not None else MouseCapability()
         self.ui_accessibility = (
             ui_accessibility_capability
             if ui_accessibility_capability is not None
@@ -146,66 +115,34 @@ class RegistryCapabilities:
                 clipboard=self.clipboard,
             )
         )
-        self.browser = (
-            browser_capability
-            if browser_capability is not None
-            else BrowserCapability()
-        )
+        self.browser = browser_capability if browser_capability is not None else BrowserCapability()
         self.screenshot = (
-            screenshot_capability
-            if screenshot_capability is not None
-            else ScreenshotCapability()
+            screenshot_capability if screenshot_capability is not None else ScreenshotCapability()
         )
-        self.vision = (
-            vision_capability
-            if vision_capability is not None
-            else VisionCapability()
-        )
+        self.vision = vision_capability if vision_capability is not None else VisionCapability()
         self.messaging = (
-            messaging_capability
-            if messaging_capability is not None
-            else MessagingCapability()
+            messaging_capability if messaging_capability is not None else MessagingCapability()
         )
-        self.memory = (
-            memory_capability
-            if memory_capability is not None
-            else MemoryCapability()
-        )
+        self.memory = memory_capability if memory_capability is not None else MemoryCapability()
         self.knowledge = (
-            knowledge_capability
-            if knowledge_capability is not None
-            else self._default_knowledge()
+            knowledge_capability if knowledge_capability is not None else self._default_knowledge()
         )
         self.schedule_store = (
-            schedule_store
-            if schedule_store is not None
-            else ScheduledMessageStore()
+            schedule_store if schedule_store is not None else ScheduledMessageStore()
         )
-        self.reminder_store = (
-            reminder_store
-            if reminder_store is not None
-            else ReminderStore()
-        )
+        self.reminder_store = reminder_store if reminder_store is not None else ReminderStore()
         self.text_workshop = (
             text_workshop_capability
             if text_workshop_capability is not None
             else TextWorkshopCapability(self.clipboard, model=planner_model)
         )
         self.calendar = (
-            calendar_capability
-            if calendar_capability is not None
-            else CalendarCapability()
+            calendar_capability if calendar_capability is not None else CalendarCapability()
         )
         self.mail = (
-            mail_capability
-            if mail_capability is not None
-            else MailCapability(model=planner_model)
+            mail_capability if mail_capability is not None else MailCapability(model=planner_model)
         )
-        self.usage = (
-            usage_capability
-            if usage_capability is not None
-            else UsageCapability()
-        )
+        self.usage = usage_capability if usage_capability is not None else UsageCapability()
         self.system_metrics = (
             system_metrics_capability
             if system_metrics_capability is not None
@@ -214,9 +151,13 @@ class RegistryCapabilities:
         self.insights = (
             insights_capability
             if insights_capability is not None
-            else InsightsCapability(InsightDetector(
-                metrics=self.system_metrics.store, usage=self.usage.store,
-                probe=self.system_metrics.probe))
+            else InsightsCapability(
+                InsightDetector(
+                    metrics=self.system_metrics.store,
+                    usage=self.usage.store,
+                    probe=self.system_metrics.probe,
+                )
+            )
         )
         self.camera = (
             camera_capability
@@ -241,9 +182,7 @@ class RegistryCapabilities:
             else DocumentCapability(self.files.filesystem_tools, model=planner_model)
         )
         self.pending_actions = (
-            pending_actions
-            if pending_actions is not None
-            else PendingActionStore()
+            pending_actions if pending_actions is not None else PendingActionStore()
         )
         self.media_lock = asyncio.Lock()
         self.clipboard_lock = asyncio.Lock()

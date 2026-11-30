@@ -8,14 +8,13 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-from jarvis.schedule.__main__ import main as schedule_main
-
 from jarvis.capabilities.results import ToolResult
 from jarvis.live.registry import create_live_registry
+from jarvis.schedule.__main__ import main as schedule_main
 from jarvis.schedule.runner import DEFAULT_GRACE_SECONDS, deliver_due
 from jarvis.schedule.store import (
-    ScheduleError,
     ScheduledMessageStore,
+    ScheduleError,
     parse_due_at,
 )
 
@@ -40,7 +39,8 @@ class FakeMessaging:
         if self.verify_ok:
             return ToolResult.success(action="verify_recipient", message="ok")
         return ToolResult.failure(
-            action="verify_recipient", message="ko",
+            action="verify_recipient",
+            message="ko",
             error_code=self.verify_error or "recipient_not_verified",
         )
 
@@ -48,11 +48,14 @@ class FakeMessaging:
         if self.send_ok:
             self.sent.append((app, text))
             return ToolResult.success(
-                action="send_text", message="ok",
-                command_executed=True, state_confirmed=True,
+                action="send_text",
+                message="ok",
+                command_executed=True,
+                state_confirmed=True,
             )
         return ToolResult.failure(
-            action="send_text", message="ko",
+            action="send_text",
+            message="ko",
             error_code=self.send_error or "composer_not_filled",
         )
 
@@ -122,8 +125,10 @@ class RunnerTests(unittest.TestCase):
         notes = []
 
         results = deliver_due(
-            store, messaging,
-            screen_unlocked=lambda: True, now=2000.0,
+            store,
+            messaging,
+            screen_unlocked=lambda: True,
+            now=2000.0,
             notifier=notes.append,
         )
 
@@ -139,7 +144,10 @@ class RunnerTests(unittest.TestCase):
         messaging = FakeMessaging()
 
         results = deliver_due(
-            store, messaging, screen_unlocked=lambda: False, now=2000.0,
+            store,
+            messaging,
+            screen_unlocked=lambda: False,
+            now=2000.0,
         )
 
         self.assertEqual(results["deferred"], [(row["id"], "ecran verrouille")])
@@ -153,8 +161,11 @@ class RunnerTests(unittest.TestCase):
         notes = []
 
         results = deliver_due(
-            store, messaging, screen_unlocked=lambda: False,
-            now=1000.0 + DEFAULT_GRACE_SECONDS + 1, notifier=notes.append,
+            store,
+            messaging,
+            screen_unlocked=lambda: False,
+            now=1000.0 + DEFAULT_GRACE_SECONDS + 1,
+            notifier=notes.append,
         )
 
         self.assertEqual(results["failed"], [(row["id"], "ecran verrouille")])
@@ -171,7 +182,9 @@ class RunnerTests(unittest.TestCase):
         self.assertTrue(within["deferred"])
 
         deliver_due(
-            store, messaging, screen_unlocked=lambda: True,
+            store,
+            messaging,
+            screen_unlocked=lambda: True,
             now=1000.0 + DEFAULT_GRACE_SECONDS + 1,
         )
         self.assertEqual(store.get(row["id"])["status"], "failed")
@@ -262,7 +275,8 @@ class ScheduleToolsTest(unittest.TestCase):
         tmp = tempfile.mkdtemp()
         store = ScheduledMessageStore(path=Path(tmp) / "scheduled.db")
         registry = create_live_registry(
-            schedule_store=store, memory_capability=FakeMemory(),
+            schedule_store=store,
+            memory_capability=FakeMemory(),
         )
         self.registry = registry
         tools = {tool.info.name: tool for tool in registry.livekit_tools()}
@@ -357,9 +371,10 @@ class CLITest(unittest.TestCase):
 
     def test_deliver_empty_store_sends_nothing(self):
         # No due rows => deliver_due never touches the GUI or the screen check.
-        with patch.dict(os.environ, self._env(), clear=False), patch(
-            "jarvis.schedule.__main__.macos_notifier"
-        ) as notifier:
+        with (
+            patch.dict(os.environ, self._env(), clear=False),
+            patch("jarvis.schedule.__main__.macos_notifier") as notifier,
+        ):
             out = StringIO()
             with redirect_stdout(out):
                 code = schedule_main(["deliver"])

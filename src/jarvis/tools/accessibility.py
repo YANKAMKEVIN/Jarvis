@@ -3,6 +3,7 @@
 The AX backend lives in accessibility_backend and the shared constants and
 pure helpers in accessibility_common; both are re-exported here.
 """
+
 from __future__ import annotations
 
 import ctypes
@@ -11,42 +12,42 @@ from ctypes import util
 from dataclasses import dataclass
 from typing import Any
 
-from jarvis.tools.lazy import LazyBackend
-from jarvis.tools.accessibility_common import (  # noqa: F401 -- re-exported
-    AccessibilityError,
-    CGPoint,
-    CGSize,
-    CFRange,
-    strict_int,
-    validate_query,
-    normalize_text,
-    searchable_fields,
-    match_elements,
-    is_short_exact_query,
-    should_include_element,
-    compact_element,
-    strip_handle,
-    strip_handles,
-    DEFAULT_UI_MAX_DEPTH,
-    DEFAULT_UI_MAX_ELEMENTS,
-    MAX_UI_DEPTH,
-    MAX_UI_ELEMENTS,
-    VALUE_SUMMARY_MAX_CHARS,
-    K_CFSTRING_UTF8,
-    K_CFNUMBER_SINT32,
-    K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY,
-    K_CG_WINDOW_LIST_EXCLUDE_DESKTOP_ELEMENTS,
-    K_CG_NULL_WINDOW_ID,
-    SYSTEM_WINDOW_OWNERS,
-    INTERESTING_ROLES,
-    TEXT_ROLES,
-    SECURE_ROLES,
-    SOFT_ATTRIBUTE_ERROR_CODES,
-    AX_ERROR_CODES,
-)
 from jarvis.tools.accessibility_backend import (  # noqa: F401 -- re-exported
     ApplicationServicesAccessibilityBackend,
 )
+from jarvis.tools.accessibility_common import (  # noqa: F401 -- re-exported
+    AX_ERROR_CODES,
+    DEFAULT_UI_MAX_DEPTH,
+    DEFAULT_UI_MAX_ELEMENTS,
+    INTERESTING_ROLES,
+    K_CFNUMBER_SINT32,
+    K_CFSTRING_UTF8,
+    K_CG_NULL_WINDOW_ID,
+    K_CG_WINDOW_LIST_EXCLUDE_DESKTOP_ELEMENTS,
+    K_CG_WINDOW_LIST_OPTION_ON_SCREEN_ONLY,
+    MAX_UI_DEPTH,
+    MAX_UI_ELEMENTS,
+    SECURE_ROLES,
+    SOFT_ATTRIBUTE_ERROR_CODES,
+    SYSTEM_WINDOW_OWNERS,
+    TEXT_ROLES,
+    VALUE_SUMMARY_MAX_CHARS,
+    AccessibilityError,
+    CFRange,
+    CGPoint,
+    CGSize,
+    compact_element,
+    is_short_exact_query,
+    match_elements,
+    normalize_text,
+    searchable_fields,
+    should_include_element,
+    strict_int,
+    strip_handle,
+    strip_handles,
+    validate_query,
+)
+from jarvis.tools.lazy import LazyBackend
 
 
 @dataclass
@@ -107,7 +108,10 @@ class AccessibilityTools:
 
     def focus_ui_element(self, query: str, role: str | None = None) -> dict[str, Any]:
         element, candidate = self._resolve_one(
-            query, role, max_depth=MAX_UI_DEPTH, max_elements=MAX_UI_ELEMENTS,
+            query,
+            role,
+            max_depth=MAX_UI_DEPTH,
+            max_elements=MAX_UI_ELEMENTS,
         )
 
         try:
@@ -139,7 +143,10 @@ class AccessibilityTools:
         landed, rather than relying on focus + keystrokes.
         """
         element, candidate = self._resolve_one(
-            query, role, max_depth=MAX_UI_DEPTH, max_elements=MAX_UI_ELEMENTS,
+            query,
+            role,
+            max_depth=MAX_UI_DEPTH,
+            max_elements=MAX_UI_ELEMENTS,
         )
 
         try:
@@ -173,7 +180,10 @@ class AccessibilityTools:
         """Resolve one element and return its snapshot (role, actions, position,
         size) WITHOUT acting on it. For deciding AXPress vs an AX-grounded click."""
         element, candidate = self._resolve_one(
-            query, role, max_depth=MAX_UI_DEPTH, max_elements=MAX_UI_ELEMENTS,
+            query,
+            role,
+            max_depth=MAX_UI_DEPTH,
+            max_elements=MAX_UI_ELEMENTS,
         )
         try:
             return {"candidate": candidate}
@@ -183,7 +193,10 @@ class AccessibilityTools:
     def read_value(self, query: str, role: str | None = None) -> dict[str, Any]:
         """Read an element's own AXValue (e.g. the composer draft)."""
         element, candidate = self._resolve_one(
-            query, role, max_depth=MAX_UI_DEPTH, max_elements=MAX_UI_ELEMENTS,
+            query,
+            role,
+            max_depth=MAX_UI_DEPTH,
+            max_elements=MAX_UI_ELEMENTS,
         )
 
         try:
@@ -196,7 +209,10 @@ class AccessibilityTools:
         # Reach as deep as focus_ui_element: some controls (e.g. a messaging
         # app's send button) sit below the shallow default depth.
         element, candidate = self._resolve_one(
-            query, role, max_depth=MAX_UI_DEPTH, max_elements=MAX_UI_ELEMENTS,
+            query,
+            role,
+            max_depth=MAX_UI_DEPTH,
+            max_elements=MAX_UI_ELEMENTS,
         )
 
         try:
@@ -311,10 +327,12 @@ class AccessibilityTools:
             try:
                 snapshot = self._snapshot_element(element, path)
             except AccessibilityError as error:
-                diagnostics.append({
-                    "path": path,
-                    "error_code": error.code,
-                })
+                diagnostics.append(
+                    {
+                        "path": path,
+                        "error_code": error.code,
+                    }
+                )
                 return
 
             if should_include_element(snapshot):
@@ -334,10 +352,12 @@ class AccessibilityTools:
             try:
                 children = self.backend.children(element)
             except AccessibilityError as error:
-                diagnostics.append({
-                    "path": path,
-                    "error_code": error.code,
-                })
+                diagnostics.append(
+                    {
+                        "path": path,
+                        "error_code": error.code,
+                    }
+                )
                 return
 
             for index, child in enumerate(children):

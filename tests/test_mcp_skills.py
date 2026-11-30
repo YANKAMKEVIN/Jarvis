@@ -11,8 +11,8 @@ from jarvis.live.registry import SAFE_MODE_ALLOWED, create_live_registry
 from jarvis.mcp import MCPConfigError, MCPHub, MCPServerSpec, load_mcp_config
 from jarvis.skills import SkillLibrary, parse_skill
 
-
 # --- configuration -------------------------------------------------------
+
 
 def _write(path: Path, data) -> Path:
     path.write_text(json.dumps(data), encoding="utf-8")
@@ -24,12 +24,21 @@ def test_missing_config_means_no_server(tmp_path):
 
 
 def test_claude_desktop_block_is_accepted_and_disabled_skipped(tmp_path):
-    path = _write(tmp_path / "mcp.json", {"mcpServers": {
-        "github": {"command": "npx", "args": ["-y", "server-github"], "env": {"TOKEN": "x"},
-                   "autoApprove": ["search_issues"]},
-        "remote": {"url": "https://example.test/mcp", "timeout": 999},
-        "off": {"command": "x", "disabled": True},
-    }})
+    path = _write(
+        tmp_path / "mcp.json",
+        {
+            "mcpServers": {
+                "github": {
+                    "command": "npx",
+                    "args": ["-y", "server-github"],
+                    "env": {"TOKEN": "x"},
+                    "autoApprove": ["search_issues"],
+                },
+                "remote": {"url": "https://example.test/mcp", "timeout": 999},
+                "off": {"command": "x", "disabled": True},
+            }
+        },
+    )
     specs = load_mcp_config(path)
     assert sorted(specs) == ["github", "remote"]
     assert specs["github"].args == ("-y", "server-github")
@@ -38,14 +47,17 @@ def test_claude_desktop_block_is_accepted_and_disabled_skipped(tmp_path):
     assert specs["remote"].timeout == 300.0
 
 
-@pytest.mark.parametrize("server", [
-    {},
-    {"command": "a", "url": "https://b"},
-    {"url": "ftp://b"},
-    {"command": "a", "args": "not-a-list"},
-    {"command": "a", "autoApprove": "all"},
-    {"command": "a", "timeout": 0},
-])
+@pytest.mark.parametrize(
+    "server",
+    [
+        {},
+        {"command": "a", "url": "https://b"},
+        {"url": "ftp://b"},
+        {"command": "a", "args": "not-a-list"},
+        {"command": "a", "autoApprove": "all"},
+        {"command": "a", "timeout": 0},
+    ],
+)
 def test_invalid_server_entries_are_rejected(tmp_path, server):
     path = _write(tmp_path / "mcp.json", {"mcpServers": {"s": server}})
     with pytest.raises(MCPConfigError):
@@ -61,16 +73,29 @@ def test_invalid_json_is_a_clear_error(tmp_path):
 
 # --- hub -----------------------------------------------------------------
 
+
 class FakeSession:
     def __init__(self, fail_call=False, hang=False):
         self.calls = []
         self.fail_call = fail_call
         self.hang = hang
         self.tools = [
-            SimpleNamespace(name="search", description="Cherche", annotations=SimpleNamespace(readOnlyHint=True),
-                            inputSchema={"type": "object", "properties": {"q": {"type": "string"}}, "required": ["q"]}),
-            SimpleNamespace(name="create_issue", description="Cree un ticket", annotations=None,
-                            inputSchema={"type": "object", "properties": {"title": {"type": "string"}}}),
+            SimpleNamespace(
+                name="search",
+                description="Cherche",
+                annotations=SimpleNamespace(readOnlyHint=True),
+                inputSchema={
+                    "type": "object",
+                    "properties": {"q": {"type": "string"}},
+                    "required": ["q"],
+                },
+            ),
+            SimpleNamespace(
+                name="create_issue",
+                description="Cree un ticket",
+                annotations=None,
+                inputSchema={"type": "object", "properties": {"title": {"type": "string"}}},
+            ),
         ]
 
     async def list_tools(self):
@@ -82,8 +107,11 @@ class FakeSession:
             await asyncio.sleep(10)
         if self.fail_call:
             raise RuntimeError("boom")
-        return SimpleNamespace(content=[SimpleNamespace(type="text", text=f"{name}:{arguments}")],
-                               isError=False, structuredContent=None)
+        return SimpleNamespace(
+            content=[SimpleNamespace(type="text", text=f"{name}:{arguments}")],
+            isError=False,
+            structuredContent=None,
+        )
 
 
 class FakeOpener:
@@ -105,6 +133,7 @@ class FakeOpener:
                 yield opener.session
             finally:
                 opener.closed += 1
+
         return cm()
 
 
@@ -137,7 +166,11 @@ def test_unreachable_server_is_reported_not_raised():
     hub = _hub(FakeOpener(error=FileNotFoundError()))
     result = asyncio.run(hub.list_tools())
     assert result.ok
-    assert result.data["servers"][0] == {"server": "gh", "ok": False, "error": "commande introuvable"}
+    assert result.data["servers"][0] == {
+        "server": "gh",
+        "ok": False,
+        "error": "commande introuvable",
+    }
 
 
 def test_call_validates_tool_and_required_arguments():
@@ -194,8 +227,12 @@ def test_long_output_is_truncated_and_flagged():
     session = FakeSession()
 
     async def big(name, arguments):
-        return SimpleNamespace(content=[SimpleNamespace(type="text", text="x" * 10000)],
-                               isError=False, structuredContent=None)
+        return SimpleNamespace(
+            content=[SimpleNamespace(type="text", text="x" * 10000)],
+            isError=False,
+            structuredContent=None,
+        )
+
     session.call_tool = big
     hub = _hub(FakeOpener(session=session))
 
@@ -212,6 +249,7 @@ def test_long_output_is_truncated_and_flagged():
 def test_invalid_config_is_surfaced_by_list():
     def broken():
         raise MCPConfigError("mcp.json n'est pas du JSON valide (ligne 1).")
+
     hub = MCPHub(config_loader=broken, opener=FakeOpener())
     result = asyncio.run(hub.list_tools())
     assert not result.ok
@@ -219,6 +257,7 @@ def test_invalid_config_is_surfaced_by_list():
 
 
 # --- skills --------------------------------------------------------------
+
 
 def _skill(root: Path, folder: str, text: str) -> Path:
     directory = root / folder
@@ -246,7 +285,9 @@ def test_library_lists_and_loads_instructions(tmp_path):
     library = SkillLibrary([tmp_path])
 
     listed = library.list_skills()
-    assert listed.data["skills"] == [{"name": "weekly-review", "description": "Fait la revue hebdomadaire des taches."}]
+    assert listed.data["skills"] == [
+        {"name": "weekly-review", "description": "Fait la revue hebdomadaire des taches."}
+    ]
 
     used = library.use_skill("weekly-review")
     assert used.ok
@@ -266,12 +307,15 @@ def test_skill_file_cannot_escape_its_folder(tmp_path):
     assert result.error_code == "skill_file_not_found"
 
 
-@pytest.mark.parametrize("text", [
-    "no front matter",
-    "---\nname: Bad Name\ndescription: x\n---\n",
-    "---\nname: ok\n---\n",
-    "---\nname: [unclosed\n---\n",
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "no front matter",
+        "---\nname: Bad Name\ndescription: x\n---\n",
+        "---\nname: ok\n---\n",
+        "---\nname: [unclosed\n---\n",
+    ],
+)
 def test_invalid_skills_are_ignored(tmp_path, text):
     _skill(tmp_path, "s", text)
     assert parse_skill(tmp_path / "s" / "SKILL.md") is None
@@ -286,6 +330,7 @@ def test_unknown_skill_lists_what_exists(tmp_path):
 
 
 # --- voice tools ---------------------------------------------------------
+
 
 class FakeMemory:
     def log_action(self, *a, **k):

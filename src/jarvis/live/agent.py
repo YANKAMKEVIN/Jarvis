@@ -1,13 +1,12 @@
-from jarvis.live.confirmation import note_user_turn_from_text
 from jarvis.live.config import (
     LiveConfig,
     debug_live,
     get_live_config,
 )
-from jarvis.live.logging import install_livekit_pii_log_filter
-from jarvis.live.prompts import LIVE_SESSION_GREETING, LIVE_SYSTEM_PROMPT
+from jarvis.live.confirmation import note_user_turn_from_text
 from jarvis.live.factory import create_assistant_class, create_realtime_model
-
+from jarvis.live.logging import install_livekit_pii_log_filter
+from jarvis.live.prompts import LIVE_SESSION_GREETING
 
 LIVEKIT_RECORDING_OPTIONS = {
     "redaction": True,
@@ -29,7 +28,7 @@ def build_live_server(config: LiveConfig | None = None):
         raise RuntimeError(
             "Le POC LiveKit/Gemini Live nécessite les dépendances "
             "LiveKit. Installe-les avec : "
-            'python -m pip install -r requirements-live.txt'
+            "python -m pip install -r requirements-live.txt"
         ) from error
 
     config = config or get_live_config()
@@ -58,9 +57,11 @@ def build_live_server(config: LiveConfig | None = None):
         )
         session.on(
             "conversation_item_added",
-            lambda event: getattr(event.item, "role", None) == "user"
-            and note_user_turn_from_text(
-                assistant.registry, getattr(event.item, "text_content", "")
+            lambda event: (
+                getattr(event.item, "role", None) == "user"
+                and note_user_turn_from_text(
+                    assistant.registry, getattr(event.item, "text_content", "")
+                )
             ),
         )
 
@@ -86,7 +87,7 @@ def main() -> None:
         raise RuntimeError(
             "Le POC LiveKit/Gemini Live nécessite les dépendances "
             "LiveKit. Installe-les avec : "
-            'python -m pip install -r requirements-live.txt'
+            "python -m pip install -r requirements-live.txt"
         ) from error
 
     config = get_live_config()
@@ -103,4 +104,3 @@ server = build_live_server()
 
 if __name__ == "__main__":
     main()
-

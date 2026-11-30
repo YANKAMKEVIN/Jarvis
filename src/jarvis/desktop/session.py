@@ -3,6 +3,7 @@
 The UI owns this state on the main thread. Workers only return results; they
 never modify the session. Conversation contents are not persisted or logged.
 """
+
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -103,15 +104,27 @@ class DesktopSession:
             raise ValueError("Le moteur texte doit être au repos avant le vocal.")
         if role not in {"user", "assistant"} or not text.strip():
             return
-        if (role == "assistant" and self.turns and self.turns[-1].channel == "voice"
-                and self.turns[-1].command and not self.turns[-1].reply):
+        if (
+            role == "assistant"
+            and self.turns
+            and self.turns[-1].channel == "voice"
+            and self.turns[-1].command
+            and not self.turns[-1].reply
+        ):
             self.turns[-1].reply = text
             self.turns[-1].interrupted = interrupted
         else:
             self._next_id += 1
-            self.turns.append(Turn(self._next_id, text if role == "user" else "",
-                status="response", reply=text if role == "assistant" else "",
-                channel="voice", interrupted=interrupted))
+            self.turns.append(
+                Turn(
+                    self._next_id,
+                    text if role == "user" else "",
+                    status="response",
+                    reply=text if role == "assistant" else "",
+                    channel="voice",
+                    interrupted=interrupted,
+                )
+            )
 
     def clear(self):
         if self.busy or self.pending:

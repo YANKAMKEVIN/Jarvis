@@ -1,15 +1,15 @@
 """Planner tasks: registry task tools and procedure tool."""
+
 import asyncio
 import tempfile
 import unittest
 
 from jarvis.planner import ModelTurn, ScriptedModel, TaskOutcome
 from jarvis.planner.engine import StepRecord
-
 from planner_tasks_fakes import (
-    call,
-    RecordingInteraction,
     RecordingApps,
+    RecordingInteraction,
+    call,
     make_registry,
 )
 
@@ -30,10 +30,12 @@ class RegistryTaskToolsTest(unittest.TestCase):
 
     def test_run_task_uses_registry_tools_and_announces(self):
         apps = RecordingApps()
-        model = ScriptedModel([
-            ModelTurn(tool_calls=[call("is_app_running", app_name="Safari")]),
-            ModelTurn(text="Safari tourne."),
-        ])
+        model = ScriptedModel(
+            [
+                ModelTurn(tool_calls=[call("is_app_running", app_name="Safari")]),
+                ModelTurn(text="Safari tourne."),
+            ]
+        )
         registry, tools, memory = make_registry(model, self.tempdir.name, apps=apps)
         spoken = []
 
@@ -59,10 +61,20 @@ class RegistryTaskToolsTest(unittest.TestCase):
 
     def test_message_prepared_by_a_task_is_confirmable_by_voice(self):
         interaction = RecordingInteraction()
-        model = ScriptedModel([
-            ModelTurn(tool_calls=[call("prepare_send_message", app_name="WhatsApp",
-                                       text="J'arrive", recipient="Paul")]),
-        ])
+        model = ScriptedModel(
+            [
+                ModelTurn(
+                    tool_calls=[
+                        call(
+                            "prepare_send_message",
+                            app_name="WhatsApp",
+                            text="J'arrive",
+                            recipient="Paul",
+                        )
+                    ]
+                ),
+            ]
+        )
         registry, tools, _ = make_registry(model, self.tempdir.name, interaction=interaction)
         spoken = []
 
@@ -113,10 +125,14 @@ class ProcedureToolTest(unittest.TestCase):
     def test_save_task_procedure_learns_last_task(self):
         registry, tools, memory = self.build()
         registry.tasks._goal = "préparer réunion"
-        registry.tasks._outcome = TaskOutcome("completed", "ok", steps=[
-            StepRecord("open_app", True),
-            StepRecord("browse_open_url", True),
-        ])
+        registry.tasks._outcome = TaskOutcome(
+            "completed",
+            "ok",
+            steps=[
+                StepRecord("open_app", True),
+                StepRecord("browse_open_url", True),
+            ],
+        )
 
         result = asyncio.run(tools["save_task_procedure"]("préparer réunion"))
 
@@ -137,10 +153,14 @@ class ProcedureToolTest(unittest.TestCase):
 
     def test_run_procedure_seeds_task_with_skeleton(self):
         registry, tools, memory = self.build(ScriptedModel([ModelTurn(text="ok")]))
-        memory.save_procedure("préparer réunion", [
-            {"tool": "open_app", "target": None},
-            {"tool": "browse_open_url", "target": None},
-        ], source="user")
+        memory.save_procedure(
+            "préparer réunion",
+            [
+                {"tool": "open_app", "target": None},
+                {"tool": "browse_open_url", "target": None},
+            ],
+            source="user",
+        )
 
         async def scenario():
             started = await tools["run_procedure"]("préparer réunion")

@@ -12,14 +12,14 @@ import asyncio
 import threading
 import time
 import uuid
-from typing import Any, Awaitable, Callable
+from collections import OrderedDict, deque
+from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
-from collections import OrderedDict, deque
-from jarvis.planner.resources import DesktopGate, WaitingCancelled, acquire
+from typing import Any
 
 from jarvis.planner.engine import PlannerEngine, StepRecord, TaskOutcome
-
+from jarvis.planner.resources import DesktopGate, WaitingCancelled, acquire
 
 MAX_GOAL_LENGTH = 500
 
@@ -58,11 +58,17 @@ class _SingleTask:
 
     def start(self, goal: str) -> dict[str, Any]:
         if not isinstance(goal, str) or not goal.strip():
-            return {"ok": False, "error_code": "invalid_goal",
-                    "message": "L'objectif de la tache est vide."}
+            return {
+                "ok": False,
+                "error_code": "invalid_goal",
+                "message": "L'objectif de la tache est vide.",
+            }
         if len(goal) > MAX_GOAL_LENGTH:
-            return {"ok": False, "error_code": "goal_too_long",
-                    "message": f"Objectif trop long ({MAX_GOAL_LENGTH} caracteres max)."}
+            return {
+                "ok": False,
+                "error_code": "goal_too_long",
+                "message": f"Objectif trop long ({MAX_GOAL_LENGTH} caracteres max).",
+            }
         if self.running:
             return {
                 "ok": False,
@@ -112,8 +118,11 @@ class _SingleTask:
 
     def cancel(self) -> dict[str, Any]:
         if not self.running:
-            return {"ok": True, "cancel_requested": False,
-                    "message": "Aucune tache en cours a annuler."}
+            return {
+                "ok": True,
+                "cancel_requested": False,
+                "message": "Aucune tache en cours a annuler.",
+            }
         self._cancel.set()
         return {
             "ok": True,
@@ -125,11 +134,21 @@ class _SingleTask:
         """Presentation snapshot: no goal, arguments, result text or approval token."""
         if self._id is None:
             return None
-        status = self._outcome.status if self._outcome is not None else (
-            ("cancelling" if self._cancel.is_set() else self.phase) if self.running else "unknown")
-        return {"id": self._id, "status": status,
-                "steps": [step.to_dict() for step in self._steps],
-                "step_count": len(self._steps)}
+        status = (
+            self._outcome.status
+            if self._outcome is not None
+            else (
+                ("cancelling" if self._cancel.is_set() else self.phase)
+                if self.running
+                else "unknown"
+            )
+        )
+        return {
+            "id": self._id,
+            "status": status,
+            "steps": [step.to_dict() for step in self._steps],
+            "step_count": len(self._steps),
+        }
 
     def last_completed(self) -> tuple[str, list[str]] | None:
         """The last successfully completed task as (goal, ordered ok tool names).
@@ -156,7 +175,12 @@ class _SingleTask:
         """
         snapshot = self.progress()
         if snapshot is not None:
-            snapshot.update(objective=self._goal, current_tool=self._current_tool, read_only=self.read_only, after_id=self.dependency._id if self.dependency else None)
+            snapshot.update(
+                objective=self._goal,
+                current_tool=self._current_tool,
+                read_only=self.read_only,
+                after_id=self.dependency._id if self.dependency else None,
+            )
         return snapshot
 
     def _action_changed(self, name):
@@ -186,13 +210,13 @@ class _SingleTask:
             if cancel.is_set():
                 raise WaitingCancelled()
             if not self.resume_event.is_set():
-                self.phase = 'paused'
+                self.phase = "paused"
             elif self.dependency is not None and self.dependency._outcome is None:
-                self.phase = 'waiting_dependency'
+                self.phase = "waiting_dependency"
             else:
-                if self.dependency is not None and self.dependency._outcome.status != 'completed':
+                if self.dependency is not None and self.dependency._outcome.status != "completed":
                     return False
-                self.phase = 'queued'
+                self.phase = "queued"
                 return True
             await asyncio.sleep(0.05)
 
@@ -200,9 +224,14 @@ class _SingleTask:
         try:
             while True:
                 if not await self._ready(cancel):
-                    outcome = TaskOutcome('blocked', 'La mission precedente n’est pas terminee avec le statut completed. Aucune action lancee.')
+                    outcome = TaskOutcome(
+                        "blocked",
+                        "La mission precedente n’est pas terminee avec le statut completed. Aucune action lancee.",
+                    )
                     break
-                stop = SimpleNamespace(is_set=lambda: cancel.is_set() or not self.resume_event.is_set())
+                stop = SimpleNamespace(
+                    is_set=lambda: cancel.is_set() or not self.resume_event.is_set()
+                )
                 try:
                     async with self.resources(stop):
                         # A pause requested while waiting must release all resources.
@@ -215,8 +244,17 @@ class _SingleTask:
                         if self.read_only:
                             if not isinstance(engine, PlannerEngine):
                                 raise ValueError("Research requires a restricted planner")
-                            engine.tools = {name: tool for name, tool in engine.tools.items() if name in RESEARCH_TOOLS}
-                            engine.schemas = [schema for schema in engine.schemas if schema["function"]["name"] in RESEARCH_TOOLS | {"ask_clarification"}]
+                            engine.tools = {
+                                name: tool
+                                for name, tool in engine.tools.items()
+                                if name in RESEARCH_TOOLS
+                            }
+                            engine.schemas = [
+                                schema
+                                for schema in engine.schemas
+                                if schema["function"]["name"]
+                                in RESEARCH_TOOLS | {"ask_clarification"}
+                            ]
                         if isinstance(engine, PlannerEngine):
                             engine.on_action = self._action_changed
                         outcome = await engine.run(goal, cancel, on_step=self._steps.append)
@@ -228,9 +266,15 @@ class _SingleTask:
                     continue
 
         except WaitingCancelled:
-            outcome = TaskOutcome("cancelled", "Mission annulee avant son execution ou l’etape suivante.", list(self._steps))
+            outcome = TaskOutcome(
+                "cancelled",
+                "Mission annulee avant son execution ou l’etape suivante.",
+                list(self._steps),
+            )
         except Exception as error:
-            outcome = TaskOutcome("failed", f"Erreur interne de la tache : {error}", list(self._steps))
+            outcome = TaskOutcome(
+                "failed", f"Erreur interne de la tache : {error}", list(self._steps)
+            )
         self._outcome = outcome
         self._current_tool = None
         if self.on_finished is not None:
@@ -242,7 +286,25 @@ class _SingleTask:
 
 # Strict subset of the planner allowlist. No browser, clipboard, capture,
 # filesystem mutation, UI inspection, keyboard, mouse or message preparation.
-RESEARCH_TOOLS = frozenset({"web_answer", "recall", "recent_activity", "list_files", "find_files", "get_file_info", "get_volume", "is_app_running", "get_media_state", "search_notes", "read_note", "compare_documents", "extract_document_actions", "find_free_slots", "calendar_conflicts"})
+RESEARCH_TOOLS = frozenset(
+    {
+        "web_answer",
+        "recall",
+        "recent_activity",
+        "list_files",
+        "find_files",
+        "get_file_info",
+        "get_volume",
+        "is_app_running",
+        "get_media_state",
+        "search_notes",
+        "read_note",
+        "compare_documents",
+        "extract_document_actions",
+        "find_free_slots",
+        "calendar_conflicts",
+    }
+)
 ACTIVE_STATES = {"queued", "waiting_dependency", "paused", "running", "cancelling"}
 
 
@@ -252,6 +314,7 @@ class TaskManager(_SingleTask):
     Default missions hold the shared desktop lease for their entire plan.
     Research missions are restricted by executable tool allowlist, not a prompt.
     """
+
     def __init__(self, engine_factory, on_finished=None, clock=None, desktop_gate=None):
         super().__init__(engine_factory, on_finished, clock)
         self.missions = OrderedDict()
@@ -262,21 +325,43 @@ class TaskManager(_SingleTask):
 
     @property
     def running(self):
-        return any(mission.running and mission._outcome is None for mission in self.missions.values())
+        return any(
+            mission.running and mission._outcome is None for mission in self.missions.values()
+        )
 
     def start(self, goal, read_only=False, after_id=None):
-        if after_id is not None and (not isinstance(after_id, str) or after_id not in self.missions):
-            return {"ok": False, "error_code": "dependency_not_found", "message": "La mission precedente est introuvable."}
+        if after_id is not None and (
+            not isinstance(after_id, str) or after_id not in self.missions
+        ):
+            return {
+                "ok": False,
+                "error_code": "dependency_not_found",
+                "message": "La mission precedente est introuvable.",
+            }
         if self.stopping:
-            return {"ok": False, "error_code": "session_stopping", "message": "La session se ferme."}
+            return {
+                "ok": False,
+                "error_code": "session_stopping",
+                "message": "La session se ferme.",
+            }
         if not isinstance(read_only, bool):
-            return {"ok": False, "error_code": "invalid_mode", "message": "Mode de mission invalide."}
+            return {
+                "ok": False,
+                "error_code": "invalid_mode",
+                "message": "Mode de mission invalide.",
+            }
         if sum(m.running for m in self.missions.values()) >= 6:
-            return {"ok": False, "error_code": "task_queue_full", "message": "Six missions sont deja en cours ou en attente."}
+            return {
+                "ok": False,
+                "error_code": "task_queue_full",
+                "message": "Six missions sont deja en cours ou en attente.",
+            }
+
         async def finished(goal, outcome):
             self.completed_order.append(mission._id)
             if self.on_finished is not None:
                 await self.on_finished(goal, outcome)
+
         mission = _SingleTask(self.engine_factory, finished, self.clock)
         mission.read_only = read_only
         mission.dependency = self.missions.get(after_id)
@@ -294,16 +379,27 @@ class TaskManager(_SingleTask):
         return {**result, "after_id": after_id}
 
     def _primary(self):
-        return next((m for m in self.missions.values() if m.running and m._outcome is None), next(reversed(self.missions.values()), None))
+        return next(
+            (m for m in self.missions.values() if m.running and m._outcome is None),
+            next(reversed(self.missions.values()), None),
+        )
 
     def status(self, task_id=None):
         if task_id is not None:
             mission = self.missions.get(task_id)
             if mission is None:
-                return {"ok": False, "error_code": "task_not_found", "message": "Mission introuvable dans cette session."}
+                return {
+                    "ok": False,
+                    "error_code": "task_not_found",
+                    "message": "Mission introuvable dans cette session.",
+                }
             return {**mission.status(), "task_id": task_id, "state": mission.progress()["status"]}
         if len(self.missions) > 1:
-            return {"ok": True, "running": self.running, "tasks": [self.status(key) for key in self.missions]}
+            return {
+                "ok": True,
+                "running": self.running,
+                "tasks": [self.status(key) for key in self.missions],
+            }
         primary = self._primary()
         return self.status(primary._id) if primary else super().status()
 
@@ -311,32 +407,65 @@ class TaskManager(_SingleTask):
         if task_id is not None:
             mission = self.missions.get(task_id)
             if mission is None:
-                return {"ok": False, "error_code": "task_not_found", "message": "Mission introuvable dans cette session."}
+                return {
+                    "ok": False,
+                    "error_code": "task_not_found",
+                    "message": "Mission introuvable dans cette session.",
+                }
             return {**mission.cancel(), "task_id": task_id}
         active = [m for m in self.missions.values() if m.running and m._outcome is None]
         if len(active) > 1:
-            return {"ok": False, "error_code": "ambiguous_task", "message": "Plusieurs missions sont actives. Demande laquelle annuler puis utilise son task_id.", "tasks": [{"task_id": m._id, "goal": m._goal} for m in active]}
-        return active[0].cancel() if active else {"ok": True, "cancel_requested": False, "message": "Aucune tache en cours a annuler."}
+            return {
+                "ok": False,
+                "error_code": "ambiguous_task",
+                "message": "Plusieurs missions sont actives. Demande laquelle annuler puis utilise son task_id.",
+                "tasks": [{"task_id": m._id, "goal": m._goal} for m in active],
+            }
+        return (
+            active[0].cancel()
+            if active
+            else {
+                "ok": True,
+                "cancel_requested": False,
+                "message": "Aucune tache en cours a annuler.",
+            }
+        )
 
     def pause(self, task_id):
         mission = self.missions.get(task_id)
         if mission is None:
             return {"ok": False, "error_code": "task_not_found", "message": "Mission introuvable."}
-        if mission._outcome is not None or mission.phase not in {'queued', 'waiting_dependency', 'paused'} or mission._cancel.is_set():
-            return {"ok": False, "error_code": "task_not_pauseable", "message": "Seule une mission en attente peut etre mise en pause. Une action lancee n’est pas interrompue."}
+        if (
+            mission._outcome is not None
+            or mission.phase not in {"queued", "waiting_dependency", "paused"}
+            or mission._cancel.is_set()
+        ):
+            return {
+                "ok": False,
+                "error_code": "task_not_pauseable",
+                "message": "Seule une mission en attente peut etre mise en pause. Une action lancee n’est pas interrompue.",
+            }
         mission.resume_event.clear()
-        mission.phase = 'paused'
-        return {"ok": True, "task_id": task_id, "state": 'paused'}
+        mission.phase = "paused"
+        return {"ok": True, "task_id": task_id, "state": "paused"}
 
     def resume(self, task_id):
         mission = self.missions.get(task_id)
         if mission is None:
             return {"ok": False, "error_code": "task_not_found", "message": "Mission introuvable."}
-        if mission._outcome is not None or mission._cancel.is_set() or mission.resume_event.is_set():
-            return {"ok": False, "error_code": "task_not_paused", "message": "Cette mission n’est pas en pause."}
+        if (
+            mission._outcome is not None
+            or mission._cancel.is_set()
+            or mission.resume_event.is_set()
+        ):
+            return {
+                "ok": False,
+                "error_code": "task_not_paused",
+                "message": "Cette mission n’est pas en pause.",
+            }
         mission.resume_event.set()
-        mission.phase = 'queued'
-        return {"ok": True, "task_id": task_id, "state": 'queued'}
+        mission.phase = "queued"
+        return {"ok": True, "task_id": task_id, "state": "queued"}
 
     def cancel_all(self):
         self.stopping = True
@@ -384,8 +513,8 @@ def announcement_for(goal: str, outcome: TaskOutcome) -> str:
             "La tache en arriere-plan a PREPARE un message, rien n'est encore envoye. "
             f"Application : {app}. Destinataire : {recipient}. Message : « {text} ». "
             "Annonce ces trois elements a l'utilisateur et demande une confirmation "
-            f"explicite. Seulement sur un oui clair, appelle confirm_action(token=\"{token}\") ; "
-            f"sinon appelle cancel_action(token=\"{token}\")."
+            f'explicite. Seulement sur un oui clair, appelle confirm_action(token="{token}") ; '
+            f'sinon appelle cancel_action(token="{token}").'
         )
     if outcome.status == "needs_clarification":
         question = (outcome.pending or {}).get("question") or outcome.summary
@@ -407,5 +536,3 @@ def announcement_for(goal: str, outcome: TaskOutcome) -> str:
         "Dis-le brievement a l'utilisateur et propose de reessayer ou de le faire "
         "autrement, sans inventer de resultat."
     )
-
-

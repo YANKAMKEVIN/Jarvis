@@ -5,7 +5,6 @@ import unittest
 from jarvis.capabilities.mail import MailCapability
 from jarvis.tools.imap_mail import ImapMailReader
 
-
 # --- fakes ------------------------------------------------------------------
 
 
@@ -13,8 +12,8 @@ class FakeBodyClient:
     """IMAP client returning full MIME messages for BODY.PEEK[] fetches."""
 
     def __init__(self, unseen, messages):
-        self.unseen = unseen            # list[bytes]
-        self.messages = messages        # {bytes id: bytes raw}
+        self.unseen = unseen  # list[bytes]
+        self.messages = messages  # {bytes id: bytes raw}
         self.fetch_specs = []
         self.logged_out = False
 
@@ -56,8 +55,10 @@ def html_message(subject, sender, html):
 
 def reader_with(client):
     return ImapMailReader(
-        host="imap.example.com", username="me@example.com",
-        connector=lambda h, p: client, password_lookup=lambda: "pw",
+        host="imap.example.com",
+        username="me@example.com",
+        connector=lambda h, p: client,
+        password_lookup=lambda: "pw",
     )
 
 
@@ -102,7 +103,11 @@ class ImapBodyTests(unittest.TestCase):
     def test_peek_does_not_mark_read_and_parses_plain(self):
         client = FakeBodyClient(
             unseen=[b"1"],
-            messages={b"1": plain_message("Facture", "edf@x.com", "Votre facture de 42 euros est disponible.")},
+            messages={
+                b"1": plain_message(
+                    "Facture", "edf@x.com", "Votre facture de 42 euros est disponible."
+                )
+            },
         )
         state = reader_with(client).list_unread_with_bodies(limit=5)
         # BODY.PEEK[] keeps the message unread.
@@ -113,7 +118,11 @@ class ImapBodyTests(unittest.TestCase):
     def test_html_body_is_stripped(self):
         client = FakeBodyClient(
             unseen=[b"1"],
-            messages={b"1": html_message("Promo", "shop@x.com", "<p>Soldes <b>-50%</b></p><script>x()</script>")},
+            messages={
+                b"1": html_message(
+                    "Promo", "shop@x.com", "<p>Soldes <b>-50%</b></p><script>x()</script>"
+                )
+            },
         )
         body = reader_with(client).list_unread_with_bodies(limit=5)["emails"][0]["body"]
         self.assertIn("Soldes", body)
@@ -133,10 +142,14 @@ class SummarizeUnreadTests(unittest.TestCase):
         ]
 
     def test_summarizes_and_anchors_to_real_headers(self):
-        model = FakeModel(json.dumps([
-            {"index": 0, "summary": "Facture de 42 euros disponible."},
-            {"index": 1, "summary": "Entretien propose lundi a 10h."},
-        ]))
+        model = FakeModel(
+            json.dumps(
+                [
+                    {"index": 0, "summary": "Facture de 42 euros disponible."},
+                    {"index": 1, "summary": "Entretien propose lundi a 10h."},
+                ]
+            )
+        )
         cap = MailCapability(imap_reader=FakeReader(self._emails()), model=model)
         result = cap.summarize_unread(limit=5)
         self.assertTrue(result.ok)
@@ -160,15 +173,18 @@ class SummarizeUnreadTests(unittest.TestCase):
         result = cap.summarize_unread()
         self.assertFalse(result.ok)
         self.assertEqual(result.error_code, "remote_model_blocked")
-        self.assertEqual(reader.calls, [])   # bodies never fetched
-        self.assertEqual(model.calls, [])    # nothing sent
+        self.assertEqual(reader.calls, [])  # bodies never fetched
+        self.assertEqual(model.calls, [])  # nothing sent
 
     def test_opt_in_allows_remote(self):
         reader = FakeReader(self._emails())
-        model = FakeModel(json.dumps([{"index": 0, "summary": "ok"}]),
-                          base_url="https://generativelanguage.googleapis.com/v1beta/openai")
+        model = FakeModel(
+            json.dumps([{"index": 0, "summary": "ok"}]),
+            base_url="https://generativelanguage.googleapis.com/v1beta/openai",
+        )
         cap = MailCapability(imap_reader=reader, model=model)
         import os
+
         os.environ["JARVIS_MAIL_ALLOW_REMOTE"] = "1"
         try:
             result = cap.summarize_unread()

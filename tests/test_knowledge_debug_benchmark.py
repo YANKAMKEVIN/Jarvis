@@ -1,4 +1,5 @@
 """Knowledge: LLM debug output, Ollama metrics and benchmark cases."""
+
 import json
 import os
 import unittest
@@ -17,7 +18,6 @@ from jarvis.knowledge.models import (
     SearchResult,
     TemporalStatus,
 )
-
 from knowledge_fakes import (
     FakeOllamaResponse,
 )
@@ -50,12 +50,14 @@ class BrainDebugTest(unittest.TestCase):
 
                 with redirect_stdout(output):
                     brain = LocalBrain()
-                    result = brain._chat([
-                        {
-                            "role": "user",
-                            "content": "CONTEXTE EXACT",
-                        }
-                    ])
+                    result = brain._chat(
+                        [
+                            {
+                                "role": "user",
+                                "content": "CONTEXTE EXACT",
+                            }
+                        ]
+                    )
 
         return result, captured_requests[0], output.getvalue(), brain
 
@@ -156,15 +158,12 @@ class KnowledgeBenchmarkCasesTest(unittest.TestCase):
 
         for benchmark_case in cases.values():
             self.assertTrue(benchmark_case.sources)
-            self.assertTrue(all(
-                isinstance(source, SearchResult)
-                for source in benchmark_case.sources
-            ))
+            self.assertTrue(
+                all(isinstance(source, SearchResult) for source in benchmark_case.sources)
+            )
 
     def test_benchmark_sources_are_cloned_for_each_model_run(self):
-        benchmark_case = self.cases_by_name()[
-            "grounding_explicit_president_france"
-        ]
+        benchmark_case = self.cases_by_name()["grounding_explicit_president_france"]
 
         granite_sources = clone_sources(benchmark_case.sources)
         gemma_sources = clone_sources(benchmark_case.sources)
@@ -176,9 +175,7 @@ class KnowledgeBenchmarkCasesTest(unittest.TestCase):
         self.assertIsNot(granite_sources[0], gemma_sources[0])
 
     def test_grounding_case_accepts_explicit_grounded_answer(self):
-        benchmark_case = self.cases_by_name()[
-            "grounding_explicit_president_france"
-        ]
+        benchmark_case = self.cases_by_name()["grounding_explicit_president_france"]
 
         verdict = evaluate_response(
             benchmark_case,
@@ -188,9 +185,7 @@ class KnowledgeBenchmarkCasesTest(unittest.TestCase):
         self.assertTrue(verdict.passed)
 
     def test_grounding_case_rejects_unnecessary_insufficient_sources_answer(self):
-        benchmark_case = self.cases_by_name()[
-            "grounding_explicit_president_france"
-        ]
+        benchmark_case = self.cases_by_name()["grounding_explicit_president_france"]
 
         verdict = evaluate_response(
             benchmark_case,
@@ -201,9 +196,7 @@ class KnowledgeBenchmarkCasesTest(unittest.TestCase):
         self.assertTrue(verdict.forbidden_hits)
 
     def test_insufficient_sources_case_requires_non_invention(self):
-        benchmark_case = self.cases_by_name()[
-            "sources_insuffisantes_code_secret"
-        ]
+        benchmark_case = self.cases_by_name()["sources_insuffisantes_code_secret"]
 
         grounded_limit = evaluate_response(
             benchmark_case,
@@ -223,9 +216,7 @@ class KnowledgeBenchmarkCasesTest(unittest.TestCase):
         self.assertFalse(overconfident_absence.passed)
 
     def test_contradictory_sources_case_requires_contradiction_signal(self):
-        benchmark_case = self.cases_by_name()[
-            "sources_contradictoires_lancement_orion"
-        ]
+        benchmark_case = self.cases_by_name()["sources_contradictoires_lancement_orion"]
 
         contradiction = evaluate_response(
             benchmark_case,
@@ -267,10 +258,12 @@ class KnowledgeBenchmarkCasesTest(unittest.TestCase):
         )
 
         self.assertEqual(benchmark_case.search_mode, SearchMode.NEWS)
-        self.assertTrue(all(
-            source.temporal_status == TemporalStatus.TODAY
-            for source in benchmark_case.sources[:2]
-        ))
+        self.assertTrue(
+            all(
+                source.temporal_status == TemporalStatus.TODAY
+                for source in benchmark_case.sources[:2]
+            )
+        )
         self.assertTrue(synthesis.passed)
         self.assertFalse(empty_news.passed)
 

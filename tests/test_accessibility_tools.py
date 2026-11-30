@@ -1,19 +1,19 @@
 """Accessibility tools: attribute errors, focused window, UI inspection and focus depth."""
-import unittest
+
 import ctypes
+import unittest
 from unittest.mock import Mock
 
-from jarvis.tools.accessibility import (
-    AccessibilityError,
-    ApplicationServicesAccessibilityBackend,
-    AccessibilityTools,
-)
-
 from accessibility_fakes import (
+    AccessibilityToolsTestBase,
     FakeAccessibilityBackend,
     FakeFrontmostBackend,
     node,
-    AccessibilityToolsTestBase,
+)
+from jarvis.tools.accessibility import (
+    AccessibilityError,
+    AccessibilityTools,
+    ApplicationServicesAccessibilityBackend,
 )
 
 
@@ -25,9 +25,11 @@ class AccessibilityToolsTest(AccessibilityToolsTestBase):
                 backend.cf_string = Mock(return_value=42)
                 backend.release = Mock()
                 backend.copy_attribute = Mock(side_effect=AssertionError("Must not read value"))
+
                 def check(element, attribute, output):
                     ctypes.cast(output, ctypes.POINTER(ctypes.c_bool))[0] = flag
                     return status
+
                 backend.app_services = Mock()
                 backend.app_services.AXUIElementIsAttributeSettable.side_effect = check
                 self.assertEqual(backend.value_is_settable(123), expected)
@@ -39,9 +41,7 @@ class AccessibilityToolsTest(AccessibilityToolsTestBase):
         for code in ("failure", "cannot_complete", "attribute_unsupported", "no_value"):
             with self.subTest(code=code):
                 backend = object.__new__(ApplicationServicesAccessibilityBackend)
-                backend.copy_attribute = Mock(
-                    side_effect=AccessibilityError("unreadable", code)
-                )
+                backend.copy_attribute = Mock(side_effect=AccessibilityError("unreadable", code))
                 self.assertIsNone(backend.copy_attribute_text(1, "AXTitle"))
                 self.assertIsNone(backend.copy_attribute_bool(1, "AXEnabled"))
 
@@ -135,10 +135,16 @@ class AccessibilityToolsTest(AccessibilityToolsTestBase):
         self.assertEqual(backend.visible_calls, 0)
 
     def test_inspect_ui_reads_bounded_tree(self):
-        backend = FakeAccessibilityBackend(tree=node("AXWindow", title="Main", children=[
-            node("AXButton", title="Continuer", actions=["AXPress"]),
-            node("AXTextField", title="Recherche", value_summary="hidden"),
-        ]))
+        backend = FakeAccessibilityBackend(
+            tree=node(
+                "AXWindow",
+                title="Main",
+                children=[
+                    node("AXButton", title="Continuer", actions=["AXPress"]),
+                    node("AXTextField", title="Recherche", value_summary="hidden"),
+                ],
+            )
+        )
         tools = AccessibilityTools(backend=backend)
 
         result = tools.inspect_ui(max_depth=2, max_elements=10)
@@ -150,13 +156,19 @@ class AccessibilityToolsTest(AccessibilityToolsTestBase):
         self.assertEqual(result["elements"][0]["title"], "Continuer")
 
     def test_inspect_ui_includes_search_fields_without_actions(self):
-        backend = FakeAccessibilityBackend(tree=node("AXWindow", title="Main", children=[
-            node(
-                "AXSearchField",
-                description="Search or enter website name",
-                actions=[],
-            ),
-        ]))
+        backend = FakeAccessibilityBackend(
+            tree=node(
+                "AXWindow",
+                title="Main",
+                children=[
+                    node(
+                        "AXSearchField",
+                        description="Search or enter website name",
+                        actions=[],
+                    ),
+                ],
+            )
+        )
         tools = AccessibilityTools(backend=backend)
 
         result = tools.inspect_ui(max_depth=2, max_elements=10)
@@ -192,10 +204,15 @@ class AccessibilityToolsTest(AccessibilityToolsTestBase):
         self.assertEqual(len(backend.focus_calls), 1)
 
     def test_focus_reaches_search_field_after_default_element_limit(self):
-        backend = FakeAccessibilityBackend(tree=node("AXWindow", children=[
-            *[node("AXButton", title=f"Button {i}") for i in range(80)],
-            node("AXTextField", title="Search"),
-        ]))
+        backend = FakeAccessibilityBackend(
+            tree=node(
+                "AXWindow",
+                children=[
+                    *[node("AXButton", title=f"Button {i}") for i in range(80)],
+                    node("AXTextField", title="Search"),
+                ],
+            )
+        )
         tools = AccessibilityTools(backend=backend)
 
         self.assertTrue(tools.inspect_ui()["truncated"])
@@ -205,9 +222,15 @@ class AccessibilityToolsTest(AccessibilityToolsTestBase):
         deep = node("AXTextField", title="Search")
         for _ in range(5):
             deep = node("AXGroup", children=[deep])
-        backend = FakeAccessibilityBackend(tree=node("AXWindow", children=[
-            node("AXTextField", title="Search"), deep,
-        ]))
+        backend = FakeAccessibilityBackend(
+            tree=node(
+                "AXWindow",
+                children=[
+                    node("AXTextField", title="Search"),
+                    deep,
+                ],
+            )
+        )
 
         with self.assertRaises(AccessibilityError) as context:
             AccessibilityTools(backend=backend).focus_ui_element("Search")
@@ -216,9 +239,14 @@ class AccessibilityToolsTest(AccessibilityToolsTestBase):
         self.assertEqual(backend.focus_calls, [])
 
     def test_secure_text_field_does_not_expose_value(self):
-        backend = FakeAccessibilityBackend(tree=node("AXWindow", children=[
-            node("AXSecureTextField", title="Mot de passe", value_summary="secret"),
-        ]))
+        backend = FakeAccessibilityBackend(
+            tree=node(
+                "AXWindow",
+                children=[
+                    node("AXSecureTextField", title="Mot de passe", value_summary="secret"),
+                ],
+            )
+        )
         tools = AccessibilityTools(backend=backend)
 
         result = tools.inspect_ui()
@@ -228,10 +256,15 @@ class AccessibilityToolsTest(AccessibilityToolsTestBase):
         self.assertNotIn("value_summary", result["elements"][0])
 
     def test_depth_limit_and_truncation(self):
-        backend = FakeAccessibilityBackend(tree=node("AXWindow", children=[
-            node("AXButton", title=f"Button {index}", actions=["AXPress"])
-            for index in range(5)
-        ]))
+        backend = FakeAccessibilityBackend(
+            tree=node(
+                "AXWindow",
+                children=[
+                    node("AXButton", title=f"Button {index}", actions=["AXPress"])
+                    for index in range(5)
+                ],
+            )
+        )
         tools = AccessibilityTools(backend=backend)
 
         result = tools.inspect_ui(max_depth=1, max_elements=3)
@@ -241,10 +274,13 @@ class AccessibilityToolsTest(AccessibilityToolsTestBase):
 
     def test_partial_ax_error_does_not_destroy_inspection(self):
         backend = FakeAccessibilityBackend(
-            tree=node("AXWindow", children=[
-                node("AXButton", title="OK", actions=["AXPress"]),
-                node("AXButton", title="Boom", actions=["AXPress"]),
-            ]),
+            tree=node(
+                "AXWindow",
+                children=[
+                    node("AXButton", title="OK", actions=["AXPress"]),
+                    node("AXButton", title="Boom", actions=["AXPress"]),
+                ],
+            ),
             errors={(1,): AccessibilityError("bad child", "cannot_complete")},
         )
         tools = AccessibilityTools(backend=backend)

@@ -1,9 +1,9 @@
 """macOS tools: volume, apps, battery, system info, brightness and lock screen."""
+
 import unittest
 from unittest.mock import patch
 
 from jarvis.tools.macos import MacOSTools
-
 from macos_tools_fakes import (
     FakeCompletedProcess,
     MacOSToolsTestBase,
@@ -252,7 +252,7 @@ class MacOSToolsAppsSystemTest(MacOSToolsTestBase):
                 "-e",
                 (
                     'tell application "System Events" '
-                    'to key code 12 using {control down, command down}'
+                    "to key code 12 using {control down, command down}"
                 ),
             ],
             capture_output=True,

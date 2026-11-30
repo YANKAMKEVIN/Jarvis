@@ -7,6 +7,7 @@ stays the public entry point: ``ToolRegistry``, ``create_live_registry``,
 ``create_live_tools``, ``SAFE_MODE_ALLOWED`` and ``DIRECT_PROMPT_APPS`` are
 importable from here as before.
 """
+
 import asyncio  # noqa: F401 -- tests patch "jarvis.live.registry.asyncio.to_thread"
 import functools
 from typing import Any
@@ -92,13 +93,12 @@ class ToolRegistry(ToolResultDebug, RegistryRuntime):
         # also gets web_answer, a blocking web search kept out of the voice
         # tool set (the voice uses the background search_the_web instead).
         self.planner_tools = [tool for tool in tools if tool.info.name != "dance_avatar"] + [
-            self._guard_read_only(built[name]) for name in PLANNER_ONLY_TOOLS]
+            self._guard_read_only(built[name]) for name in PLANNER_ONLY_TOOLS
+        ]
         if not hasattr(self, "desktop_gate"):
             self.desktop_gate = DesktopGate()
         self.tasks = TaskManager(
-            lambda: PlannerEngine(
-                self.planner_model or build_planner_model(), self.planner_tools
-            ),
+            lambda: PlannerEngine(self.planner_model or build_planner_model(), self.planner_tools),
             on_finished=self._on_task_finished,
             desktop_gate=self.desktop_gate,
         )

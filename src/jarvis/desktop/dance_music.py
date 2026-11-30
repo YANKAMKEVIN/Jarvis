@@ -3,10 +3,11 @@ and a plucked arpeggio at 120 bpm, mono PCM16 at the voice output rate. Kept
 quiet (well under Jarvis's voice) and faded in and out like the dance itself.
 No audio file ships with Jarvis, and nothing is downloaded.
 """
+
+import random
 from array import array
 from functools import lru_cache
 from math import exp, pi, sin
-import random
 
 BPM = 120
 PEAK = 5200  # Speech peaks far higher; the loop stays a background.
@@ -43,11 +44,15 @@ def dance_track(seconds, rate):
         bass = sin(2 * pi * root * t_beat) * exp(-t_beat * 5)
         # Arpeggio on eighths, cycling through the bar's chord.
         note = arpeggio[(n // eighth) % len(arpeggio)]
-        pluck = (sin(2 * pi * note * t_eighth)
-                 + 0.3 * sin(4 * pi * note * t_eighth)) * exp(-t_eighth * 14)
+        pluck = (sin(2 * pi * note * t_eighth) + 0.3 * sin(4 * pi * note * t_eighth)) * exp(
+            -t_eighth * 14
+        )
         # Hi-hat: a tiny noise burst on the off-beat.
-        hat = (noise.uniform(-1, 1) * exp(-(in_beat - eighth) / rate * 60)
-               if in_beat >= eighth else 0.0)
+        hat = (
+            noise.uniform(-1, 1) * exp(-(in_beat - eighth) / rate * 60)
+            if in_beat >= eighth
+            else 0.0
+        )
         value = 0.45 * kick + 0.3 * bass + 0.22 * pluck + 0.08 * hat
         envelope = min(1.0, n / fade, (total - n) / fade) if fade else 1.0
         samples.append(int(max(-1.0, min(1.0, value)) * PEAK * envelope))

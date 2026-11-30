@@ -3,6 +3,7 @@
 Built by ``build(registry)``; ``jarvis.live.registry`` assembles every
 toolset into the voice and planner tool lists.
 """
+
 import asyncio
 from typing import TYPE_CHECKING, Any
 
@@ -26,6 +27,7 @@ def _tasks(registry: "ToolRegistry") -> "TaskManager":
 
 def build(registry: "ToolRegistry") -> dict[str, Any]:
     """Return this group's tools by name, bound to ``registry``."""
+
     @function_tool(
         name="run_task",
         description=(
@@ -103,7 +105,10 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         steps = [{"tool": name_, "target": None} for name_ in tool_names]
         async with registry.memory_lock:
             result = await asyncio.to_thread(
-                registry.memory.save_procedure, name, steps, "user",
+                registry.memory.save_procedure,
+                name,
+                steps,
+                "user",
             )
         registry._debug_tool_result("save_task_procedure", result)
         return result.to_livekit_dict()
@@ -154,10 +159,13 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
             row = await asyncio.to_thread(registry.macro_store.save, name, goal)
         except MacroError as error:
             return ToolResult.failure(
-                action="save_macro", message=error.message, error_code=error.code,
+                action="save_macro",
+                message=error.message,
+                error_code=error.code,
             ).to_livekit_dict()
         return ToolResult.success(
-            action="save_macro", message=f"Macro « {row['name']} » enregistree.",
+            action="save_macro",
+            message=f"Macro « {row['name']} » enregistree.",
             name=row["name"],
         ).to_livekit_dict()
 
@@ -192,8 +200,10 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         rows = await asyncio.to_thread(registry.macro_store.list)
         macros = [{"name": r["name"], "goal": r["goal"]} for r in rows]
         return ToolResult.success(
-            action="list_macros", message=f"{len(macros)} macro(s) enregistree(s).",
-            macros=macros, count=len(macros),
+            action="list_macros",
+            message=f"{len(macros)} macro(s) enregistree(s).",
+            macros=macros,
+            count=len(macros),
         ).to_livekit_dict()
 
     @function_tool(
@@ -207,11 +217,14 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         deleted = await asyncio.to_thread(registry.macro_store.delete, name)
         if not deleted:
             return ToolResult.failure(
-                action="delete_macro", message=f"Aucune macro nommee « {name} ».",
+                action="delete_macro",
+                message=f"Aucune macro nommee « {name} ».",
                 error_code="macro_not_found",
             ).to_livekit_dict()
         return ToolResult.success(
-            action="delete_macro", message=f"Macro « {name} » supprimee.", name=name,
+            action="delete_macro",
+            message=f"Macro « {name} » supprimee.",
+            name=name,
         ).to_livekit_dict()
 
     return {

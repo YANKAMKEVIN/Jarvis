@@ -1,4 +1,5 @@
 """Publication dates of search results: parsing, normalization, temporal status."""
+
 import re
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
@@ -48,9 +49,7 @@ class TemporalMetadataMixin:
 
         if text.endswith("Z"):
             try:
-                return datetime.fromisoformat(
-                    text[:-1] + "+00:00"
-                )
+                return datetime.fromisoformat(text[:-1] + "+00:00")
             except ValueError:
                 return None
 
@@ -91,11 +90,7 @@ class TemporalMetadataMixin:
         results: list[SearchResult],
         current_date: date | None,
     ) -> None:
-        yesterday = (
-            current_date - timedelta(days=1)
-            if current_date is not None
-            else None
-        )
+        yesterday = current_date - timedelta(days=1) if current_date is not None else None
 
         for result in results:
             if result.normalized_datetime is None:

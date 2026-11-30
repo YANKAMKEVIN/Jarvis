@@ -1,10 +1,11 @@
 """Desktop stylesheet, small widget factories and the peek card."""
+
 from __future__ import annotations
+
+from importlib.resources import files as _resource_files
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QVBoxLayout
-from importlib.resources import files as _resource_files
-
 
 STYLE = """
 QWidget { background: transparent; color: #dce8f6; font-family: '.AppleSystemUIFont', 'Inter', 'DejaVu Sans'; font-size: 13px; }
@@ -76,7 +77,12 @@ QMenu::item { padding: 8px 20px; }
 QMenu::item:selected { background: #29435f; }
 QMenu::item:disabled { color: #7b91a6; }
 """
-STYLE += '\nQCheckBox::indicator:checked { image: url("'+str(_resource_files('jarvis.desktop').joinpath('assets','icons','check.svg'))+'"); }'
+STYLE += (
+    '\nQCheckBox::indicator:checked { image: url("'
+    + str(_resource_files("jarvis.desktop").joinpath("assets", "icons", "check.svg"))
+    + '"); }'
+)
+
 
 def label(text, name=None):
     widget = QLabel(text)
@@ -120,20 +126,21 @@ def section(title, parent):
 
 class PeekCard(QFrame):
     """Preview of the latest result card under the orb; the whole card opens Cartes."""
+
     clicked = Signal()
 
     def __init__(self):
         super().__init__()
-        self.setObjectName('peek')
+        self.setObjectName("peek")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-        self.setToolTip('Ouvrir cette carte')
+        self.setToolTip("Ouvrir cette carte")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 10, 16, 11)
         layout.setSpacing(3)
-        self.title = label('', 'peekTitle')
+        self.title = label("", "peekTitle")
         self.title.setWordWrap(False)
-        self.summary = label('', 'subtitle')
+        self.summary = label("", "subtitle")
         self.summary.setMaximumHeight(self.summary.fontMetrics().lineSpacing() * 2 + 2)
         for widget in (self.title, self.summary):
             widget.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
@@ -144,10 +151,17 @@ class PeekCard(QFrame):
         self.title.setText(title)
         self.summary.setText(summary)
         self.summary.setVisible(bool(summary))
-        self.setAccessibleName('Dernière carte : ' + title + ('. ' + summary if summary else '') + ' Ouvrir les cartes.')
+        self.setAccessibleName(
+            "Dernière carte : "
+            + title
+            + (". " + summary if summary else "")
+            + " Ouvrir les cartes."
+        )
 
     def mouseReleaseEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton and self.rect().contains(event.position().toPoint()):
+        if event.button() == Qt.MouseButton.LeftButton and self.rect().contains(
+            event.position().toPoint()
+        ):
             self.clicked.emit()
             event.accept()
         else:

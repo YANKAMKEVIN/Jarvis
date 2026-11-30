@@ -1,14 +1,15 @@
 """Interaction: search-field recovery, open-and-type variants and step privacy."""
+
 import unittest
 
 from interaction_fakes import (
-    success,
-    failure,
-    RecordingApps,
-    RecordingWindows,
-    RecordingUI,
-    RecordingKeyboard,
     InteractionCapabilityTestBase,
+    RecordingApps,
+    RecordingKeyboard,
+    RecordingUI,
+    RecordingWindows,
+    failure,
+    success,
 )
 
 
@@ -71,9 +72,7 @@ class InteractionFocusRecoveryTest(InteractionCapabilityTestBase):
             ],
         )
         self.assertEqual(keyboard.calls, [("type_text", "OpenAI")])
-        self.assertIn("focus_ui_element_recovery", [
-            step["name"] for step in result.data["steps"]
-        ])
+        self.assertIn("focus_ui_element_recovery", [step["name"] for step in result.data["steps"]])
 
     def test_focus_app_ui_and_type_recovery_finds_unique_ax_search_field(self):
         ui = RecordingUI(
@@ -302,9 +301,13 @@ class InteractionFocusRecoveryTest(InteractionCapabilityTestBase):
         self.assertEqual(ui.calls, [])  # no AX inspection/focus at all
 
     def test_open_app_and_type_stops_on_active_window_mismatch(self):
-        windows = RecordingWindows(active_result=success(
-            "get_active_window", target_app="JARVIS", window_title="Chat",
-        ))
+        windows = RecordingWindows(
+            active_result=success(
+                "get_active_window",
+                target_app="JARVIS",
+                window_title="Chat",
+            )
+        )
         keyboard = RecordingKeyboard()
         capability = self.make_capability(windows=windows, keyboard=keyboard)
 

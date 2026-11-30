@@ -27,7 +27,6 @@ from html.parser import HTMLParser
 from jarvis.knowledge.models import SearchMode, SearchResult
 from jarvis.knowledge.searxng import SearXNGError
 
-
 GOOGLE_NEWS_RSS = "https://news.google.com/rss/search"
 DUCKDUCKGO_HTML = "https://html.duckduckgo.com/html/"
 
@@ -61,9 +60,9 @@ class KeylessWebProvider:
         self._resolve = resolver or socket.getaddrinfo
         # The default opener re-checks every redirect target: a public page must not be
         # able to bounce the reader to a local service.
-        self._open = opener or urllib.request.build_opener(
-            _PublicRedirectHandler(self._resolve)
-        ).open
+        self._open = (
+            opener or urllib.request.build_opener(_PublicRedirectHandler(self._resolve)).open
+        )
         self.timeout = float(timeout)
         self.lang = lang
         self.region = region
@@ -98,7 +97,7 @@ class KeylessWebProvider:
             root = ET.fromstring(body)
         except ET.ParseError as error:
             raise SearXNGError("La réponse du moteur d’actualités est illisible.") from error
-        if root.tag.rsplit('}', 1)[-1] != 'rss':
+        if root.tag.rsplit("}", 1)[-1] != "rss":
             raise SearXNGError("Le moteur d’actualités n’a pas fourni de flux RSS.")
 
         results: list[SearchResult] = []
@@ -140,7 +139,9 @@ class KeylessWebProvider:
             parser.feed(body.decode("utf-8", errors="replace"))
         except Exception as error:
             raise SearXNGError("La réponse du moteur de recherche est illisible.") from error
-        if not parser.results and not any(marker in body.lower() for marker in (b'no-results', b'no results found')):
+        if not parser.results and not any(
+            marker in body.lower() for marker in (b"no-results", b"no results found")
+        ):
             raise SearXNGError("Le moteur n’a pas fourni une page de résultats exploitable.")
         results: list[SearchResult] = []
         for title, url, snippet in parser.results:
@@ -182,7 +183,7 @@ class KeylessWebProvider:
         try:
             with self._open(request, timeout=self.timeout) as response:
                 return response.read(MAX_RESPONSE_BYTES)
-        except (TimeoutError, socket.timeout) as error:
+        except TimeoutError as error:
             raise SearXNGError("La recherche web a expire.") from error
         except urllib.error.URLError as error:
             raise SearXNGError("La source web est inaccessible.") from error
@@ -282,10 +283,39 @@ _NON_TEXT_TAGS = frozenset({"script", "style", "noscript", "template"})
 # A boundary between these is a word boundary, even with no whitespace in the markup.
 _BLOCK_TAGS = frozenset(
     {
-        "address", "article", "aside", "blockquote", "br", "dd", "div", "dl", "dt",
-        "figcaption", "figure", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header",
-        "hr", "li", "main", "nav", "ol", "p", "pre", "section", "table", "td", "th",
-        "title", "tr", "ul",
+        "address",
+        "article",
+        "aside",
+        "blockquote",
+        "br",
+        "dd",
+        "div",
+        "dl",
+        "dt",
+        "figcaption",
+        "figure",
+        "footer",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "header",
+        "hr",
+        "li",
+        "main",
+        "nav",
+        "ol",
+        "p",
+        "pre",
+        "section",
+        "table",
+        "td",
+        "th",
+        "title",
+        "tr",
+        "ul",
     }
 )
 
@@ -334,7 +364,7 @@ class _DuckDuckGoResultParser(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if self._in_snippet:
-            if tag not in {'br', 'img', 'hr', 'input', 'meta', 'link'}:
+            if tag not in {"br", "img", "hr", "input", "meta", "link"}:
                 self._snippet_depth += 1
             return
         attributes = {key: value or "" for key, value in attrs}
@@ -356,7 +386,7 @@ class _DuckDuckGoResultParser(HTMLParser):
             self.results.append((title, url, ""))
             self._pending_url = None
         elif self._in_snippet:
-            if tag in {'br', 'img', 'hr', 'input', 'meta', 'link'}:
+            if tag in {"br", "img", "hr", "input", "meta", "link"}:
                 return
             self._snippet_depth -= 1
             if self._snippet_depth > 0:

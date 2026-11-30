@@ -1,6 +1,6 @@
 """AppleScript/JXA execution and parsing shared by every macOS tool group."""
-import subprocess
 
+import subprocess
 
 SUPPORTED_MEDIA_APPS = ("Music", "Spotify")
 MEDIA_OBSERVATION_ATTEMPTS = 3

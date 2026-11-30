@@ -1,5 +1,5 @@
-from dataclasses import dataclass, field
 import os
+from dataclasses import dataclass, field
 
 from jarvis.brain import Brain
 from jarvis.intents import create_intent
@@ -30,16 +30,10 @@ class CommandExecutor:
         knowledge_service=None,
     ):
         self.brain = brain if brain is not None else Brain()
-        self.security = (
-            security
-            if security is not None
-            else SecurityManager()
-        )
+        self.security = security if security is not None else SecurityManager()
         self.tools = tools if tools is not None else MacOSTools()
         self.knowledge_service = (
-            knowledge_service
-            if knowledge_service is not None
-            else KnowledgeService(self.brain)
+            knowledge_service if knowledge_service is not None else KnowledgeService(self.brain)
         )
 
     def execute(
@@ -67,9 +61,7 @@ class CommandExecutor:
                 answer.message,
                 request_type=RequestType.KNOWLEDGE,
                 requires_external_knowledge=answer.requires_external_knowledge,
-                external_knowledge_retrieved=(
-                    answer.external_knowledge_retrieved
-                ),
+                external_knowledge_retrieved=(answer.external_knowledge_retrieved),
                 sources=answer.sources,
             )
 
@@ -363,4 +355,3 @@ class CommandExecutor:
             print(f"{key}: {value}")
 
         print("==================================================")
-

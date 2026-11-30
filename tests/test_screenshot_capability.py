@@ -76,12 +76,14 @@ class ScreenshotScreenTest(unittest.TestCase):
         self.assertEqual(tools.calls, [("capture_screen", None, None)])
 
     def test_capture_screen_unconfirmed_is_flagged(self):
-        tools = FakeScreenTools(result={
-            "path": "/out/shot.png",
-            "bytes": 0,
-            "command_executed": True,
-            "state_confirmed": False,
-        })
+        tools = FakeScreenTools(
+            result={
+                "path": "/out/shot.png",
+                "bytes": 0,
+                "command_executed": True,
+                "state_confirmed": False,
+            }
+        )
         capability = ScreenshotCapability(screen_tools=tools, windows=FakeWindows())
 
         result = capability.capture_screen()

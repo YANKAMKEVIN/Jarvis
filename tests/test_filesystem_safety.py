@@ -1,13 +1,13 @@
 """Filesystem tools: home boundary, credentials, executables, confirmations and aliases."""
+
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from jarvis.tools.filesystem import FileSystemError
-
 from filesystem_fixtures import (
     FileSystemToolsTestBase,
 )
+from jarvis.tools.filesystem import FileSystemError
 
 
 class FileSystemSafetyTest(FileSystemToolsTestBase):
@@ -90,9 +90,7 @@ class FileSystemSafetyTest(FileSystemToolsTestBase):
         self.write_file("Documents/Cookies/recette.txt", "farine")
         self.write_file("Documents/environment.md", "notes")
 
-        self.assertEqual(
-            self.tools.read_text("Documents/Cookies/recette.txt")["text"], "farine"
-        )
+        self.assertEqual(self.tools.read_text("Documents/Cookies/recette.txt")["text"], "farine")
         self.assertEqual(self.tools.read_text("Documents/environment.md")["text"], "notes")
 
     def test_open_file_refuses_executable_types_without_running_open(self):
@@ -143,9 +141,7 @@ class FileSystemSafetyTest(FileSystemToolsTestBase):
         script = self.write_file("Downloads/tool.py")
         completed = Mock(returncode=0, stderr="", stdout="")
 
-        with patch(
-            "jarvis.tools.filesystem.subprocess.run", return_value=completed
-        ) as run:
+        with patch("jarvis.tools.filesystem.subprocess.run", return_value=completed) as run:
             result = self.tools.open_file(str(script), allow_script=True)
 
         self.assertEqual(run.call_args.args[0], ["open", str(script)])

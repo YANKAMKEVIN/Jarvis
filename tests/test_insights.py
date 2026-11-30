@@ -16,10 +16,21 @@ class Clock:
 
 
 def sample(ts, cpu=20.0, mem=50.0, disk=60.0):
-    return {"ts": ts, "cpu": cpu, "mem": mem, "mem_used": 8, "mem_total": 16,
-            "swap": 0.0, "disk": disk, "disk_used": 900_000_000_000,
-            "disk_total": 1_000_000_000_000, "net_sent": 0, "net_recv": 0,
-            "load1": 1.0, "battery": 80.0}
+    return {
+        "ts": ts,
+        "cpu": cpu,
+        "mem": mem,
+        "mem_used": 8,
+        "mem_total": 16,
+        "swap": 0.0,
+        "disk": disk,
+        "disk_used": 900_000_000_000,
+        "disk_total": 1_000_000_000_000,
+        "net_sent": 0,
+        "net_recv": 0,
+        "load1": 1.0,
+        "battery": 80.0,
+    }
 
 
 def fill(store, clock, **values):
@@ -106,8 +117,10 @@ def test_token_spike_against_own_baseline(tmp_path):
 
 def test_token_rule_needs_history_and_volume(tmp_path):
     clock = Clock()
-    short = [{"day": "2026-01-01", "total_tokens": 1_000_000},
-             {"day": today(clock), "total_tokens": 90_000_000}]
+    short = [
+        {"day": "2026-01-01", "total_tokens": 1_000_000},
+        {"day": today(clock), "total_tokens": 90_000_000},
+    ]
     d, _ = detector(tmp_path, clock, FakeUsage(short))
     assert d.token_insights() == []
     past = [{"day": f"2026-01-0{i}", "total_tokens": 100_000} for i in range(1, 8)]
@@ -147,6 +160,7 @@ def test_monitor_survives_detector_errors():
     class Boom:
         def scan(self, include_tokens=True):
             raise RuntimeError("db locked")
+
     assert InsightMonitor(Boom()).tick() == []
 
 

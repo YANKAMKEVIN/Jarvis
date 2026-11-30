@@ -1,12 +1,13 @@
 """Reading and observing window state through System Events."""
+
 import time
 
 from jarvis.tools.macos_base import (
-    AppleScriptRunner,
     WINDOW_READY_STABLE_OBSERVATIONS,
     WINDOW_RECORD_SEPARATOR,
     WINDOW_STATE_OBSERVATION_ATTEMPTS,
     WINDOW_STATE_OBSERVATION_INTERVAL_SECONDS,
+    AppleScriptRunner,
 )
 from jarvis.tools.macos_window_geometry import WindowGeometryMixin
 
@@ -28,76 +29,76 @@ class WindowStateMixin:
             app_name = self._validate_window_app_name(app_name)
             safe_name = self._escape_applescript(app_name)
             process_selector = f'application process "{safe_name}"'
-            missing_process_check = (
-                f'if not (exists {process_selector}) then error "Application introuvable: {safe_name}"'
-            )
+            missing_process_check = f'if not (exists {process_selector}) then error "Application introuvable: {safe_name}"'
         else:
             process_selector = "first application process whose frontmost is true"
             missing_process_check = ""
 
-        script = "\n".join([
-            'tell application "System Events"',
-            missing_process_check,
-            f"set target_process to {process_selector}",
-            'if not (exists windows of target_process) then error "Aucune fenetre manipulable."',
-            'set output_text to ""',
-            'set window_index to 0',
-            'repeat with candidate_window in windows of target_process',
-            'set window_index to window_index + 1',
-            'set role_value to ""',
-            'try',
-            'set role_value to value of attribute "AXRole" of candidate_window as text',
-            'end try',
-            'set subrole_value to ""',
-            'try',
-            'set subrole_value to value of attribute "AXSubrole" of candidate_window as text',
-            'end try',
-            'set title_value to ""',
-            'try',
-            'set title_value to name of candidate_window as text',
-            'end try',
-            'set main_value to false',
-            'try',
-            'set main_value to value of attribute "AXMain" of candidate_window',
-            'end try',
-            'set focused_value to false',
-            'try',
-            'set focused_value to value of attribute "AXFocused" of candidate_window',
-            'end try',
-            'set window_position to {0, 0}',
-            'try',
-            'set window_position to position of candidate_window',
-            'end try',
-            'set window_size to {0, 0}',
-            'try',
-            'set window_size to size of candidate_window',
-            'end try',
-            'set minimized_value to false',
-            'try',
-            'set minimized_value to value of attribute "AXMinimized" of candidate_window',
-            'end try',
-            'set fullscreen_value to false',
-            'try',
-            'set fullscreen_value to value of attribute "AXFullScreen" of candidate_window',
-            'end try',
-            f'set output_text to output_text & "{WINDOW_RECORD_SEPARATOR}" & linefeed & '
-            'name of target_process & linefeed & '
-            'frontmost of target_process & linefeed & '
-            'window_index & linefeed & '
-            'role_value & linefeed & '
-            'subrole_value & linefeed & '
-            'title_value & linefeed & '
-            'main_value & linefeed & '
-            'focused_value & linefeed & '
-            'item 1 of window_position & linefeed & '
-            'item 2 of window_position & linefeed & '
-            'item 1 of window_size & linefeed & '
-            'item 2 of window_size & linefeed & '
-            'minimized_value & linefeed & fullscreen_value & linefeed',
-            'end repeat',
-            'return output_text',
-            "end tell",
-        ])
+        script = "\n".join(
+            [
+                'tell application "System Events"',
+                missing_process_check,
+                f"set target_process to {process_selector}",
+                'if not (exists windows of target_process) then error "Aucune fenetre manipulable."',
+                'set output_text to ""',
+                "set window_index to 0",
+                "repeat with candidate_window in windows of target_process",
+                "set window_index to window_index + 1",
+                'set role_value to ""',
+                "try",
+                'set role_value to value of attribute "AXRole" of candidate_window as text',
+                "end try",
+                'set subrole_value to ""',
+                "try",
+                'set subrole_value to value of attribute "AXSubrole" of candidate_window as text',
+                "end try",
+                'set title_value to ""',
+                "try",
+                "set title_value to name of candidate_window as text",
+                "end try",
+                "set main_value to false",
+                "try",
+                'set main_value to value of attribute "AXMain" of candidate_window',
+                "end try",
+                "set focused_value to false",
+                "try",
+                'set focused_value to value of attribute "AXFocused" of candidate_window',
+                "end try",
+                "set window_position to {0, 0}",
+                "try",
+                "set window_position to position of candidate_window",
+                "end try",
+                "set window_size to {0, 0}",
+                "try",
+                "set window_size to size of candidate_window",
+                "end try",
+                "set minimized_value to false",
+                "try",
+                'set minimized_value to value of attribute "AXMinimized" of candidate_window',
+                "end try",
+                "set fullscreen_value to false",
+                "try",
+                'set fullscreen_value to value of attribute "AXFullScreen" of candidate_window',
+                "end try",
+                f'set output_text to output_text & "{WINDOW_RECORD_SEPARATOR}" & linefeed & '
+                "name of target_process & linefeed & "
+                "frontmost of target_process & linefeed & "
+                "window_index & linefeed & "
+                "role_value & linefeed & "
+                "subrole_value & linefeed & "
+                "title_value & linefeed & "
+                "main_value & linefeed & "
+                "focused_value & linefeed & "
+                "item 1 of window_position & linefeed & "
+                "item 2 of window_position & linefeed & "
+                "item 1 of window_size & linefeed & "
+                "item 2 of window_size & linefeed & "
+                "minimized_value & linefeed & fullscreen_value & linefeed",
+                "end repeat",
+                "return output_text",
+                "end tell",
+            ]
+        )
         output = self._run_osascript(script).stdout.splitlines()
 
         if output and output[0] != WINDOW_RECORD_SEPARATOR:
@@ -142,7 +143,7 @@ class WindowStateMixin:
                 index += 1
                 continue
 
-            fields = output[index + 1:index + 15]
+            fields = output[index + 1 : index + 15]
 
             if len(fields) < 14:
                 break
@@ -180,9 +181,7 @@ class WindowStateMixin:
     @classmethod
     def _select_window_candidate(cls, candidates: list[dict]) -> dict | None:
         compatible = [
-            candidate
-            for candidate in candidates
-            if cls._window_candidate_manipulable(candidate)
+            candidate for candidate in candidates if cls._window_candidate_manipulable(candidate)
         ]
 
         if not compatible:

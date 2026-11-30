@@ -1,37 +1,40 @@
 """Interaction: select-all + copy, clipboard observation and bounded retries."""
+
 import unittest
 
 from interaction_fakes import (
-    success,
-    failure,
-    RecordingKeyboard,
-    RecordingClipboard,
     InteractionCapabilityTestBase,
+    RecordingClipboard,
+    RecordingKeyboard,
+    failure,
+    success,
 )
 
 
 class InteractionSelectAllCopyTest(InteractionCapabilityTestBase):
     def test_select_all_and_copy_runs_hotkeys_in_order(self):
         keyboard = RecordingKeyboard()
-        clipboard = RecordingClipboard(results=[
-            success(
-                "get_clipboard_text",
-                has_text=False,
-                length=0,
-                returned_length=0,
-                truncated=False,
-                content_type="no_text_detected",
-            ),
-            success(
-                "get_clipboard_text",
-                has_text=True,
-                text="copied",
-                length=6,
-                returned_length=6,
-                truncated=False,
-                content_type="text",
-            ),
-        ])
+        clipboard = RecordingClipboard(
+            results=[
+                success(
+                    "get_clipboard_text",
+                    has_text=False,
+                    length=0,
+                    returned_length=0,
+                    truncated=False,
+                    content_type="no_text_detected",
+                ),
+                success(
+                    "get_clipboard_text",
+                    has_text=True,
+                    text="copied",
+                    length=6,
+                    returned_length=6,
+                    truncated=False,
+                    content_type="text",
+                ),
+            ]
+        )
         capability = self.make_capability(keyboard=keyboard, clipboard=clipboard)
 
         result = capability.select_all_and_copy()
@@ -127,10 +130,12 @@ class InteractionSelectAllCopyTest(InteractionCapabilityTestBase):
 
     def test_select_all_and_copy_does_not_confirm_when_after_read_fails(self):
         keyboard = RecordingKeyboard()
-        clipboard = RecordingClipboard(results=[
-            success("get_clipboard_text", has_text=False),
-            failure("get_clipboard_text", "clipboard_read_failed"),
-        ])
+        clipboard = RecordingClipboard(
+            results=[
+                success("get_clipboard_text", has_text=False),
+                failure("get_clipboard_text", "clipboard_read_failed"),
+            ]
+        )
         capability = self.make_capability(keyboard=keyboard, clipboard=clipboard)
 
         result = capability.select_all_and_copy()
@@ -141,10 +146,12 @@ class InteractionSelectAllCopyTest(InteractionCapabilityTestBase):
         self.assertFalse(result.data["clipboard_has_text"])
 
     def test_select_all_and_copy_reports_empty_clipboard_after_copy(self):
-        clipboard = RecordingClipboard(results=[
-            success("get_clipboard_text", has_text=False),
-            success("get_clipboard_text", has_text=False, length=0),
-        ])
+        clipboard = RecordingClipboard(
+            results=[
+                success("get_clipboard_text", has_text=False),
+                success("get_clipboard_text", has_text=False, length=0),
+            ]
+        )
         capability = self.make_capability(clipboard=clipboard)
 
         result = capability.select_all_and_copy()
@@ -155,10 +162,12 @@ class InteractionSelectAllCopyTest(InteractionCapabilityTestBase):
         self.assertFalse(result.data["clipboard_has_text"])
 
     def test_select_all_and_copy_does_not_confirm_identical_clipboard(self):
-        clipboard = RecordingClipboard(results=[
-            success("get_clipboard_text", has_text=True, text="same", length=4),
-            success("get_clipboard_text", has_text=True, text="same", length=4),
-        ])
+        clipboard = RecordingClipboard(
+            results=[
+                success("get_clipboard_text", has_text=True, text="same", length=4),
+                success("get_clipboard_text", has_text=True, text="same", length=4),
+            ]
+        )
         capability = self.make_capability(clipboard=clipboard)
 
         result = capability.select_all_and_copy()
@@ -172,10 +181,12 @@ class InteractionSelectAllCopyTest(InteractionCapabilityTestBase):
         self.assertFalse(result.data["new_copy_proven"])
 
     def test_select_all_and_copy_does_not_expose_clipboard_text(self):
-        clipboard = RecordingClipboard(results=[
-            success("get_clipboard_text", has_text=True, text="SECRET_OLD", length=10),
-            success("get_clipboard_text", has_text=True, text="SECRET_NEW", length=10),
-        ])
+        clipboard = RecordingClipboard(
+            results=[
+                success("get_clipboard_text", has_text=True, text="SECRET_OLD", length=10),
+                success("get_clipboard_text", has_text=True, text="SECRET_NEW", length=10),
+            ]
+        )
         capability = self.make_capability(clipboard=clipboard)
 
         result = capability.select_all_and_copy()
@@ -186,14 +197,19 @@ class InteractionSelectAllCopyTest(InteractionCapabilityTestBase):
         self.assertNotIn("SECRET_NEW", payload)
 
     def test_select_all_and_copy_retries_until_clipboard_observable(self):
-        clipboard = RecordingClipboard(results=[
-            success("get_clipboard_text", has_text=False),  # before
-            success("get_clipboard_text", has_text=False),  # after 1 (lagging)
-            success("get_clipboard_text", has_text=False),  # after 2 (lagging)
-            success(
-                "get_clipboard_text", has_text=True, text="copied", length=6,
-            ),  # after 3 (now observable)
-        ])
+        clipboard = RecordingClipboard(
+            results=[
+                success("get_clipboard_text", has_text=False),  # before
+                success("get_clipboard_text", has_text=False),  # after 1 (lagging)
+                success("get_clipboard_text", has_text=False),  # after 2 (lagging)
+                success(
+                    "get_clipboard_text",
+                    has_text=True,
+                    text="copied",
+                    length=6,
+                ),  # after 3 (now observable)
+            ]
+        )
         sleeps = []
         capability = self.make_capability(
             clipboard=clipboard,
@@ -213,10 +229,12 @@ class InteractionSelectAllCopyTest(InteractionCapabilityTestBase):
 
     def test_select_all_and_copy_clipboard_retry_is_bounded_when_always_empty(self):
         keyboard = RecordingKeyboard()
-        clipboard = RecordingClipboard(results=[
-            success("get_clipboard_text", has_text=False),  # before
-            success("get_clipboard_text", has_text=False),  # after (repeated)
-        ])
+        clipboard = RecordingClipboard(
+            results=[
+                success("get_clipboard_text", has_text=False),  # before
+                success("get_clipboard_text", has_text=False),  # after (repeated)
+            ]
+        )
         sleeps = []
         capability = self.make_capability(
             keyboard=keyboard,
@@ -240,12 +258,17 @@ class InteractionSelectAllCopyTest(InteractionCapabilityTestBase):
         )  # no second Command+C
 
     def test_select_all_and_copy_observes_immediately_without_sleeping(self):
-        clipboard = RecordingClipboard(results=[
-            success("get_clipboard_text", has_text=False),  # before
-            success(
-                "get_clipboard_text", has_text=True, text="copied", length=6,
-            ),  # after 1 (already observable)
-        ])
+        clipboard = RecordingClipboard(
+            results=[
+                success("get_clipboard_text", has_text=False),  # before
+                success(
+                    "get_clipboard_text",
+                    has_text=True,
+                    text="copied",
+                    length=6,
+                ),  # after 1 (already observable)
+            ]
+        )
         sleeps = []
         capability = self.make_capability(clipboard=clipboard, sleeper=sleeps.append)
 

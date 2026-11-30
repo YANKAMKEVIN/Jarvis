@@ -1,4 +1,5 @@
 """Shared fakes for the knowledge tests (SearXNG, sources, brains, executor)."""
+
 import json
 import unittest
 from datetime import date, datetime

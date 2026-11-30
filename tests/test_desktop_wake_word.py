@@ -6,14 +6,21 @@ import pytest
 
 from jarvis.desktop import live_runtime
 from jarvis.desktop.live_runtime import LiveRuntime
-from jarvis.desktop.wake_word import (Downsampler, WakeListener, WakeWordDetector, WakeWordUnavailable,
-                                      wake_idle_seconds, wake_threshold)
+from jarvis.desktop.wake_word import (
+    Downsampler,
+    WakeListener,
+    WakeWordDetector,
+    WakeWordUnavailable,
+    wake_idle_seconds,
+    wake_threshold,
+)
 
 BLOCK = bytes(960)  # 20 ms of 24 kHz PCM16, like the capture callback.
 
 
 class ScriptedEngine:
     """Stands in for openWakeWord: one score per 80 ms frame, no model, no audio."""
+
     frame_samples = 1280
 
     def __init__(self, scores):
@@ -74,6 +81,7 @@ def test_listener_queue_is_bounded_and_drops_oldest_audio():
 def test_listener_thread_stops_and_reports_engine_failure():
     def broken(block):
         raise RuntimeError("onnx")
+
     listener = WakeListener(NS(process=broken, reset=lambda: None))
     listener.start()
     listener.feed(BLOCK)
@@ -95,27 +103,48 @@ def test_tuning_variables_are_clamped(monkeypatch):
 
 # --- Audio gate (needs the Live SDK for MicrophoneInput frames) -------------
 
+
 class FakeStream:
-    def __init__(self, **kwargs): self.active = False
-    def start(self): self.active = True
-    def stop(self): self.active = False
-    def abort(self): self.active = False
-    def close(self): pass
+    def __init__(self, **kwargs):
+        self.active = False
+
+    def start(self):
+        self.active = True
+
+    def stop(self):
+        self.active = False
+
+    def abort(self):
+        self.active = False
+
+    def close(self):
+        pass
 
 
 class RecordingListener:
     def __init__(self):
         self.fed, self.on_wake, self.started, self.closed, self.resets = [], None, False, False, 0
-    def feed(self, block): self.fed.append(bytes(block))
-    def start(self): self.started = True
-    def reset(self): self.resets += 1
-    def close(self): self.closed = True
+
+    def feed(self, block):
+        self.fed.append(bytes(block))
+
+    def start(self):
+        self.started = True
+
+    def reset(self):
+        self.resets += 1
+
+    def close(self):
+        self.closed = True
 
 
 def gate():
     pytest.importorskip("livekit.agents")
     from jarvis.desktop.live_audio import LocalAudio
-    audio = LocalAudio(asyncio.new_event_loop(), NS(RawOutputStream=FakeStream, RawInputStream=FakeStream))
+
+    audio = LocalAudio(
+        asyncio.new_event_loop(), NS(RawOutputStream=FakeStream, RawInputStream=FakeStream)
+    )
     listener = RecordingListener()
     audio.attach_wake(listener)
     audio.open()
@@ -162,15 +191,26 @@ def test_wake_blip_does_not_trigger_half_duplex_but_other_cues_do():
 
 # --- Runtime -----------------------------------------------------------------
 
+
 class WakeSession:
     def __init__(self):
         self.input, self.output = NS(audio=None), NS(audio=None)
         self.handlers, self.replies = {}, []
-    def on(self, name, callback): self.handlers[name] = callback
-    async def start(self, **kwargs): self.handlers["agent_state_changed"](NS(new_state="listening"))
-    def generate_reply(self, **kwargs): self.replies.append(kwargs)
-    async def interrupt(self): pass
-    async def aclose(self): pass
+
+    def on(self, name, callback):
+        self.handlers[name] = callback
+
+    async def start(self, **kwargs):
+        self.handlers["agent_state_changed"](NS(new_state="listening"))
+
+    def generate_reply(self, **kwargs):
+        self.replies.append(kwargs)
+
+    async def interrupt(self):
+        pass
+
+    async def aclose(self):
+        pass
 
 
 class WakeAudio:
@@ -179,35 +219,68 @@ class WakeAudio:
         self.mic_open = self.asleep = self.closed = False
         self.wake = None
         self.cues, self.woke, self.order = [], False, []
+
     def attach_wake(self, listener):
-        self.order.append("attach"); self.wake = listener; self.asleep = True
+        self.order.append("attach")
+        self.wake = listener
+        self.asleep = True
+
     def open(self, microphone=True):
-        self.order.append("open"); self.mic_open = microphone
-    def set_microphone(self, enabled): self.mic_open = enabled
-    def sleep(self): self.asleep = True
+        self.order.append("open")
+        self.mic_open = microphone
+
+    def set_microphone(self, enabled):
+        self.mic_open = enabled
+
+    def sleep(self):
+        self.asleep = True
+
     def consume_wake(self):
         woke, self.woke = self.woke, False
         return woke
-    def hear_jarvis(self): self.asleep = False; self.woke = True
-    def play_cue(self, kind): self.cues.append(kind)
-    def clear_cue(self): pass
-    def close(self): self.closed = True; self.mic_open = False
+
+    def hear_jarvis(self):
+        self.asleep = False
+        self.woke = True
+
+    def play_cue(self, kind):
+        self.cues.append(kind)
+
+    def clear_cue(self):
+        pass
+
+    def close(self):
+        self.closed = True
+        self.mic_open = False
 
 
 class Closeable:
     closed = False
-    async def aclose(self): self.closed = True
+
+    async def aclose(self):
+        self.closed = True
 
 
 def wake_runtime(events, listener=None, wake_factory=None):
-    c = NS(session=WakeSession(), audio=WakeAudio(), model=Closeable(), assistant=NS(registry=Closeable()))
+    c = NS(
+        session=WakeSession(),
+        audio=WakeAudio(),
+        model=Closeable(),
+        assistant=NS(registry=Closeable()),
+    )
     options = []
+
     def factory(**kwargs):
         options.append(kwargs)
         return c
+
     listener = listener or NS(closed=False, failed=False, close=lambda: None)
-    runtime = LiveRuntime(events.append, factory=factory, prepare=lambda: None,
-                          wake_factory=wake_factory or (lambda: listener))
+    runtime = LiveRuntime(
+        events.append,
+        factory=factory,
+        prepare=lambda: None,
+        wake_factory=wake_factory or (lambda: listener),
+    )
     runtime.set_wake_word(True)
     return runtime, c, options
 
@@ -239,7 +312,9 @@ def test_wake_session_starts_asleep_silent_and_wakes_with_a_blip_only(monkeypatc
         assert last_state(events)["standby"] and last_state(events)["state"] == "muted"
         c.audio.hear_jarvis()
         await until(lambda: c.audio.cues == ["wake"])
-        await until(lambda: last_state(events)["state"] == "listening" and not last_state(events)["standby"])
+        await until(
+            lambda: last_state(events)["state"] == "listening" and not last_state(events)["standby"]
+        )
         assert not c.session.replies  # The user's own turn continues; Jarvis says nothing.
         clock[0] += 29
         await asyncio.sleep(0.1)
@@ -255,6 +330,7 @@ def test_wake_session_starts_asleep_silent_and_wakes_with_a_blip_only(monkeypatc
         await until(lambda: last_state(events)["standby"])
         runtime.stop()
         await asyncio.wait_for(task, 1)
+
     asyncio.run(scenario())
 
 
@@ -273,18 +349,22 @@ def test_unmute_in_wake_mode_returns_to_standby_not_to_gemini():
         assert c.audio.asleep
         runtime.stop()
         await asyncio.wait_for(task, 1)
+
     asyncio.run(scenario())
 
 
 def test_missing_detector_fails_closed_before_any_gemini_connection():
     async def scenario():
         events = []
+
         def unavailable():
             raise WakeWordUnavailable("Mot d’éveil indisponible.")
+
         runtime, c, options = wake_runtime(events, wake_factory=unavailable)
         await asyncio.wait_for(runtime.run(), 1)
         assert options == [] and not c.audio.order
         assert events[-1]["state"] == "error" and "Mot d’éveil" in events[-1]["message"]
+
     asyncio.run(scenario())
 
 
@@ -299,6 +379,7 @@ def test_detector_crash_ends_the_session_instead_of_opening_the_microphone():
         await asyncio.wait_for(task, 1)
         assert c.audio.closed and c.audio.asleep
         assert events[-1]["state"] == "error" and "mot d’éveil" in events[-1]["message"]
+
     asyncio.run(scenario())
 
 
@@ -314,4 +395,5 @@ def test_push_to_talk_takes_precedence_over_wake_mode():
         assert not loaded and options == [{}] and c.audio.order == ["open"]
         runtime.stop()
         await asyncio.wait_for(task, 1)
+
     asyncio.run(scenario())

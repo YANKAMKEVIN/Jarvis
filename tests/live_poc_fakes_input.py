@@ -1,4 +1,5 @@
 """Recording fakes of filesystem, clipboard, keyboard and mouse for the Live POC tests."""
+
 from jarvis.capabilities.results import ToolResult
 
 

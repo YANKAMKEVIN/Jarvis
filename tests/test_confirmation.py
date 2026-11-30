@@ -1,5 +1,4 @@
 import unittest
-
 from types import SimpleNamespace
 
 from jarvis.live.confirmation import (

@@ -50,23 +50,25 @@ activity_journal.default_activity_db_path = lambda: _TEST_ROOT / "activity.db"
 # alive across cases. Global stylesheet changes then repolished every old
 # window, making the suite order-dependent and progressively slower.
 import sys
+
 import pytest
 
 
 @pytest.fixture(autouse=True)
 def dispose_test_windows():
-    widgets = sys.modules.get('PySide6.QtWidgets')
+    widgets = sys.modules.get("PySide6.QtWidgets")
     app = widgets.QApplication.instance() if widgets else None
     existing_windows = tuple(app.topLevelWidgets()) if app else ()
     existing = {id(window) for window in existing_windows}
-    previous_experience = getattr(app, '_jarvis_experience', None) if app else None
+    previous_experience = getattr(app, "_jarvis_experience", None) if app else None
     yield
-    widgets = sys.modules.get('PySide6.QtWidgets')
+    widgets = sys.modules.get("PySide6.QtWidgets")
     app = widgets.QApplication.instance() if widgets else None
     if app is None:
         return
     from PySide6.QtCore import QCoreApplication, QEvent
-    experience = getattr(app, '_jarvis_experience', None)
+
+    experience = getattr(app, "_jarvis_experience", None)
     if experience is not None and experience is not previous_experience:
         experience.close()
         app._jarvis_experience = None
@@ -90,8 +92,9 @@ STARTUP_CEILING = 120
 
 
 def _run_after_ready(args, *, env, marker, timeout, startup_timeout=STARTUP_CEILING):
-    process = subprocess.Popen(args, env=env, stdout=subprocess.PIPE,
-                               stderr=subprocess.PIPE, text=True)
+    process = subprocess.Popen(
+        args, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+    )
     stdout, stderr, ready = [], [], threading.Event()
 
     def read_stdout():
@@ -100,8 +103,10 @@ def _run_after_ready(args, *, env, marker, timeout, startup_timeout=STARTUP_CEIL
             if line.strip() == marker:
                 ready.set()
 
-    readers = [threading.Thread(target=read_stdout, daemon=True),
-               threading.Thread(target=lambda: stderr.extend(process.stderr), daemon=True)]
+    readers = [
+        threading.Thread(target=read_stdout, daemon=True),
+        threading.Thread(target=lambda: stderr.extend(process.stderr), daemon=True),
+    ]
     for reader in readers:
         reader.start()
     try:
@@ -117,7 +122,7 @@ def _run_after_ready(args, *, env, marker, timeout, startup_timeout=STARTUP_CEIL
     finally:
         for reader in readers:
             reader.join(5)
-    return subprocess.CompletedProcess(args, process.returncode, ''.join(stdout), ''.join(stderr))
+    return subprocess.CompletedProcess(args, process.returncode, "".join(stdout), "".join(stderr))
 
 
 @pytest.fixture

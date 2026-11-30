@@ -4,19 +4,40 @@ import time
 import pytest
 
 from jarvis.usage.store import (
-    UsageStore, decode_project, estimate_cost, model_family, project_label,
+    UsageStore,
+    decode_project,
+    estimate_cost,
+    model_family,
+    project_label,
 )
 
 
-def _line(uuid, model="claude-opus-4-8", ts="2026-10-02T07:44:50.000Z",
-          inp=10, out=20, cc=100, cr=200, thinking=5, session="s1",
-          type_="assistant", with_usage=True):
-    rec = {"type": type_, "uuid": uuid, "timestamp": ts, "sessionId": session,
-           "message": {"model": model}}
+def _line(
+    uuid,
+    model="claude-opus-4-8",
+    ts="2026-10-02T07:44:50.000Z",
+    inp=10,
+    out=20,
+    cc=100,
+    cr=200,
+    thinking=5,
+    session="s1",
+    type_="assistant",
+    with_usage=True,
+):
+    rec = {
+        "type": type_,
+        "uuid": uuid,
+        "timestamp": ts,
+        "sessionId": session,
+        "message": {"model": model},
+    }
     if with_usage:
         rec["message"]["usage"] = {
-            "input_tokens": inp, "output_tokens": out,
-            "cache_creation_input_tokens": cc, "cache_read_input_tokens": cr,
+            "input_tokens": inp,
+            "output_tokens": out,
+            "cache_creation_input_tokens": cc,
+            "cache_read_input_tokens": cr,
             "output_tokens_details": {"thinking_tokens": thinking},
             "server_tool_use": {"web_search_requests": 1, "web_fetch_requests": 0},
         }
@@ -40,6 +61,7 @@ def store(tmp_path):
 
 
 # --- pure helpers -----------------------------------------------------------
+
 
 def test_decode_and_label():
     assert decode_project("-Users-kevinyankam-dev-Jarvis") == "/Users/kevinyankam/dev/Jarvis"
@@ -90,15 +112,20 @@ def test_estimate_cost_is_positive_and_family_scaled():
 
 # --- ingestion --------------------------------------------------------------
 
+
 def test_ingest_counts_only_assistant_usage(store):
     s, projects = store
-    _write(projects, "-tmp-proj", [
-        _line("a"),
-        _line("u", type_="user", with_usage=False),      # user turn: skipped
-        _line("syn", model="<synthetic>"),               # synthetic: skipped
-        "not json at all\n",                             # malformed: skipped
-        _line("b"),
-    ])
+    _write(
+        projects,
+        "-tmp-proj",
+        [
+            _line("a"),
+            _line("u", type_="user", with_usage=False),  # user turn: skipped
+            _line("syn", model="<synthetic>"),  # synthetic: skipped
+            "not json at all\n",  # malformed: skipped
+            _line("b"),
+        ],
+    )
     result = s.ingest()
     assert result.new_events == 2
     assert result.files_read == 1
@@ -128,14 +155,15 @@ def test_partial_final_line_is_not_consumed_until_complete(store):
     with f.open("w") as fh:
         fh.write(full)
         fh.write(_line("b").rstrip("\n"))  # no trailing newline yet
-    assert s.ingest().new_events == 1       # only the complete line
+    assert s.ingest().new_events == 1  # only the complete line
     with f.open("a") as fh:
-        fh.write("\n")                       # the second line is now complete
+        fh.write("\n")  # the second line is now complete
     assert s.ingest().new_events == 1
     assert s.totals()["events"] == 2
 
 
 # --- queries ----------------------------------------------------------------
+
 
 def test_totals_sums_every_component(store):
     s, projects = store
@@ -151,10 +179,14 @@ def test_totals_sums_every_component(store):
 
 def test_by_model_and_cost(store):
     s, projects = store
-    _write(projects, "-tmp-proj", [
-        _line("a", model="claude-opus-4-8"),
-        _line("b", model="claude-sonnet-5"),
-    ])
+    _write(
+        projects,
+        "-tmp-proj",
+        [
+            _line("a", model="claude-opus-4-8"),
+            _line("b", model="claude-sonnet-5"),
+        ],
+    )
     s.ingest()
     rows = s.by_model()
     by = {r["model"]: r for r in rows}
@@ -174,10 +206,14 @@ def test_by_project_groups_by_label(store):
 
 def test_by_day_window(store):
     s, projects = store
-    _write(projects, "-tmp-proj", [
-        _line("a", ts="2026-10-01T10:00:00.000Z"),
-        _line("b", ts="2026-10-02T10:00:00.000Z"),
-    ])
+    _write(
+        projects,
+        "-tmp-proj",
+        [
+            _line("a", ts="2026-10-01T10:00:00.000Z"),
+            _line("b", ts="2026-10-02T10:00:00.000Z"),
+        ],
+    )
     s.ingest()
     end = time.mktime(time.strptime("2026-10-02 23:00", "%Y-%m-%d %H:%M"))
     days = s.by_day(days=7, until=end)
@@ -186,11 +222,15 @@ def test_by_day_window(store):
 
 def test_recent_sessions_aggregate_and_order(store):
     s, projects = store
-    _write(projects, "-tmp-Alpha", [
-        _line("a", ts="2026-10-01T10:00:00.000Z", session="s_old"),
-        _line("b", ts="2026-10-05T10:00:00.000Z", session="s_new"),
-        _line("c", ts="2026-10-05T10:05:00.000Z", session="s_new"),
-    ])
+    _write(
+        projects,
+        "-tmp-Alpha",
+        [
+            _line("a", ts="2026-10-01T10:00:00.000Z", session="s_old"),
+            _line("b", ts="2026-10-05T10:00:00.000Z", session="s_new"),
+            _line("c", ts="2026-10-05T10:05:00.000Z", session="s_new"),
+        ],
+    )
     s.ingest()
     rows = s.recent_sessions(limit=10)
     assert [r["session"] for r in rows] == ["s_new", "s_old"]  # most recent first
@@ -201,10 +241,11 @@ def test_recent_sessions_aggregate_and_order(store):
 
 def test_recent_sessions_limit(store):
     s, projects = store
-    _write(projects, "-tmp-Alpha", [
-        _line(f"u{i}", ts=f"2026-10-0{i}T10:00:00.000Z", session=f"s{i}")
-        for i in range(1, 5)
-    ])
+    _write(
+        projects,
+        "-tmp-Alpha",
+        [_line(f"u{i}", ts=f"2026-10-0{i}T10:00:00.000Z", session=f"s{i}") for i in range(1, 5)],
+    )
     s.ingest()
     assert len(s.recent_sessions(limit=2)) == 2
 

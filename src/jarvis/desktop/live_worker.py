@@ -1,6 +1,9 @@
 """Qt bridge; asyncio and all Live SDK objects stay on this worker thread."""
+
 import asyncio
+
 from PySide6.QtCore import QThread, Signal
+
 from jarvis.desktop.live_runtime import LiveRuntime
 
 
@@ -15,8 +18,14 @@ class LiveWorker(QThread):
         try:
             asyncio.run(self.runtime.run())
         except Exception:
-            self.event.emit({"type": "state", "state": "error", "mic_open": False,
-                "message": "La session vocale n’a pas pu se fermer correctement. Vérifiez les actions en cours avant de réessayer."})
+            self.event.emit(
+                {
+                    "type": "state",
+                    "state": "error",
+                    "mic_open": False,
+                    "message": "La session vocale n’a pas pu se fermer correctement. Vérifiez les actions en cours avant de réessayer.",
+                }
+            )
 
     def stop(self):
         self.runtime.stop()
@@ -24,7 +33,7 @@ class LiveWorker(QThread):
     def set_muted(self, muted):
         self.runtime.set_muted(muted)
 
-    def set_push_to_talk(self,enabled):
+    def set_push_to_talk(self, enabled):
         self.runtime.set_push_to_talk(enabled)
 
     def set_wake_word(self, enabled):
@@ -36,7 +45,7 @@ class LiveWorker(QThread):
     def interrupt(self):
         self.runtime.interrupt()
 
-    def run_routine(self,name):
+    def run_routine(self, name):
         return self.runtime.run_routine(name)
 
     def announce(self, message):
@@ -65,4 +74,3 @@ class LiveWorker(QThread):
 
     def set_devices(self, input_choice, output_choice):
         self.runtime.set_devices(input_choice, output_choice)
-

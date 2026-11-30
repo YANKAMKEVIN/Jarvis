@@ -1,4 +1,5 @@
 """Recovery of UI focus when the requested element is not found."""
+
 from __future__ import annotations
 
 import re
@@ -19,11 +20,13 @@ class InteractionRecoveryMixin:
         steps: list[dict[str, Any]],
     ) -> ToolResult:
         inspected = self.ui_accessibility.inspect_ui(max_depth=6, max_elements=150)
-        steps.append(self._step(
-            "inspect_ui_recovery",
-            inspected,
-            recovery_attempted=True,
-        ))
+        steps.append(
+            self._step(
+                "inspect_ui_recovery",
+                inspected,
+                recovery_attempted=True,
+            )
+        )
 
         if not inspected.ok:
             return inspected
@@ -72,14 +75,16 @@ class InteractionRecoveryMixin:
 
         recovered_label = self._candidate_label(candidates[0])
         recovered = self.ui_accessibility.focus_ui_element(recovered_label, role)
-        steps.append(self._step(
-            "focus_ui_element_recovery",
-            recovered,
-            query_length=self._safe_len(recovered_label),
-            role=role,
-            recovery_attempted=True,
-            recovery_succeeded=recovered.ok and recovered.data.get("state_confirmed") is True,
-        ))
+        steps.append(
+            self._step(
+                "focus_ui_element_recovery",
+                recovered,
+                query_length=self._safe_len(recovered_label),
+                role=role,
+                recovery_attempted=True,
+                recovery_succeeded=recovered.ok and recovered.data.get("state_confirmed") is True,
+            )
+        )
         return recovered
 
     def _recovery_candidates(

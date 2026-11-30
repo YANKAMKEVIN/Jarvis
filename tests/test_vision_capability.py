@@ -87,9 +87,7 @@ class VisionCapabilityTest(unittest.TestCase):
         ):
             with self.subTest(alias=alias):
                 shot = FakeScreenshot()
-                capability = VisionCapability(
-                    screenshot=shot, vision_tools=FakeVisionTools()
-                )
+                capability = VisionCapability(screenshot=shot, vision_tools=FakeVisionTools())
 
                 result = capability.describe_screen(target=alias)
 
@@ -109,9 +107,13 @@ class VisionCapabilityTest(unittest.TestCase):
         self.assertEqual(vision.calls, [])
 
     def test_capture_failure_skips_analysis(self):
-        shot = FakeScreenshot(window=ToolResult.failure(
-            action="capture_window", message="echec", error_code="capture_failed",
-        ))
+        shot = FakeScreenshot(
+            window=ToolResult.failure(
+                action="capture_window",
+                message="echec",
+                error_code="capture_failed",
+            )
+        )
         vision = FakeVisionTools()
         capability = VisionCapability(screenshot=shot, vision_tools=vision)
 
@@ -151,16 +153,12 @@ class VisionCapabilityTest(unittest.TestCase):
         result = capability.ask_about_screen("Quelle temperature est affichee ?")
 
         self.assertTrue(result.ok)
-        self.assertEqual(
-            result.data["question_length"], len("Quelle temperature est affichee ?")
-        )
+        self.assertEqual(result.data["question_length"], len("Quelle temperature est affichee ?"))
         self.assertIn("Quelle temperature", vision.calls[0][1])
 
     def test_vision_error_propagates(self):
         shot = FakeScreenshot()
-        vision = FakeVisionTools(
-            error=VisionError("trop lourde", code="image_too_large")
-        )
+        vision = FakeVisionTools(error=VisionError("trop lourde", code="image_too_large"))
         capability = VisionCapability(screenshot=shot, vision_tools=vision)
 
         result = capability.describe_screen()

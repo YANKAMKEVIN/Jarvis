@@ -90,7 +90,8 @@ class ReminderToolsTest(unittest.TestCase):
         tmp = tempfile.mkdtemp()
         store = ReminderStore(path=Path(tmp) / "reminders.db")
         registry = create_live_registry(
-            reminder_store=store, memory_capability=FakeMemory(),
+            reminder_store=store,
+            memory_capability=FakeMemory(),
         )
         return {t.info.name: t for t in registry.livekit_tools()}, store
 

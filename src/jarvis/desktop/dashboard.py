@@ -12,18 +12,41 @@ loaders read the stores on a background thread.
 from __future__ import annotations
 
 import time
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
-from PySide6.QtCore import QObject, QThread, QTimer, Qt, Signal
+from PySide6.QtCore import QObject, Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import (
-    QFrame, QGridLayout, QLabel, QMainWindow, QScrollArea, QTabWidget, QVBoxLayout, QWidget,
+    QFrame,
+    QGridLayout,
+    QLabel,
+    QMainWindow,
+    QScrollArea,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
 )
 
 from jarvis.capabilities.usage import _human
 from jarvis.desktop.charts import (
-    METRICS_REFRESH_MS, MetricsWindow, UsageWindow, _ACCENTS, _ALERT, _BG, _MUTED, _PANEL,
-    _TEXT, _UP, _cards_row, _dashboard_root, _gauges, _panel, _stat_card, _swatch,
-    plain_label, updated_text,
+    _ACCENTS,
+    _ALERT,
+    _BG,
+    _MUTED,
+    _PANEL,
+    _TEXT,
+    _UP,
+    METRICS_REFRESH_MS,
+    MetricsWindow,
+    UsageWindow,
+    _cards_row,
+    _dashboard_root,
+    _gauges,
+    _panel,
+    _stat_card,
+    _swatch,
+    plain_label,
+    updated_text,
 )
 
 DAY = 24 * 3600
@@ -42,7 +65,7 @@ _MISSION_STATUS = {
 
 
 def ago(seconds: float) -> str:
-    """"il y a 5 min", "hier"… for lists of past events."""
+    """ "il y a 5 min", "hier"… for lists of past events."""
     seconds = max(0, int(seconds))
     if seconds < 60:
         return "à l'instant"
@@ -71,8 +94,9 @@ def pretty_tool(name: str) -> str:
     return text[:1].upper() + text[1:]
 
 
-def _rows_panel(title: str, rows: Sequence[tuple[str, str, str, str]], empty: str,
-                legend: str = "") -> QFrame:
+def _rows_panel(
+    title: str, rows: Sequence[tuple[str, str, str, str]], empty: str, legend: str = ""
+) -> QFrame:
     """Panel listing (dot color, main text, side text, detail) rows."""
     body = QWidget()
     grid = QGridLayout(body)
@@ -129,8 +153,10 @@ def make_jarvis_dashboard(
     """
     now = time.time() if now is None else now
     root, layout = _dashboard_root("jarvisDashboard", "Ce que Jarvis a fait")
-    sub = QLabel("Sur les 7 derniers jours" + (
-        f" · {updated_text(now - updated_at)}" if updated_at is not None else ""))
+    sub = QLabel(
+        "Sur les 7 derniers jours"
+        + (f" · {updated_text(now - updated_at)}" if updated_at is not None else "")
+    )
     sub.setObjectName("sub")
     layout.addWidget(sub)
 
@@ -141,44 +167,76 @@ def make_jarvis_dashboard(
         tone = _ACCENTS[1] if done == len(week) else None
     else:
         rate, tone = "aucune cette semaine", None
-    layout.addWidget(_cards_row([
-        _stat_card("Missions", str(len(week)), rate, tone),
-        _stat_card("Outils appelés", _human(counts.get("tools_week", 0)),
-                   f"{counts.get('tools_today', 0)} aujourd'hui"),
-        _stat_card("Réveils « Jarvis »", str(counts.get("wakes_week", 0)),
-                   f"{counts.get('wakes_today', 0)} aujourd'hui"),
-        _stat_card("Alertes", str(counts.get("alerts_week", 0)),
-                   "voir l'onglet Alertes" if counts.get("alerts_week") else "rien à signaler"),
-    ]))
+    layout.addWidget(
+        _cards_row(
+            [
+                _stat_card("Missions", str(len(week)), rate, tone),
+                _stat_card(
+                    "Outils appelés",
+                    _human(counts.get("tools_week", 0)),
+                    f"{counts.get('tools_today', 0)} aujourd'hui",
+                ),
+                _stat_card(
+                    "Réveils « Jarvis »",
+                    str(counts.get("wakes_week", 0)),
+                    f"{counts.get('wakes_today', 0)} aujourd'hui",
+                ),
+                _stat_card(
+                    "Alertes",
+                    str(counts.get("alerts_week", 0)),
+                    "voir l'onglet Alertes" if counts.get("alerts_week") else "rien à signaler",
+                ),
+            ]
+        )
+    )
 
     rows = []
     for m in missions[:8]:
         label, color = _MISSION_STATUS.get(m.get("status"), (m.get("status") or "?", _MUTED))
         steps = m.get("step_count") or 0
         side = f"{label} · {ago(now - (m.get('at') or now))}"
-        detail = f"{m.get('goal')} — {label}" + (f", {steps} étape{'s' if steps > 1 else ''}" if steps else "")
+        detail = f"{m.get('goal')} — {label}" + (
+            f", {steps} étape{'s' if steps > 1 else ''}" if steps else ""
+        )
         rows.append((color, plain_label(m.get("goal"), 70), side, detail))
-    layout.addWidget(_rows_panel("Dernières missions", rows,
-                                 "Aucune mission pour l'instant. Demande à Jarvis "
-                                 "« lance une mission… » pour en voir ici."))
+    layout.addWidget(
+        _rows_panel(
+            "Dernières missions",
+            rows,
+            "Aucune mission pour l'instant. Demande à Jarvis "
+            "« lance une mission… » pour en voir ici.",
+        )
+    )
 
     if tools:
-        gauge_rows = [(pretty_tool(t["name"]), t["count"],
-                       f"{t['count']} fois") for t in tools[:8]]
+        gauge_rows = [(pretty_tool(t["name"]), t["count"], f"{t['count']} fois") for t in tools[:8]]
         layout.addWidget(_panel("Outils les plus utilisés · 7 j", _gauges(gauge_rows)))
     else:
-        layout.addWidget(_rows_panel("Outils les plus utilisés · 7 j", [],
-                                     "Les outils appelés par la voix ou les missions "
-                                     "s'afficheront ici."))
+        layout.addWidget(
+            _rows_panel(
+                "Outils les plus utilisés · 7 j",
+                [],
+                "Les outils appelés par la voix ou les missions s'afficheront ici.",
+            )
+        )
 
     session_rows = []
     for s in sessions[:6]:
         tokens = _human(s.get("total_tokens", 0))
         side = f"{tokens} tokens · {duration(s.get('duration_min'))} · {ago(now - (s.get('last_ts') or now))}"
-        session_rows.append((_ACCENTS[2], plain_label(s.get("project") or "(sans projet)", 40),
-                             side, s.get("project") or ""))
-    layout.addWidget(_rows_panel("Dernières sessions Claude", session_rows,
-                                 "Aucune session Claude Code trouvée."))
+        session_rows.append(
+            (
+                _ACCENTS[2],
+                plain_label(s.get("project") or "(sans projet)", 40),
+                side,
+                s.get("project") or "",
+            )
+        )
+    layout.addWidget(
+        _rows_panel(
+            "Dernières sessions Claude", session_rows, "Aucune session Claude Code trouvée."
+        )
+    )
     layout.addStretch(1)
     return _scrolling(root)
 
@@ -190,22 +248,36 @@ def make_alerts_dashboard(alerts: Sequence[dict[str, Any]], *, now: float | None
     day = sum(1 for a in alerts if now - a["ts"] <= DAY)
     week = [a for a in alerts if now - a["ts"] <= WEEK]
     latest = alerts[0] if alerts else None
-    layout.addWidget(_cards_row([
-        _stat_card("Dernières 24 h", str(day)),
-        _stat_card("7 derniers jours", str(len(week))),
-        _stat_card("Dernière alerte", ago(now - latest["ts"]) if latest else "—",
-                   plain_label(latest["name"], 40) if latest else "aucune pour l'instant"),
-    ]))
+    layout.addWidget(
+        _cards_row(
+            [
+                _stat_card("Dernières 24 h", str(day)),
+                _stat_card("7 derniers jours", str(len(week))),
+                _stat_card(
+                    "Dernière alerte",
+                    ago(now - latest["ts"]) if latest else "—",
+                    plain_label(latest["name"], 40) if latest else "aucune pour l'instant",
+                ),
+            ]
+        )
+    )
     rows = []
     for a in alerts:
         color = _ALERT if a.get("level") == "warning" else _ACCENTS[0]
         main = a["name"] + (f" — {a['detail']}" if a.get("detail") else "")
         rows.append((color, plain_label(main, 90), ago(now - a["ts"]), main))
-    legend = "&nbsp;&nbsp;&nbsp;".join([_swatch(_ALERT, "à surveiller"),
-                                        _swatch(_ACCENTS[0], "information")])
-    layout.addWidget(_rows_panel("Alertes · 30 j", rows,
-                                 "Aucune alerte enregistrée. Jarvis note ici chaque alerte "
-                                 "machine ou tokens qu'il te signale.", legend if rows else ""))
+    legend = "&nbsp;&nbsp;&nbsp;".join(
+        [_swatch(_ALERT, "à surveiller"), _swatch(_ACCENTS[0], "information")]
+    )
+    layout.addWidget(
+        _rows_panel(
+            "Alertes · 30 j",
+            rows,
+            "Aucune alerte enregistrée. Jarvis note ici chaque alerte "
+            "machine ou tokens qu'il te signale.",
+            legend if rows else "",
+        )
+    )
     layout.addStretch(1)
     return _scrolling(root)
 
@@ -222,9 +294,10 @@ class _JarvisLoader(QObject):
 
             now = time.time()
             journal = default_store()
-            missions = [{"at": m.at, "goal": m.goal, "status": m.status,
-                         "step_count": m.step_count}
-                        for m in MemoryStore().recent_missions(50)]
+            missions = [
+                {"at": m.at, "goal": m.goal, "status": m.status, "step_count": m.step_count}
+                for m in MemoryStore().recent_missions(50)
+            ]
             tools = journal.top("tool", since=now - WEEK, limit=8)
             midnight = time.mktime(time.localtime(now)[:3] + (0, 0, 0, 0, 0, -1))
             counts = {
@@ -325,8 +398,9 @@ class JarvisPage(_LoadedPage):
 
     def _populate(self, missions: list, tools: list, counts: dict, sessions: list) -> None:
         now = time.time()
-        self.setCentralWidget(make_jarvis_dashboard(missions, tools, counts, sessions,
-                                                    now=now, updated_at=now))
+        self.setCentralWidget(
+            make_jarvis_dashboard(missions, tools, counts, sessions, now=now, updated_at=now)
+        )
 
 
 class AlertsPage(_LoadedPage):
@@ -359,8 +433,12 @@ class DashboardWindow(QMainWindow):
             f"QTabBar::tab:hover:!selected {{ color: {_TEXT}; }}"
         )
         self._pages: dict[str, QWidget] = {}
-        self._factories = {"jarvis": JarvisPage, "usage": UsageWindow,
-                           "metrics": MetricsWindow, "alerts": AlertsPage}
+        self._factories = {
+            "jarvis": JarvisPage,
+            "usage": UsageWindow,
+            "metrics": MetricsWindow,
+            "alerts": AlertsPage,
+        }
         for key, label in TABS:
             holder = QWidget()
             QVBoxLayout(holder).setContentsMargins(0, 0, 0, 0)

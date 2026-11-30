@@ -1,8 +1,10 @@
 """Pure logic of the text pipeline: routing -> intent -> security decision."""
+
 import unicodedata
 
 import pytest
-from hypothesis import given, strategies as st
+from hypothesis import given
+from hypothesis import strategies as st
 
 from jarvis.intents import ALLOWED_ACTIONS, Intent, RiskLevel, create_intent
 from jarvis.routing import RequestRouter, RequestType, normalize_text
@@ -13,15 +15,19 @@ ROUTER = RequestRouter()
 
 # --- normalize_text -------------------------------------------------------
 
-@pytest.mark.parametrize("raw, expected", [
-    ("Ouvre SAFARI !", "ouvre safari"),
-    ("Règle le volume à 30 %", "regle le volume a 30 %"),
-    ("  plusieurs\t espaces\n", "plusieurs espaces"),
-    ("aide-moi", "aide moi"),
-    ("youtube.com", "youtube com"),
-    ("", ""),
-    ("?!…", ""),
-])
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("Ouvre SAFARI !", "ouvre safari"),
+        ("Règle le volume à 30 %", "regle le volume a 30 %"),
+        ("  plusieurs\t espaces\n", "plusieurs espaces"),
+        ("aide-moi", "aide moi"),
+        ("youtube.com", "youtube com"),
+        ("", ""),
+        ("?!…", ""),
+    ],
+)
 def test_normalize_text(raw, expected):
     assert normalize_text(raw) == expected
 
@@ -37,30 +43,34 @@ def test_normalize_text_is_idempotent_and_ascii_safe(text):
 
 # --- RequestRouter ----------------------------------------------------------
 
-@pytest.mark.parametrize("message, expected", [
-    ("Ouvre Safari", RequestType.ACTION),
-    ("Lance Spotify", RequestType.ACTION),
-    ("Ferme Mail", RequestType.ACTION),
-    ("Coupe le son", RequestType.ACTION),
-    ("Recherche des recettes de crêpes", RequestType.ACTION),
-    ("Va sur youtube.com", RequestType.ACTION),
-    # The top-level domain used to be matched as a literal ".com", which
-    # normalization had already removed: these went to conversation.
-    ("Va youtube.com", RequestType.ACTION),
-    ("Va lemonde.fr", RequestType.ACTION),
-    ("Quelle date sommes-nous ?", RequestType.ACTION),
-    ("Quel temps fait-il demain ?", RequestType.KNOWLEDGE),
-    ("Qui a gagné le match hier ?", RequestType.KNOWLEDGE),
-    ("Quel est le prix du bitcoin", RequestType.KNOWLEDGE),
-    ("Comment dit-on merci en japonais", RequestType.KNOWLEDGE),
-    ("Aide-moi à écrire une lettre", RequestType.CONVERSATION),
-    ("Résume ce texte", RequestType.CONVERSATION),
-    ("Reformule cette phrase", RequestType.CONVERSATION),
-    ("Raconte une blague", RequestType.CONVERSATION),
-    ("Va dormir", RequestType.CONVERSATION),
-    ("", RequestType.CONVERSATION),
-    ("!!!", RequestType.CONVERSATION),
-])
+
+@pytest.mark.parametrize(
+    "message, expected",
+    [
+        ("Ouvre Safari", RequestType.ACTION),
+        ("Lance Spotify", RequestType.ACTION),
+        ("Ferme Mail", RequestType.ACTION),
+        ("Coupe le son", RequestType.ACTION),
+        ("Recherche des recettes de crêpes", RequestType.ACTION),
+        ("Va sur youtube.com", RequestType.ACTION),
+        # The top-level domain used to be matched as a literal ".com", which
+        # normalization had already removed: these went to conversation.
+        ("Va youtube.com", RequestType.ACTION),
+        ("Va lemonde.fr", RequestType.ACTION),
+        ("Quelle date sommes-nous ?", RequestType.ACTION),
+        ("Quel temps fait-il demain ?", RequestType.KNOWLEDGE),
+        ("Qui a gagné le match hier ?", RequestType.KNOWLEDGE),
+        ("Quel est le prix du bitcoin", RequestType.KNOWLEDGE),
+        ("Comment dit-on merci en japonais", RequestType.KNOWLEDGE),
+        ("Aide-moi à écrire une lettre", RequestType.CONVERSATION),
+        ("Résume ce texte", RequestType.CONVERSATION),
+        ("Reformule cette phrase", RequestType.CONVERSATION),
+        ("Raconte une blague", RequestType.CONVERSATION),
+        ("Va dormir", RequestType.CONVERSATION),
+        ("", RequestType.CONVERSATION),
+        ("!!!", RequestType.CONVERSATION),
+    ],
+)
 def test_router_classifies(message, expected):
     assert ROUTER.classify(message).request_type is expected
 
@@ -78,6 +88,7 @@ def test_router_is_total_and_explains_itself(message):
 
 
 # --- Intents and security ---------------------------------------------------
+
 
 def test_known_actions_take_their_registered_risk():
     for action, risk in ALLOWED_ACTIONS.items():
@@ -98,11 +109,14 @@ def test_destructive_looking_actions_are_not_allowlisted():
         assert create_intent(action).risk is RiskLevel.DANGEROUS
 
 
-@pytest.mark.parametrize("risk, allowed, confirm", [
-    (RiskLevel.SAFE, True, False),
-    (RiskLevel.CONFIRM, True, True),
-    (RiskLevel.DANGEROUS, False, False),
-])
+@pytest.mark.parametrize(
+    "risk, allowed, confirm",
+    [
+        (RiskLevel.SAFE, True, False),
+        (RiskLevel.CONFIRM, True, True),
+        (RiskLevel.DANGEROUS, False, False),
+    ],
+)
 def test_security_decision_per_risk(risk, allowed, confirm):
     decision = SecurityManager().evaluate(Intent("x", risk=risk))
     assert (decision.allowed, decision.requires_confirmation) == (allowed, confirm)

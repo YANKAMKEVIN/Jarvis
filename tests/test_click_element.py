@@ -14,15 +14,19 @@ class FakeUIAcc:
     def locate(self, query, role=None):
         if not self.locate_ok:
             return ToolResult.failure(
-                action="locate", message="introuvable", error_code="ui_element_not_found",
+                action="locate",
+                message="introuvable",
+                error_code="ui_element_not_found",
             )
         return ToolResult.success(action="locate", message="ok", candidate=self.candidate)
 
     def activate_ui_element(self, query, role=None):
         self.activated.append(query)
         return ToolResult.success(
-            action="activate_ui_element", message="ok",
-            command_executed=True, state_confirmed=False,
+            action="activate_ui_element",
+            message="ok",
+            command_executed=True,
+            state_confirmed=False,
         )
 
 
@@ -35,13 +39,20 @@ class FakeMouse:
     def move_mouse(self, x, y):
         self.moves.append((x, y))
         return ToolResult.success(
-            action="move_mouse", message="ok", state_confirmed=self.move_confirmed, x=x, y=y,
+            action="move_mouse",
+            message="ok",
+            state_confirmed=self.move_confirmed,
+            x=x,
+            y=y,
         )
 
     def click(self):
         self.clicks += 1
         return ToolResult.success(
-            action="click", message="ok", command_executed=True, state_confirmed=False,
+            action="click",
+            message="ok",
+            command_executed=True,
+            state_confirmed=False,
         )
 
 
@@ -69,13 +80,17 @@ class ClickElementTests(unittest.TestCase):
 
         self.assertTrue(result["ok"])
         self.assertEqual(ui.activated, ["Valider"])  # pressed via AX
-        self.assertEqual(mouse.clicks, 0)            # no mouse used
+        self.assertEqual(mouse.clicks, 0)  # no mouse used
 
     def test_grounded_mouse_click_when_no_axpress(self):
-        ui = FakeUIAcc(candidate={
-            "actions": [], "role": "AXImage",
-            "position": {"x": 100, "y": 200}, "size": {"width": 40, "height": 20},
-        })
+        ui = FakeUIAcc(
+            candidate={
+                "actions": [],
+                "role": "AXImage",
+                "position": {"x": 100, "y": 200},
+                "size": {"width": 40, "height": 20},
+            }
+        )
         mouse = FakeMouse()
         tools = tools_with(ui, mouse)
 
@@ -107,9 +122,13 @@ class ClickElementTests(unittest.TestCase):
         self.assertEqual(mouse.clicks, 0)
 
     def test_move_not_confirmed_aborts_click(self):
-        ui = FakeUIAcc(candidate={
-            "actions": [], "position": {"x": 0, "y": 0}, "size": {"width": 10, "height": 10},
-        })
+        ui = FakeUIAcc(
+            candidate={
+                "actions": [],
+                "position": {"x": 0, "y": 0},
+                "size": {"width": 10, "height": 10},
+            }
+        )
         mouse = FakeMouse(move_confirmed=False)
         tools = tools_with(ui, mouse)
 

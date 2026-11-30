@@ -36,41 +36,54 @@ class ClaudeSessionsCapability:
 
     def run_task(self, prompt: str, directory: str | None = None) -> ToolResult:
         if not isinstance(prompt, str) or not prompt.strip():
-            return ToolResult.failure("run_claude_task",
-                                      "La consigne pour Claude est vide.", "invalid_prompt")
+            return ToolResult.failure(
+                "run_claude_task", "La consigne pour Claude est vide.", "invalid_prompt"
+            )
         if not self.available():
-            return ToolResult.failure("run_claude_task",
-                                      "Le CLI claude est introuvable.", "claude_missing")
+            return ToolResult.failure(
+                "run_claude_task", "Le CLI claude est introuvable.", "claude_missing"
+            )
         cwd = self._resolve_dir(directory)
         try:
             out = self.cli.run_once(prompt.strip()[:_MAX_PROMPT_CHARS], cwd=cwd)
         except ClaudeCliError as error:
             return ToolResult.failure("run_claude_task", error.message, error.code)
         if out["is_error"]:
-            return ToolResult.failure("run_claude_task",
-                                      f"La session Claude a renvoyé une erreur : {out['result'][:200]}",
-                                      "claude_error")
+            return ToolResult.failure(
+                "run_claude_task",
+                f"La session Claude a renvoyé une erreur : {out['result'][:200]}",
+                "claude_error",
+            )
         answer = out["result"] or "(réponse vide)"
         spoken = answer[:_MAX_SPOKEN_RESULT]
         if len(answer) > _MAX_SPOKEN_RESULT:
             spoken += "…"
         turns = out.get("num_turns")
-        prefix = f"Session Claude terminée ({turns} tour(s)). " if turns else "Session Claude terminée. "
-        return ToolResult.success("run_claude_task", prefix + "Réponse : " + spoken,
-                                  result=answer, directory=cwd,
-                                  session_id=out.get("session_id"),
-                                  cost_usd=out.get("cost_usd"),
-                                  output_tokens=out.get("output_tokens"))
+        prefix = (
+            f"Session Claude terminée ({turns} tour(s)). " if turns else "Session Claude terminée. "
+        )
+        return ToolResult.success(
+            "run_claude_task",
+            prefix + "Réponse : " + spoken,
+            result=answer,
+            directory=cwd,
+            session_id=out.get("session_id"),
+            cost_usd=out.get("cost_usd"),
+            output_tokens=out.get("output_tokens"),
+        )
 
     def open_session(self, directory: str | None = None) -> ToolResult:
         if not self.available():
-            return ToolResult.failure("open_claude_session",
-                                      "Le CLI claude est introuvable.", "claude_missing")
+            return ToolResult.failure(
+                "open_claude_session", "Le CLI claude est introuvable.", "claude_missing"
+            )
         cwd = self._resolve_dir(directory)
         try:
             self.cli.open_interactive(cwd)
         except ClaudeCliError as error:
             return ToolResult.failure("open_claude_session", error.message, error.code)
-        return ToolResult.success("open_claude_session",
-                                  f"Session Claude ouverte dans le Terminal, dossier {cwd}.",
-                                  directory=cwd)
+        return ToolResult.success(
+            "open_claude_session",
+            f"Session Claude ouverte dans le Terminal, dossier {cwd}.",
+            directory=cwd,
+        )

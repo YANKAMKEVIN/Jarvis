@@ -1,54 +1,79 @@
 """Voice-first desktop companion with explicit, guarded command-palette actions."""
+
 from __future__ import annotations
 
+import json
 import signal
 import threading
-import json
 from collections import OrderedDict
 from datetime import datetime
 from importlib.resources import files as _resource_files
 
-from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QPropertyAnimation, QRect, QSettings, QTimer, Qt, Signal
+from PySide6.QtCore import (
+    QEasingCurve,
+    QEvent,
+    QObject,
+    QPoint,
+    QPropertyAnimation,
+    QRect,
+    QSettings,
+    Qt,
+    QTimer,
+    Signal,
+)
 from PySide6.QtGui import QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QApplication, QBoxLayout, QCheckBox, QFrame, QHBoxLayout, QLabel, QMainWindow,
-    QGraphicsOpacityEffect, QPushButton, QScrollArea, QStackedWidget, QSystemTrayIcon, QVBoxLayout, QWidget,
+    QApplication,
+    QBoxLayout,
+    QCheckBox,
+    QFrame,
+    QGraphicsOpacityEffect,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QScrollArea,
+    QStackedWidget,
+    QSystemTrayIcon,
+    QVBoxLayout,
+    QWidget,
 )
 
-from jarvis.desktop.audio_settings import AudioSettings
-from jarvis.desktop.devices import valid_choice
-from jarvis.desktop.hotkey import GlobalHotkey
-from jarvis.desktop.tray import TrayControls
-from jarvis.desktop.visuals import Orb, state_tint
-from jarvis.desktop.panels import DetailPanel
-from jarvis.desktop.mission_panel import MissionDeck
-from jarvis.desktop.orb_window import OrbWindow
-from jarvis.desktop.companion import CompanionWindow
-from jarvis.desktop.presentation import STATUS_TEXT, count_label, shorten
-from jarvis.desktop.surfaces import ControlDock, DragHandle, GlassSurface, NavButton, OrbTransfer
-from jarvis.desktop.app_widgets import (  # noqa: F401 -- re-exported
-    label,
-    button,
-    card,
-    section,
-    PeekCard,
-    STYLE,
-)
 from jarvis.desktop.app_controller import (  # noqa: F401 -- re-exported
     Controller,
 )
+from jarvis.desktop.app_shell_settings import ShellSettingsMixin
+from jarvis.desktop.app_shell_views import ShellViewsMixin
 from jarvis.desktop.app_voice_panel import (  # noqa: F401 -- re-exported
     VoicePanel,
+)
+from jarvis.desktop.app_widgets import (  # noqa: F401 -- re-exported
+    STYLE,
+    PeekCard,
+    button,
+    card,
+    label,
+    section,
 )
 from jarvis.desktop.app_window import (  # noqa: F401 -- re-exported
     DesktopWindow,
 )
-from jarvis.desktop.app_shell_settings import ShellSettingsMixin
-from jarvis.desktop.app_shell_views import ShellViewsMixin
+from jarvis.desktop.audio_settings import AudioSettings
+from jarvis.desktop.companion import CompanionWindow
+from jarvis.desktop.devices import valid_choice
+from jarvis.desktop.hotkey import GlobalHotkey
+from jarvis.desktop.mission_panel import MissionDeck
+from jarvis.desktop.orb_window import OrbWindow
+from jarvis.desktop.panels import DetailPanel
+from jarvis.desktop.presentation import STATUS_TEXT, count_label, shorten
+from jarvis.desktop.surfaces import ControlDock, DragHandle, GlassSurface, NavButton, OrbTransfer
+from jarvis.desktop.tray import TrayControls
+from jarvis.desktop.visuals import Orb, state_tint
 
 
 class InsightRelay(QObject):
     """Carries insights from the monitor's worker thread to the GUI thread."""
+
     fired = Signal(object)
 
 
@@ -59,29 +84,43 @@ class DesktopShell(
     def __init__(self, app, controller, settings=None):
         self.app, self.controller = app, controller
         self.settings = settings if settings is not None else QSettings("Jarvis", "Desktop")
-        controller.hotkey_enabled = self.settings.value('input/global_hotkey', True) in (True, 'true')
-        for key, attribute in (('audio/input_device', 'input_choice'), ('audio/output_device', 'output_choice')):
+        controller.hotkey_enabled = self.settings.value("input/global_hotkey", True) in (
+            True,
+            "true",
+        )
+        for key, attribute in (
+            ("audio/input_device", "input_choice"),
+            ("audio/output_device", "output_choice"),
+        ):
             raw = self.settings.value(key)
             if raw is not None:
                 try:
                     choice = json.loads(raw) if isinstance(raw, str) else raw
                     if choice is not None and not valid_choice(choice):
-                        raise ValueError('Invalid device preference')
+                        raise ValueError("Invalid device preference")
                     setattr(controller, attribute, choice)
                 except (TypeError, ValueError):
                     controller.device_config_invalid = True
-        controller.ptt_enabled=self.settings.value('input/push_to_talk',False) in (True,'true')
-        controller.wake_enabled = (not controller.ptt_enabled and
-                                   self.settings.value('input/wake_word', False) in (True, 'true'))
+        controller.ptt_enabled = self.settings.value("input/push_to_talk", False) in (True, "true")
+        controller.wake_enabled = not controller.ptt_enabled and self.settings.value(
+            "input/wake_word", False
+        ) in (True, "true")
         controller.devices_changed.connect(self.save_devices)
         controller.sounds_enabled = self.settings.value("audio/sounds", False) in (True, "true")
         controller.dance_music = self.settings.value("dance/music", True) in (True, "true")
-        controller.backchannel = self.settings.value("appearance/backchannel", True) in (True, "true")
-        controller.reduced_motion = self.settings.value("appearance/reduced_motion", controller.reduced_motion) in (True, "true")
+        controller.backchannel = self.settings.value("appearance/backchannel", True) in (
+            True,
+            "true",
+        )
+        controller.reduced_motion = self.settings.value(
+            "appearance/reduced_motion", controller.reduced_motion
+        ) in (True, "true")
         from jarvis.desktop.appearances import AppearancePreference
+
         self.appearance_preference = AppearancePreference(self.settings)
         controller.appearance = self.appearance_preference.load()
         from jarvis.desktop.voices import VoicePreferences
+
         self.voice_preferences = VoicePreferences(self.settings)
         controller.selected_voice = self.voice_preferences.load(controller.appearance)
         self.voice_dialog = None
@@ -106,44 +145,65 @@ class DesktopShell(
             self.tray_controls = TrayControls(self, self.tray)
             self.tray.show()
         app.setQuitOnLastWindowClosed(False)
-        self.hotkey = GlobalHotkey(self.show_compact, parent=controller,
-                                   demo=controller.demo or app.platformName() == 'offscreen')
+        self.hotkey = GlobalHotkey(
+            self.show_compact,
+            parent=controller,
+            demo=controller.demo or app.platformName() == "offscreen",
+        )
         self.hotkey.changed.connect(self.hotkey_changed)
         self.hotkey.set_enabled(controller.hotkey_enabled)
         app.aboutToQuit.connect(self.hotkey.close)
         from jarvis.desktop.hotkey import HoldHotkey
-        self.hold_hotkey=HoldHotkey(controller.begin_push_to_talk,controller.end_push_to_talk,parent=controller,
-                                   demo=controller.demo or app.platformName()=='offscreen')
+
+        self.hold_hotkey = HoldHotkey(
+            controller.begin_push_to_talk,
+            controller.end_push_to_talk,
+            parent=controller,
+            demo=controller.demo or app.platformName() == "offscreen",
+        )
         self.hold_hotkey.changed.connect(self.hold_hotkey_changed)
         self.hold_hotkey.set_enabled(controller.ptt_enabled)
         app.aboutToQuit.connect(self.hold_hotkey.close)
-        from jarvis.desktop.recovery import VoiceRecovery,MacPowerMonitor
-        self.recovery=VoiceRecovery(controller,self.settings.value('voice/auto_reconnect',app.platformName()!='offscreen') in (True,'true'))
-        controller.recovery=self.recovery
-        self.power=MacPowerMonitor(controller)
+        from jarvis.desktop.recovery import MacPowerMonitor, VoiceRecovery
+
+        self.recovery = VoiceRecovery(
+            controller,
+            self.settings.value("voice/auto_reconnect", app.platformName() != "offscreen")
+            in (True, "true"),
+        )
+        controller.recovery = self.recovery
+        self.power = MacPowerMonitor(controller)
         self.power.sleeping.connect(self.recovery.before_sleep)
         self.power.waking.connect(self.recovery.after_wake)
-        if not controller.demo:self.power.start()
+        if not controller.demo:
+            self.power.start()
         app.aboutToQuit.connect(self.power.close)
         app.aboutToQuit.connect(self.recovery.close)
         self.quit_guard = QuitGuard(self, app)
-        if controller.wake_enabled and not controller.demo and app.platformName() != 'offscreen':
+        if controller.wake_enabled and not controller.demo and app.platformName() != "offscreen":
             # Opt-in standby: Gemini connects, the microphone stays local-only.
             QTimer.singleShot(0, controller.start_voice)
         app.installEventFilter(self.quit_guard)
         self.onboarding = None
         self.dashboard_window = None
-        self.insights_enabled = self.settings.value('insights/enabled', True) in (True, 'true')
-        self.insights_spoken = self.settings.value('insights/voice', True) in (True, 'true')
+        self.insights_enabled = self.settings.value("insights/enabled", True) in (True, "true")
+        self.insights_spoken = self.settings.value("insights/voice", True) in (True, "true")
         self._start_metrics_sampler()
         self._start_insight_monitor()
         from jarvis.desktop.experience import Experience
+
         self.experience = Experience(self)
         controller.experience = self.experience
         self.maybe_show_onboarding()
-        if not controller.demo and app.platformName() != "offscreen" and self.settings.value("experience/setup_seen", False) not in (True,"true"):
-            if self.onboarding:self.onboarding.finished.connect(lambda: self.experience.setup())
-            else:self.experience.setup()
+        if (
+            not controller.demo
+            and app.platformName() != "offscreen"
+            and self.settings.value("experience/setup_seen", False) not in (True, "true")
+        ):
+            if self.onboarding:
+                self.onboarding.finished.connect(lambda: self.experience.setup())
+            else:
+                self.experience.setup()
 
     def _start_metrics_sampler(self):
         """Accrue machine-metrics history while Jarvis runs (real desktop only)."""
@@ -179,8 +239,9 @@ class DesktopShell(
 
         self.insight_relay = InsightRelay()
         self.insight_relay.fired.connect(self.show_insight)
-        detector = InsightDetector(metrics=self.metrics_sampler.store, usage=UsageStore(),
-                                   probe=self.metrics_sampler.probe)
+        detector = InsightDetector(
+            metrics=self.metrics_sampler.store, usage=UsageStore(), probe=self.metrics_sampler.probe
+        )
         self.insight_monitor = InsightMonitor(detector, notifier=self.insight_relay.fired.emit)
         timer = QTimer(self.full)
         timer.setInterval(5 * 60_000)
@@ -192,16 +253,17 @@ class DesktopShell(
     def check_insights(self):
         if self.insight_monitor is None or not self.insights_enabled:
             return
-        threading.Thread(target=self.insight_monitor.tick, name='jarvis-insights',
-                         daemon=True).start()
+        threading.Thread(
+            target=self.insight_monitor.tick, name="jarvis-insights", daemon=True
+        ).start()
 
     def set_insights_enabled(self, enabled):
         self.insights_enabled = bool(enabled)
-        self.settings.setValue('insights/enabled', self.insights_enabled)
+        self.settings.setValue("insights/enabled", self.insights_enabled)
 
     def set_insights_spoken(self, enabled):
         self.insights_spoken = bool(enabled)
-        self.settings.setValue('insights/voice', self.insights_spoken)
+        self.settings.setValue("insights/voice", self.insights_spoken)
 
     def show_insight(self, insight):
         if not self.insights_enabled:
@@ -209,12 +271,16 @@ class DesktopShell(
         if self.insights_spoken:
             self.controller.announce(insight.message)
         if self.tray is not None:
-            icon = (QSystemTrayIcon.MessageIcon.Warning if insight.severity == 'warning'
-                    else QSystemTrayIcon.MessageIcon.Information)
-            self.tray.showMessage(f'Jarvis · {insight.title}', insight.message, icon, 10_000)
+            icon = (
+                QSystemTrayIcon.MessageIcon.Warning
+                if insight.severity == "warning"
+                else QSystemTrayIcon.MessageIcon.Information
+            )
+            self.tray.showMessage(f"Jarvis · {insight.title}", insight.message, icon, 10_000)
         else:
             from jarvis.schedule.runner import macos_notifier
-            macos_notifier(f'{insight.title} : {insight.message}')
+
+            macos_notifier(f"{insight.title} : {insight.message}")
 
     def show_dashboard(self, tab: str = "jarvis"):
         """Open the tabbed dashboard on `tab` (jarvis, usage, metrics, alerts);
@@ -269,6 +335,7 @@ def run(demo=False, compact=False, orb=False):
     app.setOrganizationName("Jarvis")
     app.setStyleSheet(STYLE)
     from jarvis.desktop.tray import app_icon
+
     icon = app_icon()
     if not icon.isNull():
         app.setWindowIcon(icon)  # also the Dock icon on macOS, inherited by every window

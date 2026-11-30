@@ -27,7 +27,9 @@ class ClearPersonalDataTests(unittest.TestCase):
         sched.add("WhatsApp", "A", "x", due_at=4_000_000_000.0)
         rem.add("appeler", due_at=4_000_000_000.0)
         registry = create_live_registry(
-            context_store=ctx, schedule_store=sched, reminder_store=rem,
+            context_store=ctx,
+            schedule_store=sched,
+            reminder_store=rem,
             memory_capability=FakeMemory(),
         )
         self.registry = registry

@@ -18,11 +18,12 @@ import json
 import os
 import sqlite3
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any
 
 # Only lines that contain this token carry a usage block; checking the raw bytes
 # first lets us skip the ~75% of lines (user turns, tool results) cheaply.
@@ -71,9 +72,19 @@ CREATE TABLE IF NOT EXISTS ingested (
 
 # Order matters for row -> tuple binding below.
 _COLUMNS = (
-    "uuid", "ts", "day", "model", "project", "session",
-    "input", "output", "cache_create", "cache_read",
-    "thinking", "web_search", "web_fetch",
+    "uuid",
+    "ts",
+    "day",
+    "model",
+    "project",
+    "session",
+    "input",
+    "output",
+    "cache_create",
+    "cache_read",
+    "thinking",
+    "web_search",
+    "web_fetch",
 )
 
 _TOKEN_FIELDS = ("input", "output", "cache_create", "cache_read")
@@ -200,7 +211,12 @@ def _parse_line(raw: bytes, folder: str) -> tuple | None:
     server = usage.get("server_tool_use") or {}
     day = time.strftime("%Y-%m-%d", time.localtime(ts))
     return (
-        uuid, ts, day, model, project_label(folder), record.get("sessionId"),
+        uuid,
+        ts,
+        day,
+        model,
+        project_label(folder),
+        record.get("sessionId"),
         _as_int(usage.get("input_tokens")),
         _as_int(usage.get("output_tokens")),
         _as_int(usage.get("cache_creation_input_tokens")),
@@ -333,10 +349,14 @@ class UsageStore:
         finally:
             conn.close()
 
-    def by_model(self, since: float | None = None, until: float | None = None) -> list[dict[str, Any]]:
+    def by_model(
+        self, since: float | None = None, until: float | None = None
+    ) -> list[dict[str, Any]]:
         return self._grouped("model", since, until)
 
-    def by_project(self, since: float | None = None, until: float | None = None) -> list[dict[str, Any]]:
+    def by_project(
+        self, since: float | None = None, until: float | None = None
+    ) -> list[dict[str, Any]]:
         return self._grouped("project", since, until)
 
     def by_day(self, days: int = 30, until: float | None = None) -> list[dict[str, Any]]:
@@ -357,7 +377,9 @@ class UsageStore:
         finally:
             conn.close()
 
-    def _grouped(self, column: str, since: float | None, until: float | None) -> list[dict[str, Any]]:
+    def _grouped(
+        self, column: str, since: float | None, until: float | None
+    ) -> list[dict[str, Any]]:
         conn = self._connect()
         try:
             where, params = self._window(since, until)
@@ -402,7 +424,9 @@ class UsageStore:
             "total_tokens": total,
         }
 
-    def _row_summary(self, row: dict[str, Any], key: str, model_hint: str | None = None) -> dict[str, Any]:
+    def _row_summary(
+        self, row: dict[str, Any], key: str, model_hint: str | None = None
+    ) -> dict[str, Any]:
         tokens = {f: int(row.get(f, 0) or 0) for f in _TOKEN_FIELDS}
         total = sum(tokens.values())
         label = row.get(key)
@@ -439,11 +463,19 @@ class UsageStore:
 
         sessions: dict[str, dict[str, Any]] = {}
         for row in rows:
-            data = sessions.setdefault(row["session"], {
-                "session": row["session"], "events": 0, "total_tokens": 0,
-                "est_cost_usd": 0.0, "first_ts": row["first_ts"], "last_ts": row["last_ts"],
-                "models": set(), "projects": {},
-            })
+            data = sessions.setdefault(
+                row["session"],
+                {
+                    "session": row["session"],
+                    "events": 0,
+                    "total_tokens": 0,
+                    "est_cost_usd": 0.0,
+                    "first_ts": row["first_ts"],
+                    "last_ts": row["last_ts"],
+                    "models": set(),
+                    "projects": {},
+                },
+            )
             tokens = {f: int(row[f] or 0) for f in _TOKEN_FIELDS}
             data["events"] += int(row["n"] or 0)
             data["total_tokens"] += sum(tokens.values())
@@ -451,22 +483,26 @@ class UsageStore:
             data["models"].add(row["model"])
             data["first_ts"] = min(data["first_ts"], row["first_ts"])
             data["last_ts"] = max(data["last_ts"], row["last_ts"])
-            data["projects"][row["project"]] = data["projects"].get(row["project"], 0) + int(row["n"] or 0)
+            data["projects"][row["project"]] = data["projects"].get(row["project"], 0) + int(
+                row["n"] or 0
+            )
 
         out = []
         for data in sessions.values():
             project = max(data["projects"], key=data["projects"].get) if data["projects"] else ""
-            out.append({
-                "session": data["session"],
-                "project": project,
-                "models": sorted(data["models"]),
-                "events": data["events"],
-                "total_tokens": data["total_tokens"],
-                "est_cost_usd": round(data["est_cost_usd"], 4),
-                "first_ts": data["first_ts"],
-                "last_ts": data["last_ts"],
-                "duration_min": round((data["last_ts"] - data["first_ts"]) / 60, 1),
-            })
+            out.append(
+                {
+                    "session": data["session"],
+                    "project": project,
+                    "models": sorted(data["models"]),
+                    "events": data["events"],
+                    "total_tokens": data["total_tokens"],
+                    "est_cost_usd": round(data["est_cost_usd"], 4),
+                    "first_ts": data["first_ts"],
+                    "last_ts": data["last_ts"],
+                    "duration_min": round((data["last_ts"] - data["first_ts"]) / 60, 1),
+                }
+            )
         out.sort(key=lambda s: s["last_ts"], reverse=True)
         return out[: max(1, min(int(limit) if isinstance(limit, (int, float)) else 10, 50))]
 

@@ -7,10 +7,9 @@ check is injectable so the capability is fully testable offline.
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from jarvis.capabilities.results import ToolResult
-
 
 Check = Callable[[], "tuple[bool, str]"]
 
@@ -34,8 +33,7 @@ class DiagnosticsCapability:
         available = [n for n in results if results[n]["ok"]]
         if missing:
             message = (
-                f"{len(available)} capacite(s) disponible(s). "
-                f"A verifier : {', '.join(missing)}."
+                f"{len(available)} capacite(s) disponible(s). A verifier : {', '.join(missing)}."
             )
         else:
             message = f"Tout est operationnel ({len(available)} verifications OK)."
@@ -73,9 +71,7 @@ def _accessibility() -> tuple[bool, str]:
 def _screen_recording() -> tuple[bool, str]:
     import ctypes
 
-    cg = ctypes.cdll.LoadLibrary(
-        "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics"
-    )
+    cg = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
     cg.CGPreflightScreenCaptureAccess.restype = ctypes.c_bool
     ok = bool(cg.CGPreflightScreenCaptureAccess())
     return ok, "accorde" if ok else "a autoriser dans Confidentialite > Enregistrement de l'ecran"

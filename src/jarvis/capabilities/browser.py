@@ -15,9 +15,7 @@ class BrowserCapability:
     """
 
     def __init__(self, browser_tools: BrowserTools | None = None):
-        self.browser_tools = (
-            browser_tools if browser_tools is not None else BrowserTools()
-        )
+        self.browser_tools = browser_tools if browser_tools is not None else BrowserTools()
 
     def open_url(
         self,
@@ -157,9 +155,7 @@ class BrowserCapability:
         if len(matches) > 1:
             return ToolResult.failure(
                 action="activate_tab",
-                message=(
-                    "Plusieurs onglets correspondent. Precise lequel activer."
-                ),
+                message=("Plusieurs onglets correspondent. Precise lequel activer."),
                 error_code="ambiguous_tab",
             )
 

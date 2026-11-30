@@ -5,8 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from jarvis.activity import (ACTIVITY_RETENTION_SECONDS, ActivityStore, default_store,
-                             log_event)
+from jarvis.activity import ACTIVITY_RETENTION_SECONDS, ActivityStore, default_store, log_event
 from jarvis.insights.detector import Insight, InsightMonitor
 
 
@@ -36,8 +35,10 @@ class ActivityStoreTests(unittest.TestCase):
             self.clock.now += 1
             self.store.record("tool", name)
         top = self.store.top("tool")
-        self.assertEqual([(t["name"], t["count"]) for t in top],
-                         [("open_app", 3), ("get_time", 2), ("dance_avatar", 1)])
+        self.assertEqual(
+            [(t["name"], t["count"]) for t in top],
+            [("open_app", 3), ("get_time", 2), ("dance_avatar", 1)],
+        )
         self.assertEqual(self.store.count("tool"), 6)
         self.assertEqual(self.store.count("wake"), 0)
 

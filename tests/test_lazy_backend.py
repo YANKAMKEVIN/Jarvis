@@ -31,9 +31,7 @@ class LazyBackendTest(unittest.TestCase):
                 tools.get_position()
 
     def test_accessibility_tools_build_without_application_services(self):
-        with mock.patch(
-            "jarvis.tools.accessibility.util.find_library", return_value=None
-        ):
+        with mock.patch("jarvis.tools.accessibility.util.find_library", return_value=None):
             tools = AccessibilityTools()
 
             with self.assertRaises(AccessibilityError):

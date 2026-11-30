@@ -15,10 +15,10 @@ from __future__ import annotations
 import os
 import re
 import sqlite3
-from jarvis.storage_privacy import private_deletes, checkpoint_erasure
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from jarvis.memory.records import (
     _SCHEMA,
@@ -28,8 +28,8 @@ from jarvis.memory.records import (
     Mission,
     _ClosingConnection,
 )
+from jarvis.storage_privacy import checkpoint_erasure, private_deletes
 from jarvis.tools.accessibility import normalize_text
-
 
 MEMORY_KINDS = ("profile", "person", "preference", "fact", "procedure")
 MEMORY_SOURCES = ("user", "inferred")
@@ -130,9 +130,7 @@ class MemoryStore:
         """Normalized (kind, subject, content, source); raises MemoryError."""
         kind = cls._validate_kind(kind)
         subject = cls._validate_text(subject, "subject", MAX_SUBJECT_LENGTH)
-        content_max = (
-            MAX_PROCEDURE_CONTENT_LENGTH if kind == "procedure" else MAX_CONTENT_LENGTH
-        )
+        content_max = MAX_PROCEDURE_CONTENT_LENGTH if kind == "procedure" else MAX_CONTENT_LENGTH
         content = cls._validate_text(content, "content", content_max)
         if source not in MEMORY_SOURCES:
             raise MemoryError("Source de souvenir invalide.", "invalid_source")
@@ -259,8 +257,11 @@ class MemoryStore:
         goal = " ".join(goal.split())[:MAX_MISSION_GOAL_LENGTH] if isinstance(goal, str) else ""
         if not goal:
             goal = "(objectif indisponible)"
-        status = (" ".join(status.split())[:MAX_MISSION_STATUS_LENGTH]
-                  if isinstance(status, str) and status.strip() else "unknown")
+        status = (
+            " ".join(status.split())[:MAX_MISSION_STATUS_LENGTH]
+            if isinstance(status, str) and status.strip()
+            else "unknown"
+        )
         try:
             step_count = max(0, int(step_count))
         except (TypeError, ValueError):

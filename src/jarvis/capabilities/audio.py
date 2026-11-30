@@ -44,10 +44,7 @@ class AudioCapability:
         if decision.requires_confirmation:
             return ToolResult.failure(
                 action="set_volume",
-                message=(
-                    "Cette action necessite une confirmation non disponible "
-                    "en mode Live."
-                ),
+                message=("Cette action necessite une confirmation non disponible en mode Live."),
                 error_code="confirmation_required",
                 requires_confirmation=True,
                 reason=decision.reason,

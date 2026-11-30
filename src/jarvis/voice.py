@@ -42,9 +42,7 @@ class VoiceInput:
 
             audio_queue.put(indata.copy())
 
-        block_size = int(
-            self.sample_rate * self.block_duration
-        )
+        block_size = int(self.sample_rate * self.block_duration)
 
         print()
         print("🎙️ Je vous ecoute...")
@@ -60,7 +58,7 @@ class VoiceInput:
                 block = audio_queue.get()
 
                 samples = block.astype(np.float32) / 32768.0
-                level = float(np.sqrt(np.mean(samples ** 2)))
+                level = float(np.sqrt(np.mean(samples**2)))
 
                 total_time += self.block_duration
 
@@ -107,14 +105,10 @@ class VoiceInput:
                 beam_size=5,
                 vad_filter=True,
                 initial_prompt=(
-                    "Jarvis, Safari, Spotify, YouTube, "
-                    "macOS, ouvre, ferme, recherche, volume."
+                    "Jarvis, Safari, Spotify, YouTube, macOS, ouvre, ferme, recherche, volume."
                 ),
             )
 
-            text = " ".join(
-                segment.text.strip()
-                for segment in segments
-            ).strip()
+            text = " ".join(segment.text.strip() for segment in segments).strip()
 
         return text

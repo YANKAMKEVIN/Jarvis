@@ -30,7 +30,8 @@ class ReadOnlyModeTests(unittest.TestCase):
     def _registry(self):
         audio = FakeAudio()
         registry = create_live_registry(
-            memory_capability=FakeMemory(), audio_capability=audio,
+            memory_capability=FakeMemory(),
+            audio_capability=audio,
         )
         tools = {t.info.name: t for t in registry.livekit_tools()}
         return registry, tools, audio
@@ -38,10 +39,12 @@ class ReadOnlyModeTests(unittest.TestCase):
     def test_every_tool_call_is_journaled_by_name_only(self):
         _, tools, _ = self._registry()
         with unittest.mock.patch("jarvis.live.registry.log_event") as logged:
-            asyncio.run(tools["get_volume"]())   # allowed in safe mode
+            asyncio.run(tools["get_volume"]())  # allowed in safe mode
             asyncio.run(tools["set_volume"](80))  # guarded
-        self.assertEqual([c.args for c in logged.call_args_list],
-                         [("tool", "get_volume"), ("tool", "set_volume")])
+        self.assertEqual(
+            [c.args for c in logged.call_args_list],
+            [("tool", "get_volume"), ("tool", "set_volume")],
+        )
 
     def test_defaults_off(self):
         registry, _, _ = self._registry()
@@ -123,24 +126,56 @@ class ReadOnlyModeTests(unittest.TestCase):
     def test_outward_and_mutating_tools_are_not_allowlisted(self):
         # Default-deny: the dangerous ones must be blocked (absent from the set).
         for name in (
-            "open_app", "close_app", "set_volume", "set_brightness",
-            "lock_screen", "run_shortcut", "draft_email",
-            "create_calendar_event", "move_file", "rename_file",
-            "create_folder", "set_clipboard_text", "type_text", "press_key",
-            "hotkey", "click", "prepare_send_message", "send_last_web_result",
-            "schedule_message", "confirm_action", "clear_personal_data",
-            "browse_open_url", "run_macro", "run_procedure",
-            "run_claude_task", "open_claude_session",
+            "open_app",
+            "close_app",
+            "set_volume",
+            "set_brightness",
+            "lock_screen",
+            "run_shortcut",
+            "draft_email",
+            "create_calendar_event",
+            "move_file",
+            "rename_file",
+            "create_folder",
+            "set_clipboard_text",
+            "type_text",
+            "press_key",
+            "hotkey",
+            "click",
+            "prepare_send_message",
+            "send_last_web_result",
+            "schedule_message",
+            "confirm_action",
+            "clear_personal_data",
+            "browse_open_url",
+            "run_macro",
+            "run_procedure",
+            "run_claude_task",
+            "open_claude_session",
         ):
             self.assertNotIn(name, SAFE_MODE_ALLOWED, name)
 
     def test_reads_and_own_stores_are_allowlisted(self):
         for name in (
-            "get_volume", "self_check", "list_files", "ask_about_document",
-            "list_calendar_events", "list_unread_emails", "find_free_slots",
-            "search_notes", "read_note", "recall", "search_the_web",
-            "save_note", "append_note", "manage_checklist", "remember",
-            "set_reminder", "task_status", "cancel_task", "recent_activity",
+            "get_volume",
+            "self_check",
+            "list_files",
+            "ask_about_document",
+            "list_calendar_events",
+            "list_unread_emails",
+            "find_free_slots",
+            "search_notes",
+            "read_note",
+            "recall",
+            "search_the_web",
+            "save_note",
+            "append_note",
+            "manage_checklist",
+            "remember",
+            "set_reminder",
+            "task_status",
+            "cancel_task",
+            "recent_activity",
         ):
             self.assertIn(name, SAFE_MODE_ALLOWED, name)
 

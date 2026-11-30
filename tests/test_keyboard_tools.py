@@ -2,9 +2,9 @@ import subprocess
 import unittest
 
 from jarvis.tools.keyboard import (
+    MAX_TYPE_TEXT_CHARS,
     KeyboardError,
     KeyboardTools,
-    MAX_TYPE_TEXT_CHARS,
 )
 
 
@@ -36,10 +36,12 @@ def completed(stdout="", stderr="", returncode=0):
 class KeyboardToolsTest(unittest.TestCase):
     def make_tools(self, *responses):
         return KeyboardTools(
-            runner=RecordingRunner([
-                completed(stdout="Safari\nExample\n"),
-                *responses,
-            ])
+            runner=RecordingRunner(
+                [
+                    completed(stdout="Safari\nExample\n"),
+                    *responses,
+                ]
+            )
         )
 
     def assert_no_shell(self, runner):
@@ -206,9 +208,7 @@ class KeyboardToolsTest(unittest.TestCase):
 
                 self.assertEqual(result["keys"], list(normalized))
                 action_scripts = [
-                    call[0][2]
-                    for call in tools.runner.calls
-                    if "keystroke" in call[0][2]
+                    call[0][2] for call in tools.runner.calls if "keystroke" in call[0][2]
                 ]
                 self.assertEqual(len(action_scripts), 1)
                 self.assertIn(f'keystroke "{normalized[-1]}"', action_scripts[0])
@@ -288,10 +288,12 @@ class KeyboardToolsTest(unittest.TestCase):
         self.assertEqual(context.exception.code, "system_error")
 
     def test_context_read_failure_does_not_block_command(self):
-        runner = RecordingRunner([
-            completed(stderr="context failed", returncode=1),
-            completed(),
-        ])
+        runner = RecordingRunner(
+            [
+                completed(stderr="context failed", returncode=1),
+                completed(),
+            ]
+        )
         tools = KeyboardTools(runner=runner)
 
         result = tools.press_key("enter")

@@ -8,18 +8,27 @@ from tests.test_accessibility_tools import FakeAccessibilityBackend, node
 class AccessibilityDiagnosticTest(unittest.TestCase):
     def test_reports_limits_and_field_metadata_without_values_or_window_titles(self):
         field = node(
-            "AXTextField", title="Search", subrole="AXSearchField",
-            description="Search or enter website name", identifier="address",
-            value="PRIVATE_VALUE", value_summary="PRIVATE_SUMMARY",
+            "AXTextField",
+            title="Search",
+            subrole="AXSearchField",
+            description="Search or enter website name",
+            identifier="address",
+            value="PRIVATE_VALUE",
+            value_summary="PRIVATE_SUMMARY",
         )
         nested = field
         for _ in range(5):
             nested = node("AXGroup", children=[nested])
-        backend = FakeAccessibilityBackend(tree=node(
-            "AXWindow", title="PRIVATE_WINDOW", children=[
-                node("AXSecureTextField", title="PRIVATE_SECURE"), nested,
-            ],
-        ))
+        backend = FakeAccessibilityBackend(
+            tree=node(
+                "AXWindow",
+                title="PRIVATE_WINDOW",
+                children=[
+                    node("AXSecureTextField", title="PRIVATE_SECURE"),
+                    nested,
+                ],
+            )
+        )
 
         reports = inspect_limits(backend)
 
@@ -52,6 +61,12 @@ class AccessibilityDiagnosticTest(unittest.TestCase):
 
         backend = Backend()
         self.assertEqual(backend.focused_window(), "window")
-        self.assertEqual(backend.calls, [
-            "trusted", 123, ("app", "AXFocusedWindow"), ("release", "app"),
-        ])
+        self.assertEqual(
+            backend.calls,
+            [
+                "trusted",
+                123,
+                ("app", "AXFocusedWindow"),
+                ("release", "app"),
+            ],
+        )

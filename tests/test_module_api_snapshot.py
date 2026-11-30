@@ -8,6 +8,7 @@ tous ces noms importables depuis le module d'origine, avec la meme nature.
 Regeneration apres un changement VOLONTAIRE d'API :
     JARVIS_UPDATE_MODULE_API=1 python -m pytest tests/test_module_api_snapshot.py
 """
+
 import importlib
 import inspect
 import json
@@ -56,8 +57,9 @@ def _load():
 
 
 if os.environ.get("JARVIS_UPDATE_MODULE_API") == "1":
-    FIXTURE.write_text(json.dumps({m: _describe(m) for m in MODULES}, indent=1) + "\n",
-                       encoding="utf-8")
+    FIXTURE.write_text(
+        json.dumps({m: _describe(m) for m in MODULES}, indent=1) + "\n", encoding="utf-8"
+    )
 _SNAPSHOT = _load()
 
 

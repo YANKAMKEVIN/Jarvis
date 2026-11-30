@@ -3,11 +3,11 @@ from __future__ import annotations
 import re
 import subprocess
 import time
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 from urllib.parse import quote_plus, urlparse
 
 from jarvis.tools.browser_scripts import TAB_RECORD_SEPARATOR, BrowserScriptsMixin
-
 
 SUPPORTED_BROWSERS = ("Safari", "Google Chrome")
 
@@ -62,9 +62,7 @@ class BrowserTools(BrowserScriptsMixin):
 
     def is_running(self, browser: str) -> bool:
         canonical = self.resolve_browser(browser)
-        code, out, _err = self.runner(
-            f'application "{self._escape(canonical)}" is running'
-        )
+        code, out, _err = self.runner(f'application "{self._escape(canonical)}" is running')
 
         if code != 0:
             return False
@@ -262,11 +260,13 @@ class BrowserTools(BrowserScriptsMixin):
         for line in lines[1:]:
             if line.strip() == TAB_RECORD_SEPARATOR:
                 if len(record) >= 3:
-                    tabs.append({
-                        "index": self._to_int(record[0]),
-                        "url": self._clean(record[1].strip()),
-                        "title": self._clean(record[2].strip()),
-                    })
+                    tabs.append(
+                        {
+                            "index": self._to_int(record[0]),
+                            "url": self._clean(record[1].strip()),
+                            "title": self._clean(record[2].strip()),
+                        }
+                    )
                 record = []
                 continue
 

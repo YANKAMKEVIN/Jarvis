@@ -9,16 +9,15 @@ cancelled between steps.
 
 from __future__ import annotations
 
-import asyncio
 import json
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
-from jarvis.planner.models import ModelTurn, PlannerModel, PlannerModelError, ToolCall
 from jarvis.planner.model_wait import ModelWaitStopped, complete_bounded
-
+from jarvis.planner.models import ModelTurn, PlannerModel, PlannerModelError, ToolCall
 
 # Allowlist, not denylist: a new tool is never exposed to the planner by
 # accident. Deliberately absent: confirm_action / cancel_action (the user
@@ -64,8 +63,12 @@ PLANNER_TOOL_NAMES = (
     "recall",
     "recent_activity",
     "web_answer",
-    "search_notes", "read_note", "compare_documents", "extract_document_actions",
-    "find_free_slots", "calendar_conflicts",
+    "search_notes",
+    "read_note",
+    "compare_documents",
+    "extract_document_actions",
+    "find_free_slots",
+    "calendar_conflicts",
 )
 
 DEFAULT_MAX_STEPS = 25
@@ -161,9 +164,7 @@ class PlannerEngine:
     ):
         self.model = model
         allowed_set = set(allowed)
-        self.tools = {
-            tool.info.name: tool for tool in tools if tool.info.name in allowed_set
-        }
+        self.tools = {tool.info.name: tool for tool in tools if tool.info.name in allowed_set}
         # Synthetic tool: the engine intercepts it (not a real capability) to
         # pause the task and have the voice layer ask the user one question.
         schemas = [tool_schema(self.tools[name]) for name in self.tools]
@@ -202,11 +203,20 @@ class PlannerEngine:
 
             try:
                 turn: ModelTurn = await complete_bounded(
-                    self.model, messages, self.schemas, cancel,
+                    self.model,
+                    messages,
+                    self.schemas,
+                    cancel,
                     self.max_seconds - (self.clock() - started),
                 )
             except ModelWaitStopped as error:
-                return TaskOutcome(error.status, "Tache annulee a la demande." if error.status == "cancelled" else "Budget de temps depasse.", steps)
+                return TaskOutcome(
+                    error.status,
+                    "Tache annulee a la demande."
+                    if error.status == "cancelled"
+                    else "Budget de temps depasse.",
+                    steps,
+                )
             except PlannerModelError as error:
                 return TaskOutcome("failed", error.message, steps)
             except Exception as error:
@@ -350,5 +360,3 @@ class PlannerEngine:
         if len(text) > MAX_TOOL_RESULT_CHARS:
             text = text[:MAX_TOOL_RESULT_CHARS] + "... (tronque)"
         return text
-
-

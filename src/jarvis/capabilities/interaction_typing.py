@@ -1,4 +1,5 @@
 """Composite flow: focus an app UI element, verify it, then type."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -36,12 +37,14 @@ class InteractionTypingMixin:
 
         if query is not None:
             focus_ui = self.ui_accessibility.focus_ui_element(query, role)
-            steps.append(self._step(
-                "focus_ui_element",
-                focus_ui,
-                query_length=self._safe_len(query),
-                role=role,
-            ))
+            steps.append(
+                self._step(
+                    "focus_ui_element",
+                    focus_ui,
+                    query_length=self._safe_len(query),
+                    role=role,
+                )
+            )
 
             if not focus_ui.ok and focus_ui.error_code == "ui_element_not_found":
                 focus_ui = self._recover_ui_focus(
@@ -65,13 +68,17 @@ class InteractionTypingMixin:
             inspected = self.ui_accessibility.inspect_ui(max_depth=6, max_elements=150)
             steps.append(self._step("inspect_editable_target", inspected))
             focused = [
-                element for element in inspected.data.get("elements", [])
-                if isinstance(element, dict) and element.get("focused") is True
+                element
+                for element in inspected.data.get("elements", [])
+                if isinstance(element, dict)
+                and element.get("focused") is True
                 and element.get("role") in self.RECOVERY_TEXT_ROLES
             ]
             verified = (
-                inspected.ok and not inspected.data.get("truncated")
-                and not inspected.data.get("diagnostics") and len(focused) == 1
+                inspected.ok
+                and not inspected.data.get("truncated")
+                and not inspected.data.get("diagnostics")
+                and len(focused) == 1
                 and focused[0].get("enabled") is True
                 and focused[0].get("editable") is True
                 and not focused[0].get("secure")
@@ -88,11 +95,13 @@ class InteractionTypingMixin:
                 )
 
         typed = self.keyboard.type_text(text)
-        steps.append(self._step(
-            "type_text",
-            typed,
-            text_length=self._safe_len(text),
-        ))
+        steps.append(
+            self._step(
+                "type_text",
+                typed,
+                text_length=self._safe_len(text),
+            )
+        )
 
         failure = self._require_command_executed(
             "focus_app_ui_and_type",
@@ -106,7 +115,9 @@ class InteractionTypingMixin:
 
         if typed.data.get("command_executed") is not True:
             return self._failure(
-                action="focus_app_ui_and_type", failed_step="type_text", steps=steps,
+                action="focus_app_ui_and_type",
+                failed_step="type_text",
+                steps=steps,
                 message="L'execution de la saisie n'est pas attestee.",
                 error_code="command_not_executed",
             )
@@ -126,9 +137,7 @@ class InteractionTypingMixin:
 
         return ToolResult.success(
             action="focus_app_ui_and_type",
-            message=(
-                "La cible a ete verifiee et la commande de saisie a ete envoyee."
-            ),
+            message=("La cible a ete verifiee et la commande de saisie a ete envoyee."),
             command_executed=True,
             state_confirmed=False,
             text_command_executed=True,
@@ -162,11 +171,13 @@ class InteractionTypingMixin:
 
         active = self.windows.get_active_window()
         observed_app = active.data.get("target_app") if active.ok else None
-        steps.append(self._step(
-            "get_active_window",
-            active,
-            target_app=observed_app,
-        ))
+        steps.append(
+            self._step(
+                "get_active_window",
+                active,
+                target_app=observed_app,
+            )
+        )
         failure = self._require_ok(action, "get_active_window", active, steps)
 
         if failure is not None:
@@ -197,13 +208,15 @@ class InteractionTypingMixin:
 
         for attempt in range(1, self.readiness_attempts + 1):
             focused = self.windows.focus_window(app_name)
-            steps.append(self._step(
-                "focus_window",
-                focused,
-                target_app=app_name,
-                readiness_attempt=attempt,
-                readiness_max_attempts=self.readiness_attempts,
-            ))
+            steps.append(
+                self._step(
+                    "focus_window",
+                    focused,
+                    target_app=app_name,
+                    readiness_attempt=attempt,
+                    readiness_max_attempts=self.readiness_attempts,
+                )
+            )
 
             if focused.ok or focused.error_code not in self.READINESS_RETRYABLE_ERRORS:
                 return focused

@@ -3,13 +3,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from jarvis.capabilities.checklists import ChecklistsCapability
 from jarvis.capabilities.memory import MemoryCapability
 from jarvis.live.registry import create_live_registry
 from jarvis.memory.store import MISSION_RETENTION_SECONDS, MemoryStore
 from jarvis.planner.engine import TaskOutcome
-from jarvis.schedule.store import ScheduledMessageStore
 from jarvis.schedule.reminders import ReminderStore
-from jarvis.capabilities.checklists import ChecklistsCapability
+from jarvis.schedule.store import ScheduledMessageStore
 
 
 class MissionStoreTests(unittest.TestCase):
@@ -22,8 +22,7 @@ class MissionStoreTests(unittest.TestCase):
         store.log_mission("ranger le bureau", "completed", 4)
         store.log_mission("comparer deux notes", "failed", 2)
         missions = store.recent_missions(10)
-        self.assertEqual([m.goal for m in missions],
-                         ["comparer deux notes", "ranger le bureau"])
+        self.assertEqual([m.goal for m in missions], ["comparer deux notes", "ranger le bureau"])
         self.assertEqual(missions[0].status, "failed")
         self.assertEqual(missions[1].step_count, 4)
 
@@ -73,8 +72,9 @@ class MissionHistoryIntegrationTests(unittest.TestCase):
         memory_path = tmp / "memory.db"
 
         registry, tools = self._registry(memory_path)
-        asyncio.run(registry._on_task_finished(
-            "ranger le bureau", TaskOutcome("completed", "ok", [])))
+        asyncio.run(
+            registry._on_task_finished("ranger le bureau", TaskOutcome("completed", "ok", []))
+        )
 
         result = asyncio.run(tools["recent_missions"](10))
         self.assertTrue(result["ok"])
@@ -91,8 +91,9 @@ class MissionHistoryIntegrationTests(unittest.TestCase):
     def test_clear_personal_data_missions_scope(self):
         tmp = Path(tempfile.mkdtemp())
         registry, tools = self._registry(tmp / "memory.db")
-        asyncio.run(registry._on_task_finished(
-            "mission a oublier", TaskOutcome("failed", "ko", [])))
+        asyncio.run(
+            registry._on_task_finished("mission a oublier", TaskOutcome("failed", "ko", []))
+        )
 
         prep = asyncio.run(tools["clear_personal_data"]("missions"))
         self.assertTrue(prep["requires_confirmation"])
@@ -107,8 +108,7 @@ class MissionHistoryIntegrationTests(unittest.TestCase):
     def test_privacy_overview_reports_missions(self):
         tmp = Path(tempfile.mkdtemp())
         registry, tools = self._registry(tmp / "memory.db")
-        asyncio.run(registry._on_task_finished(
-            "une mission", TaskOutcome("completed", "ok", [])))
+        asyncio.run(registry._on_task_finished("une mission", TaskOutcome("completed", "ok", [])))
         overview = asyncio.run(tools["privacy_overview"]())
         self.assertEqual(overview["mission_count"], 1)
 

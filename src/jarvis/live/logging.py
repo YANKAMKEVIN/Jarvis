@@ -1,6 +1,5 @@
 import logging
 
-
 REDACTED_PII_VALUE = "[REDACTED]"
 
 

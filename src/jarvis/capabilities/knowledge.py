@@ -34,8 +34,7 @@ class KnowledgeCapability:
             )
 
         sources = [
-            {"title": source.title, "url": source.url}
-            for source in getattr(answer, "sources", [])
+            {"title": source.title, "url": source.url} for source in getattr(answer, "sources", [])
         ]
         retrieved = bool(getattr(answer, "external_knowledge_retrieved", False))
 

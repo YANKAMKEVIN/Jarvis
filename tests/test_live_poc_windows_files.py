@@ -1,4 +1,5 @@
 """Live POC: window and file tools."""
+
 import asyncio
 import unittest
 from unittest.mock import patch
@@ -15,10 +16,7 @@ class LiveWindowToolTest(unittest.TestCase):
             security=security or RecordingLiveSecurity(),
             macos_tools=macos_tools or RecordingLiveMacOSTools(),
         )
-        return {
-            tool.info.name: tool
-            for tool in tools
-        }
+        return {tool.info.name: tool for tool in tools}
 
     def test_get_active_window_success_returns_structured_result(self):
         macos_tools = RecordingLiveMacOSTools()
@@ -89,7 +87,9 @@ class LiveWindowToolTest(unittest.TestCase):
         result = asyncio.run(tool("top", "Safari"))
 
         self.assertFalse(result["ok"])
-        self.assertEqual(result["message"], "La position doit etre left, right, center ou fullscreen.")
+        self.assertEqual(
+            result["message"], "La position doit etre left, right, center ou fullscreen."
+        )
         self.assertEqual(security.intents, [])
         self.assertEqual(macos_tools.move_window_calls, [])
 
@@ -181,10 +181,7 @@ class LiveFilesToolTest(unittest.TestCase):
             security=security or RecordingLiveSecurity(),
             filesystem_tools=filesystem_tools or RecordingLiveFileSystemTools(),
         )
-        return {
-            tool.info.name: tool
-            for tool in tools
-        }
+        return {tool.info.name: tool for tool in tools}
 
     def test_list_files_success_returns_structured_result(self):
         filesystem_tools = RecordingLiveFileSystemTools()
@@ -246,12 +243,8 @@ class LiveFilesToolTest(unittest.TestCase):
         )
 
         create = asyncio.run(tools["create_folder"]("/Users/test/New"))
-        rename = asyncio.run(
-            tools["rename_file"]("/Users/test/old.txt", "new.txt")
-        )
-        move = asyncio.run(
-            tools["move_file"]("/Users/test/new.txt", "/Users/test/Done/new.txt")
-        )
+        rename = asyncio.run(tools["rename_file"]("/Users/test/old.txt", "new.txt"))
+        move = asyncio.run(tools["move_file"]("/Users/test/new.txt", "/Users/test/Done/new.txt"))
 
         self.assertTrue(create["state_confirmed"])
         self.assertTrue(rename["state_confirmed"])

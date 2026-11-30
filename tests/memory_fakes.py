@@ -1,4 +1,5 @@
 """Shared fakes for the memory tests: broken store, temporary memory mixin, recording capabilities."""
+
 import tempfile
 from pathlib import Path
 
@@ -11,6 +12,7 @@ class BrokenStore:
     def __getattr__(self, name):
         def fail(*args, **kwargs):
             raise OSError("disk unavailable")
+
         return fail
 
 

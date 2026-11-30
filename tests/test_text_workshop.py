@@ -26,8 +26,11 @@ class FakeModel:
 class FakeClipboard:
     def __init__(self, text="bonjour", has_text=True, truncated=False):
         self._get = ToolResult.success(
-            action="get_clipboard_text", message="ok",
-            has_text=has_text, text=text, truncated=truncated,
+            action="get_clipboard_text",
+            message="ok",
+            has_text=has_text,
+            text=text,
+            truncated=truncated,
         )
         self.set_calls = []
 
@@ -37,7 +40,9 @@ class FakeClipboard:
     def set_clipboard_text(self, text):
         self.set_calls.append(text)
         return ToolResult.success(
-            action="set_clipboard_text", message="ok", state_confirmed=True,
+            action="set_clipboard_text",
+            message="ok",
+            state_confirmed=True,
         )
 
 

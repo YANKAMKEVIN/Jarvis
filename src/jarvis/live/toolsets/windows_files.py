@@ -3,6 +3,7 @@
 Built by ``build(registry)``; ``jarvis.live.registry`` assembles every
 toolset into the voice and planner tool lists.
 """
+
 import asyncio
 from typing import TYPE_CHECKING, Any
 
@@ -17,6 +18,7 @@ if TYPE_CHECKING:
 
 def build(registry: "ToolRegistry") -> dict[str, Any]:
     """Return this group's tools by name, bound to ``registry``."""
+
     @function_tool(
         name="get_active_window",
         description=(
@@ -121,7 +123,9 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         """Tile two apps side by side."""
         debug_live("tool_call", tool="arrange_windows")
         result = await asyncio.to_thread(
-            registry.windows.arrange_side_by_side, left_app, right_app,
+            registry.windows.arrange_side_by_side,
+            left_app,
+            right_app,
         )
         registry._debug_tool_result("arrange_windows", result)
         return result.to_livekit_dict()
@@ -166,7 +170,11 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
     )
     async def search_files_by_content(query: str) -> dict:
         """Spotlight content/metadata search across the home folder."""
-        debug_live("tool_call", tool="search_files_by_content", query_length=len(query) if isinstance(query, str) else None)
+        debug_live(
+            "tool_call",
+            tool="search_files_by_content",
+            query_length=len(query) if isinstance(query, str) else None,
+        )
         result = await asyncio.to_thread(registry.files.search_content, query)
         registry._debug_tool_result("search_files_by_content", result)
         return result.to_livekit_dict()
@@ -259,8 +267,7 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
     @function_tool(
         name="create_folder",
         description=(
-            "Cree un dossier local sans ecraser de chemin existant, puis "
-            "verifie son existence."
+            "Cree un dossier local sans ecraser de chemin existant, puis verifie son existence."
         ),
     )
     @registry._journaled("create_folder")

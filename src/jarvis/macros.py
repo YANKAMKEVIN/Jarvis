@@ -11,10 +11,10 @@ from __future__ import annotations
 import os
 import sqlite3
 import time
+from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
-from typing import Any, Callable
-
+from typing import Any
 
 MAX_NAME_LENGTH = 80
 MAX_GOAL_LENGTH = 500
@@ -75,9 +75,7 @@ class MacroStore:
 
     def get(self, name: str) -> dict[str, Any] | None:
         with closing(self._connect()) as conn:
-            row = conn.execute(
-                "SELECT * FROM macros WHERE name_key = ?", (_key(name),)
-            ).fetchone()
+            row = conn.execute("SELECT * FROM macros WHERE name_key = ?", (_key(name),)).fetchone()
         return dict(row) if row is not None else None
 
     def list(self, limit: int = DEFAULT_LIST_LIMIT) -> list[dict[str, Any]]:

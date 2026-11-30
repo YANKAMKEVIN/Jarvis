@@ -1,11 +1,11 @@
 import types
 
 import pytest
+from tests.test_system_metrics import FakePsutil
 
 from jarvis.capabilities.system_metrics import SystemMetricsCapability
 from jarvis.metrics.store import MetricsStore
 from jarvis.tools.system_metrics import SystemMetricsProbe
-from tests.test_system_metrics import FakePsutil
 
 
 @pytest.fixture
@@ -39,10 +39,24 @@ def test_history_empty_is_graceful(cap):
 def test_history_with_samples(cap):
     c, store = cap
     for ts, cpu in [(9000, 20.0), (9500, 60.0)]:
-        store.record({"ts": ts, "cpu": cpu, "mem": 50.0, "mem_used": 1, "mem_total": 2,
-                      "swap": 0.0, "disk": 70.0, "disk_used": 1, "disk_total": 2,
-                      "net_sent": 0, "net_recv": 0, "load1": 1.0, "battery": 90.0})
-    r = c.history("processeur", "24h")   # alias resolves to cpu
+        store.record(
+            {
+                "ts": ts,
+                "cpu": cpu,
+                "mem": 50.0,
+                "mem_used": 1,
+                "mem_total": 2,
+                "swap": 0.0,
+                "disk": 70.0,
+                "disk_used": 1,
+                "disk_total": 2,
+                "net_sent": 0,
+                "net_recv": 0,
+                "load1": 1.0,
+                "battery": 90.0,
+            }
+        )
+    r = c.history("processeur", "24h")  # alias resolves to cpu
     assert r.ok and r.data["metric"] == "cpu"
     assert r.data["summary"]["max"] == 60.0
 
@@ -59,12 +73,26 @@ def test_every_gauge_metric_resolves_to_itself(cap):
 def test_history_mem_reads_mem_not_cpu(cap):
     c, store = cap
     for ts, cpu, mem in [(9000, 10.0, 80.0), (9500, 12.0, 82.0)]:
-        store.record({"ts": ts, "cpu": cpu, "mem": mem, "mem_used": 1, "mem_total": 2,
-                      "swap": 0.0, "disk": 70.0, "disk_used": 1, "disk_total": 2,
-                      "net_sent": 0, "net_recv": 0, "load1": 1.0, "battery": 90.0})
+        store.record(
+            {
+                "ts": ts,
+                "cpu": cpu,
+                "mem": mem,
+                "mem_used": 1,
+                "mem_total": 2,
+                "swap": 0.0,
+                "disk": 70.0,
+                "disk_used": 1,
+                "disk_total": 2,
+                "net_sent": 0,
+                "net_recv": 0,
+                "load1": 1.0,
+                "battery": 90.0,
+            }
+        )
     r = c.history("mem", "24h")
     assert r.data["metric"] == "mem"
-    assert r.data["summary"]["max"] == 82.0   # mem values, not cpu's 12
+    assert r.data["summary"]["max"] == 82.0  # mem values, not cpu's 12
 
 
 def test_snapshot_unavailable():

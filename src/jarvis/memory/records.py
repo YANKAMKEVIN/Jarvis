@@ -7,7 +7,6 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS memories (
     id INTEGER PRIMARY KEY,

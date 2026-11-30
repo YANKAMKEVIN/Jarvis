@@ -90,7 +90,11 @@ class DocumentQaTests(unittest.TestCase):
 class RemoteModel(FakeModel):
     """A planner model whose content goes off this machine."""
 
-    def __init__(self, base_url="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", **kw):
+    def __init__(
+        self,
+        base_url="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        **kw,
+    ):
         super().__init__(**kw)
         self.base_url = base_url
 
@@ -106,8 +110,12 @@ class RemoteModelGuardTests(unittest.TestCase):
 
     def setUp(self):
         self.home = tempfile.mkdtemp()
-        (Path(self.home) / "a.txt").write_text("Decision : reporter au 5 novembre. Action : preparer le budget.")
-        (Path(self.home) / "b.txt").write_text("Decision : reporter au 5 novembre. Action : revoir le planning.")
+        (Path(self.home) / "a.txt").write_text(
+            "Decision : reporter au 5 novembre. Action : preparer le budget."
+        )
+        (Path(self.home) / "b.txt").write_text(
+            "Decision : reporter au 5 novembre. Action : revoir le planning."
+        )
         self._saved = os.environ.pop("JARVIS_DOCUMENT_ALLOW_REMOTE", None)
 
     def tearDown(self):
@@ -126,8 +134,12 @@ class RemoteModelGuardTests(unittest.TestCase):
         self.assertEqual(model.calls, [])  # nothing was sent
 
     def test_remote_model_blocks_compare_and_extract(self):
-        self.assertEqual(self._cap(RemoteModel()).compare("a.txt", "b.txt").error_code, "remote_model_blocked")
-        self.assertEqual(self._cap(RemoteModel()).extract_actions("a.txt").error_code, "remote_model_blocked")
+        self.assertEqual(
+            self._cap(RemoteModel()).compare("a.txt", "b.txt").error_code, "remote_model_blocked"
+        )
+        self.assertEqual(
+            self._cap(RemoteModel()).extract_actions("a.txt").error_code, "remote_model_blocked"
+        )
 
     def test_remote_ollama_host_is_blocked(self):
         model = LocalEndpointModel(url="http://192.168.1.50:11434/api/chat")

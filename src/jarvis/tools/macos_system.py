@@ -1,4 +1,5 @@
 """Battery, system info, brightness and screen lock."""
+
 import ctypes
 import json
 import re
@@ -75,8 +76,7 @@ class SystemToolsMixin:
 
     def lock_screen(self) -> dict:
         script = (
-            'tell application "System Events" '
-            'to key code 12 using {control down, command down}'
+            'tell application "System Events" to key code 12 using {control down, command down}'
         )
         result = subprocess.run(
             [

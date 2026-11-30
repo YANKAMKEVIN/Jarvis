@@ -1,11 +1,11 @@
 """Filesystem tools: listing, search, info, create, rename and move."""
-import unittest
 
-from jarvis.tools.filesystem import FileSystemError
+import unittest
 
 from filesystem_fixtures import (
     FileSystemToolsTestBase,
 )
+from jarvis.tools.filesystem import FileSystemError
 
 
 class FileSystemToolsTest(FileSystemToolsTestBase):

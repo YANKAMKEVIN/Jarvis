@@ -1,4 +1,5 @@
 """Search results: source type, generic section pages, text normalization."""
+
 import re
 import unicodedata
 import urllib.parse
@@ -30,8 +31,7 @@ class SourceClassificationMixin:
         }
 
         if hostname in official_domains or any(
-            hostname.endswith(f".{domain}")
-            for domain in official_domains
+            hostname.endswith(f".{domain}") for domain in official_domains
         ):
             return SourceType.OFFICIAL
 

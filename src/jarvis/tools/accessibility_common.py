@@ -1,10 +1,10 @@
 """Shared constants, errors, ctypes structures and pure helpers of the Accessibility layer."""
+
 from __future__ import annotations
 
 import ctypes
 import unicodedata
 from typing import Any
-
 
 DEFAULT_UI_MAX_DEPTH = 4
 DEFAULT_UI_MAX_ELEMENTS = 80
@@ -199,19 +199,11 @@ def compact_element(element: dict[str, Any]) -> dict[str, Any]:
     if element.get("secure"):
         element["value_summary"] = None
 
-    return {
-        key: value
-        for key, value in element.items()
-        if value is not None and value != []
-    }
+    return {key: value for key, value in element.items() if value is not None and value != []}
 
 
 def strip_handle(element: dict[str, Any]) -> dict[str, Any]:
-    return {
-        key: value
-        for key, value in element.items()
-        if key != "_handle"
-    }
+    return {key: value for key, value in element.items() if key != "_handle"}
 
 
 def strip_handles(elements: list[dict[str, Any]]) -> list[dict[str, Any]]:

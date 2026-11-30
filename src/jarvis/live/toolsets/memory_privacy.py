@@ -3,6 +3,7 @@
 Built by ``build(registry)``; ``jarvis.live.registry`` assembles every
 toolset into the voice and planner tool lists.
 """
+
 import asyncio
 from typing import TYPE_CHECKING, Any
 
@@ -20,6 +21,7 @@ if TYPE_CHECKING:
 
 def build(registry: "ToolRegistry") -> dict[str, Any]:
     """Return this group's tools by name, bound to ``registry``."""
+
     @function_tool(
         name="remember",
         description=(
@@ -42,7 +44,11 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         debug_live("tool_call", tool="remember", kind=kind)
         async with registry.memory_lock:
             result = await asyncio.to_thread(
-                registry.memory.remember, kind, subject, content, "user",
+                registry.memory.remember,
+                kind,
+                subject,
+                content,
+                "user",
             )
         registry._debug_tool_result("remember", result)
         return result.to_livekit_dict()
@@ -194,10 +200,14 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
             row = await asyncio.to_thread(registry.context_store.add, text)
         except ContextError as error:
             return ToolResult.failure(
-                action="remember_context", message=error.message, error_code=error.code,
+                action="remember_context",
+                message=error.message,
+                error_code=error.code,
             ).to_livekit_dict()
         return ToolResult.success(
-            action="remember_context", message="Contexte retenu.", context_id=row["id"],
+            action="remember_context",
+            message="Contexte retenu.",
+            context_id=row["id"],
         ).to_livekit_dict()
 
     @function_tool(
@@ -218,7 +228,10 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         else:
             message = "Je n'ai pas encore de contexte recent enregistre."
         return ToolResult.success(
-            action="recall_context", message=message, context=entries, count=len(entries),
+            action="recall_context",
+            message=message,
+            context=entries,
+            count=len(entries),
         ).to_livekit_dict()
 
     @function_tool(
@@ -244,8 +257,8 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         checklists_count = 0
         store = checklist_store(registry)
         if store.path.exists():
-            overview = await asyncio.to_thread(store.manage, 'list')
-            checklists_count = len(overview.data.get('lists', [])) if overview.ok else 0
+            overview = await asyncio.to_thread(store.manage, "list")
+            checklists_count = len(overview.data.get("lists", [])) if overview.ok else 0
         memory_count = mem.data.get("count", 0) if mem.ok else 0
         activity_count = len(act.data.get("episodes", [])) if act.ok else 0
         mission_count = missions.data.get("count", 0) if missions.ok else 0
@@ -290,7 +303,15 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         """Prepare a confirmed purge of the data Jarvis stores."""
         debug_live("tool_call", tool="clear_personal_data", scope=scope)
         choice = (scope or "all").strip().lower()
-        if choice not in ("context", "reminders", "scheduled", "checklists", "missions", "activity", "all"):
+        if choice not in (
+            "context",
+            "reminders",
+            "scheduled",
+            "checklists",
+            "missions",
+            "activity",
+            "all",
+        ):
             return ToolResult.failure(
                 action="clear_personal_data",
                 message="scope doit etre context, reminders, scheduled, checklists, missions, activity ou all.",
@@ -335,8 +356,9 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         return ToolResult.success(
             action="enable_safe_mode",
             message=(
-                "Mode securite deja actif." if already else
-                "Mode securite active : je reste en lecture seule et ne "
+                "Mode securite deja actif."
+                if already
+                else "Mode securite active : je reste en lecture seule et ne "
                 "modifie rien ni n'envoie rien tant qu'il est actif."
             ),
             read_only_mode=True,
@@ -361,8 +383,9 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         return ToolResult.success(
             action="disable_safe_mode",
             message=(
-                "Le mode securite n'etait pas actif." if already else
-                "Mode securite desactive : je peux de nouveau agir sur le Mac "
+                "Le mode securite n'etait pas actif."
+                if already
+                else "Mode securite desactive : je peux de nouveau agir sur le Mac "
                 "et preparer des envois, toujours avec les confirmations "
                 "habituelles."
             ),

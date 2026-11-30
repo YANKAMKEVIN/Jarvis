@@ -1,4 +1,5 @@
 """Shared fakes for the desktop live runtime tests: session, audio, closeables and polling."""
+
 import asyncio
 from types import SimpleNamespace as NS
 
@@ -24,7 +25,9 @@ class FakeSession:
 
     def generate_reply(self, **kwargs):
         for role, text in (("user", "Bonjour"), ("assistant", "Bonsoir !")):
-            self.handlers["conversation_item_added"](NS(item=NS(role=role, text_content=text, interrupted=False)))
+            self.handlers["conversation_item_added"](
+                NS(item=NS(role=role, text_content=text, interrupted=False))
+            )
 
     async def interrupt(self):
         self.interrupts += 1
@@ -73,8 +76,12 @@ class FakeCloseable:
 
 
 def components(mode="ok", audio_failure=False, close_failure=False):
-    return NS(session=FakeSession(mode), audio=FakeAudio(audio_failure),
-              model=FakeCloseable(), assistant=NS(registry=FakeCloseable(close_failure)))
+    return NS(
+        session=FakeSession(mode),
+        audio=FakeAudio(audio_failure),
+        model=FakeCloseable(),
+        assistant=NS(registry=FakeCloseable(close_failure)),
+    )
 
 
 async def until(predicate):
@@ -89,6 +96,7 @@ class TurnRegistry(FakeCloseable):
     def __init__(self):
         super().__init__()
         from jarvis.live.confirmation import PendingActionStore
+
         self.pending_actions = PendingActionStore()
 
     def note_user_turn(self):

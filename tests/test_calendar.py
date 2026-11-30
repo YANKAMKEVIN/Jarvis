@@ -18,9 +18,8 @@ def record(title, start, end, cal):
 
 class CalendarToolsTests(unittest.TestCase):
     def test_parses_events(self):
-        out = (
-            record("Reunion equipe", "lundi 09:00", "lundi 10:00", "Travail")
-            + record("Dejeuner", "lundi 12:30", "lundi 13:30", "Perso")
+        out = record("Reunion equipe", "lundi 09:00", "lundi 10:00", "Travail") + record(
+            "Dejeuner", "lundi 12:30", "lundi 13:30", "Perso"
         )
         tools = CalendarTools(runner=ok_runner(out))
 
@@ -47,6 +46,7 @@ class CalendarToolsTests(unittest.TestCase):
             return (0, "ok", "")
 
         from datetime import datetime
+
         tools = CalendarTools(runner=runner)
         state = tools.create_event(
             "Point budget",
@@ -61,6 +61,7 @@ class CalendarToolsTests(unittest.TestCase):
 
     def test_create_failure_raises(self):
         from datetime import datetime
+
         tools = CalendarTools(runner=fail_runner("no calendar"))
         with self.assertRaises(CalendarError):
             tools.create_event("x", datetime(2026, 1, 1, 9), datetime(2026, 1, 1, 10))
@@ -90,12 +91,16 @@ class FakeEventKitBackend:
 class EventKitReaderTests(unittest.TestCase):
     def _reader(self, backend):
         from jarvis.tools.eventkit_calendar import EventKitCalendarReader
+
         return EventKitCalendarReader(backend=backend)
 
     def test_authorized_reads_events(self):
-        backend = FakeEventKitBackend(status=3, events=[
-            {"title": "RDV", "start": "s", "end": "e", "calendar": "Perso"},
-        ])
+        backend = FakeEventKitBackend(
+            status=3,
+            events=[
+                {"title": "RDV", "start": "s", "end": "e", "calendar": "Perso"},
+            ],
+        )
         state = self._reader(backend).read_today()
         self.assertEqual(state["event_count"], 1)
         self.assertEqual(state["events"][0]["title"], "RDV")
@@ -108,9 +113,13 @@ class EventKitReaderTests(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "calendar_not_authorized")
 
     def test_not_determined_requests_then_reads(self):
-        backend = FakeEventKitBackend(status=0, request_becomes=3, events=[
-            {"title": "A", "start": "s", "end": "e", "calendar": "C"},
-        ])
+        backend = FakeEventKitBackend(
+            status=0,
+            request_becomes=3,
+            events=[
+                {"title": "A", "start": "s", "end": "e", "calendar": "C"},
+            ],
+        )
         state = self._reader(backend).read_today()
         self.assertTrue(backend.requested)
         self.assertEqual(state["event_count"], 1)
@@ -124,13 +133,18 @@ class EventKitReaderTests(unittest.TestCase):
 
 class CalendarEventKitFallbackTests(unittest.TestCase):
     def test_uses_eventkit_when_authorized(self):
-        backend = FakeEventKitBackend(status=3, events=[
-            {"title": "EK", "start": "s", "end": "e", "calendar": "C"},
-        ])
+        backend = FakeEventKitBackend(
+            status=3,
+            events=[
+                {"title": "EK", "start": "s", "end": "e", "calendar": "C"},
+            ],
+        )
         from jarvis.tools.eventkit_calendar import EventKitCalendarReader
+
         # AppleScript runner that fails loudly if ever used.
         def boom_runner(script):
             raise AssertionError("AppleScript should not be used when EventKit works")
+
         cap = CalendarCapability(
             calendar_tools=CalendarTools(runner=boom_runner),
             events_reader=EventKitCalendarReader(backend=backend),
@@ -141,6 +155,7 @@ class CalendarEventKitFallbackTests(unittest.TestCase):
 
     def test_falls_back_to_applescript_when_not_authorized(self):
         from jarvis.tools.eventkit_calendar import EventKitCalendarReader
+
         backend = FakeEventKitBackend(status=2)  # denied
         cap = CalendarCapability(
             calendar_tools=CalendarTools(runner=ok_runner(record("AS", "s", "e", "C"))),
@@ -154,6 +169,7 @@ class CalendarEventKitFallbackTests(unittest.TestCase):
 class CalendarCapabilityTests(unittest.TestCase):
     def test_list_today_message(self):
         from jarvis.tools.eventkit_calendar import EventKitCalendarReader
+
         out = record("A", "s", "e", "C")
         # Denied EventKit -> AppleScript fallback path under test.
         cap = CalendarCapability(

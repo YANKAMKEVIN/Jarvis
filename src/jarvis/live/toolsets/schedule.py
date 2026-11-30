@@ -3,6 +3,7 @@
 Built by ``build(registry)``; ``jarvis.live.registry`` assembles every
 toolset into the voice and planner tool lists.
 """
+
 import asyncio
 from typing import TYPE_CHECKING, Any
 
@@ -11,8 +12,7 @@ from livekit.agents import function_tool
 from jarvis.capabilities.results import ToolResult
 from jarvis.live.config import debug_live
 from jarvis.schedule.reminders import ReminderError
-from jarvis.schedule.store import ScheduleError
-from jarvis.schedule.store import parse_due_at
+from jarvis.schedule.store import ScheduleError, parse_due_at
 
 if TYPE_CHECKING:
     from jarvis.live.registry import ToolRegistry
@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
 def build(registry: "ToolRegistry") -> dict[str, Any]:
     """Return this group's tools by name, bound to ``registry``."""
+
     @function_tool(
         name="schedule_message",
         description=(
@@ -95,13 +96,19 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         # Apply memory locally: "ma mere" -> stored contact name.
         async with registry.memory_lock:
             resolved = await asyncio.to_thread(
-                registry.memory.resolve_person, recipient, app_name,
+                registry.memory.resolve_person,
+                recipient,
+                app_name,
             )
         target_recipient = resolved or recipient.strip()
 
         def _executor():
             row = registry.schedule_store.add(
-                app_name, target_recipient, text, due_at, recurrence,
+                app_name,
+                target_recipient,
+                text,
+                due_at,
+                recurrence,
             )
             return ToolResult.success(
                 action="schedule_message",
@@ -144,10 +151,19 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         rows = await asyncio.to_thread(registry.schedule_store.list, "pending")
         sending = await asyncio.to_thread(registry.schedule_store.list, "sending")
         failed = await asyncio.to_thread(registry.schedule_store.list, "failed")
-        review = sending + [row for row in failed if (row.get("last_error") or "").startswith("envoi incertain")]
-        review_items = [{"id": row["id"], "recipient": row["recipient"],
-                         "status": row["status"], "reason": row.get("last_error") or "Envoi en cours ou interrompu : resultat a verifier."}
-                        for row in review]
+        review = sending + [
+            row for row in failed if (row.get("last_error") or "").startswith("envoi incertain")
+        ]
+        review_items = [
+            {
+                "id": row["id"],
+                "recipient": row["recipient"],
+                "status": row["status"],
+                "reason": row.get("last_error")
+                or "Envoi en cours ou interrompu : resultat a verifier.",
+            }
+            for row in review
+        ]
         messages = [
             {
                 "id": row["id"],
@@ -208,7 +224,11 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
     @registry._journaled("set_reminder")
     async def set_reminder(text: str, when: str, repeat: str = "none") -> dict:
         """Store a personal reminder that fires a macOS notification."""
-        debug_live("tool_call", tool="set_reminder", text_length=len(text) if isinstance(text, str) else None)
+        debug_live(
+            "tool_call",
+            tool="set_reminder",
+            text_length=len(text) if isinstance(text, str) else None,
+        )
         if not isinstance(text, str) or not text.strip():
             return ToolResult.failure(
                 action="set_reminder",
@@ -219,13 +239,17 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
             due_at = parse_due_at(when)
         except ScheduleError as error:
             return ToolResult.failure(
-                action="set_reminder", message=error.message, error_code=error.code,
+                action="set_reminder",
+                message=error.message,
+                error_code=error.code,
             ).to_livekit_dict()
         try:
             row = await asyncio.to_thread(registry.reminder_store.add, text, due_at, repeat)
         except ReminderError as error:
             return ToolResult.failure(
-                action="set_reminder", message=error.message, error_code=error.code,
+                action="set_reminder",
+                message=error.message,
+                error_code=error.code,
             ).to_livekit_dict()
         return ToolResult.success(
             action="set_reminder",
@@ -246,9 +270,7 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         """Return pending reminders."""
         debug_live("tool_call", tool="list_reminders")
         rows = await asyncio.to_thread(registry.reminder_store.list, "pending")
-        reminders = [
-            {"id": r["id"], "due_at": r["due_at"], "text": r["text"]} for r in rows
-        ]
+        reminders = [{"id": r["id"], "due_at": r["due_at"], "text": r["text"]} for r in rows]
         return ToolResult.success(
             action="list_reminders",
             message=f"{len(reminders)} rappel(s) en attente.",

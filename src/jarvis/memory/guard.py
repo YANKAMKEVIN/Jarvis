@@ -9,7 +9,6 @@ import re
 
 from jarvis.tools.accessibility import normalize_text
 
-
 # Matched on normalized text (casefolded, accents stripped).
 _SECRET_KEYWORDS = (
     "mot de passe",
@@ -59,7 +58,9 @@ _DIGIT_RUN_PATTERN = re.compile(r"(?:\d[ -]?){13,19}")
 
 # Credential-shaped tokens: long strings mixing letters and digits, or
 # well-known key prefixes (sk-..., ghp_..., AKIA...).
-_KEY_PREFIX_PATTERN = re.compile(r"\b(?:sk|pk|rk)[-_][a-z0-9_-]{16,}|\bghp_[a-z0-9]{20,}|\bakia[a-z0-9]{12,}")
+_KEY_PREFIX_PATTERN = re.compile(
+    r"\b(?:sk|pk|rk)[-_][a-z0-9_-]{16,}|\bghp_[a-z0-9]{20,}|\bakia[a-z0-9]{12,}"
+)
 _HIGH_ENTROPY_PATTERN = re.compile(r"\b(?=[a-z0-9_-]*\d)(?=[a-z0-9_-]*[a-z])[a-z0-9_-]{24,}\b")
 
 
@@ -88,7 +89,9 @@ def contains_secret(*values: str | None, high_entropy: bool = True) -> bool:
         if _IBAN_PATTERN.search(text):
             return True
 
-        if _KEY_PREFIX_PATTERN.search(text) or (high_entropy and _HIGH_ENTROPY_PATTERN.search(text)):
+        if _KEY_PREFIX_PATTERN.search(text) or (
+            high_entropy and _HIGH_ENTROPY_PATTERN.search(text)
+        ):
             return True
 
         for match in _DIGIT_RUN_PATTERN.finditer(text):

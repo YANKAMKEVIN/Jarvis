@@ -1,5 +1,9 @@
 """QtCharts building blocks: styled axes, views, panels and the daily, ranking and line charts."""
+
 from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
 
 from PySide6.QtCharts import (
     QAreaSeries,
@@ -32,7 +36,6 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-from typing import Any, Sequence
 
 from jarvis.capabilities.usage import _human
 from jarvis.desktop.charts_format import (
@@ -126,8 +129,13 @@ def _swatch(color: str, text: str) -> str:
     return f"<span style='color:{color}; font-size:15px'>●</span> {text}"
 
 
-def _daily_chart(labels: Sequence[str], values: Sequence[float], tips: Sequence[str],
-                 today: int | None, peak: int | None) -> QChartView:
+def _daily_chart(
+    labels: Sequence[str],
+    values: Sequence[float],
+    tips: Sequence[str],
+    today: int | None,
+    peak: int | None,
+) -> QChartView:
     """Vertical token bars in an automatic unit. Today and the peak get their
     own colour through a stacked series (Qt colours per set, not per bar)."""
     divisor, _ = _unit(values)
@@ -145,7 +153,8 @@ def _daily_chart(labels: Sequence[str], values: Sequence[float], tips: Sequence[
         bar_set.setColor(QColor(color))
         bar_set.setBorderColor(QColor(color))
         bar_set.hovered.connect(
-            lambda on, index: _show_tip(tips[index]) if on else QToolTip.hideText())
+            lambda on, index: _show_tip(tips[index]) if on else QToolTip.hideText()
+        )
         series.append(bar_set)
 
     chart = QChart()
@@ -164,8 +173,9 @@ def _daily_chart(labels: Sequence[str], values: Sequence[float], tips: Sequence[
     return _view(chart)
 
 
-def _ranking_chart(names: Sequence[str], values: Sequence[float], color: str,
-                   tips: Sequence[str]) -> QChartView:
+def _ranking_chart(
+    names: Sequence[str], values: Sequence[float], color: str, tips: Sequence[str]
+) -> QChartView:
     """Horizontal bars, largest on top, each with its value written at its
     end; no value axis, the numbers say it."""
     names, values, tips = list(names)[::-1], list(values)[::-1], list(tips)[::-1]
@@ -175,8 +185,7 @@ def _ranking_chart(names: Sequence[str], values: Sequence[float], color: str,
     bar_set.append(scaled)
     bar_set.setColor(QColor(color))
     bar_set.setBorderColor(QColor(color))
-    bar_set.hovered.connect(
-        lambda on, index: _show_tip(tips[index]) if on else QToolTip.hideText())
+    bar_set.hovered.connect(lambda on, index: _show_tip(tips[index]) if on else QToolTip.hideText())
     series = QHorizontalBarSeries()
     series.append(bar_set)
     series.setBarWidth(0.62)
@@ -210,7 +219,7 @@ def _ranking_chart(names: Sequence[str], values: Sequence[float], color: str,
         items.append(item)
 
     def place() -> None:
-        for index, (value, item) in enumerate(zip(scaled, items)):
+        for index, (value, item) in enumerate(zip(scaled, items, strict=False)):
             point = chart.mapToPosition(QPointF(value, index), series)
             item.setPos(point.x() + 6, point.y() - item.boundingRect().height() / 2)
 
@@ -219,8 +228,12 @@ def _ranking_chart(names: Sequence[str], values: Sequence[float], color: str,
     return _view(chart)
 
 
-def _line_chart(series: Sequence[dict[str, Any]], color: str, period: str = "24h",
-                threshold: float | None = None) -> QChartView:
+def _line_chart(
+    series: Sequence[dict[str, Any]],
+    color: str,
+    period: str = "24h",
+    threshold: float | None = None,
+) -> QChartView:
     """Percentage over time as a filled curve, with real clock labels and,
     when given, the alert threshold as a dashed line."""
     upper = QLineSeries()
@@ -262,8 +275,9 @@ def _line_chart(series: Sequence[dict[str, Any]], color: str, period: str = "24h
     axis_x = QDateTimeAxis()
     axis_x.setFormat("dd/MM" if period == "7d" else "HH:mm")
     axis_x.setTickCount(6)
-    axis_x.setRange(QDateTime.fromMSecsSinceEpoch(int(first)),
-                    QDateTime.fromMSecsSinceEpoch(int(last)))
+    axis_x.setRange(
+        QDateTime.fromMSecsSinceEpoch(int(first)), QDateTime.fromMSecsSinceEpoch(int(last))
+    )
     axis_x.setGridLineVisible(False)
     axis_y = QValueAxis()
     axis_y.setRange(0, 100)

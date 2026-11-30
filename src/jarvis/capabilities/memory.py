@@ -8,7 +8,6 @@ from jarvis.memory.guard import contains_secret
 from jarvis.memory.store import MemoryError, MemoryStore
 from jarvis.tools.accessibility import normalize_text
 
-
 PROCEDURE_KIND = "procedure"
 MAX_PROCEDURE_STEPS = 25
 MAX_STEP_TARGET_LENGTH = 120
@@ -46,9 +45,7 @@ class MemoryCapability:
 
         return ToolResult.success(
             action="remember",
-            message=(
-                "Souvenir enregistre." if created else "Souvenir existant mis a jour."
-            ),
+            message=("Souvenir enregistre." if created else "Souvenir existant mis a jour."),
             memory=memory.to_dict(),
             created=created,
             command_executed=True,
@@ -108,9 +105,7 @@ class MemoryCapability:
 
         return ToolResult.success(
             action="list_memories",
-            message=(
-                f"{len(memories)} souvenir(s)." if memories else "Aucun souvenir enregistre."
-            ),
+            message=(f"{len(memories)} souvenir(s)." if memories else "Aucun souvenir enregistre."),
             memories=[memory.to_dict() for memory in memories],
             count=len(memories),
         )

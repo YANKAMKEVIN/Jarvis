@@ -22,9 +22,7 @@ class ScreenshotCapability:
         screen_tools: ScreenCaptureTools | None = None,
         windows: WindowCapability | None = None,
     ):
-        self.screen_tools = (
-            screen_tools if screen_tools is not None else ScreenCaptureTools()
-        )
+        self.screen_tools = screen_tools if screen_tools is not None else ScreenCaptureTools()
         self.windows = windows if windows is not None else WindowCapability()
 
     def capture_screen(
@@ -122,10 +120,7 @@ class ScreenshotCapability:
     @staticmethod
     def _capture_result(action: str, state: dict[str, Any]) -> ToolResult:
         if state.get("state_confirmed"):
-            message = (
-                "La capture a ete enregistree dans "
-                f"{os.path.basename(state['path'])}."
-            )
+            message = f"La capture a ete enregistree dans {os.path.basename(state['path'])}."
         else:
             message = (
                 "La commande de capture a ete envoyee, mais Jarvis n'a pas pu "
@@ -162,10 +157,7 @@ class ScreenshotCapability:
     def _dependency_failure(action: str, step: str, result: ToolResult) -> ToolResult:
         return ToolResult.failure(
             action=action,
-            message=(
-                f"L'etape {step} a echoue, la capture n'a pas ete lancee : "
-                f"{result.message}"
-            ),
+            message=(f"L'etape {step} a echoue, la capture n'a pas ete lancee : {result.message}"),
             error_code=result.error_code or "dependency_failed",
         )
 

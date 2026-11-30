@@ -1,8 +1,9 @@
 """Planner models: Ollama and OpenAI-compatible backends and model selection."""
+
 import json
+import os
 import unittest
 import urllib.error
-import os
 from unittest.mock import patch
 
 from jarvis.planner import (
@@ -11,10 +12,9 @@ from jarvis.planner import (
     PlannerModelError,
     build_planner_model,
 )
-
 from planner_fakes import (
-    call,
     FakeResponse,
+    call,
 )
 
 
@@ -31,16 +31,25 @@ class OllamaPlannerModelTest(unittest.TestCase):
         return OllamaPlannerModel(model="granite4:3b", url="http://x/api/chat", opener=opener)
 
     def test_parses_tool_calls_and_sends_tools_and_context_size(self):
-        model = self.make({"message": {"content": "", "tool_calls": [
-            {"function": {"name": "open_app", "arguments": {"app_name": "Safari"}}},
-            {"function": {"name": "get_volume", "arguments": "{}"}},
-        ]}})
+        model = self.make(
+            {
+                "message": {
+                    "content": "",
+                    "tool_calls": [
+                        {"function": {"name": "open_app", "arguments": {"app_name": "Safari"}}},
+                        {"function": {"name": "get_volume", "arguments": "{}"}},
+                    ],
+                }
+            }
+        )
         schema = [{"type": "function", "function": {"name": "open_app"}}]
 
         turn = model.complete([{"role": "user", "content": "go"}], schema)
 
-        self.assertEqual([(c.name, c.arguments) for c in turn.tool_calls],
-                         [("open_app", {"app_name": "Safari"}), ("get_volume", {})])
+        self.assertEqual(
+            [(c.name, c.arguments) for c in turn.tool_calls],
+            [("open_app", {"app_name": "Safari"}), ("get_volume", {})],
+        )
         sent = self.requests[0]
         self.assertEqual(sent["tools"], schema)
         self.assertEqual(sent["options"]["num_ctx"], 8192)
@@ -51,7 +60,11 @@ class OllamaPlannerModelTest(unittest.TestCase):
         model = self.make({"message": {"content": "fini"}})
         history = [
             {"role": "system", "content": "s"},
-            {"role": "assistant", "content": "", "tool_calls": [call("open_app", app_name="Safari")]},
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [call("open_app", app_name="Safari")],
+            },
             {"role": "tool", "name": "open_app", "tool_call_id": "c", "content": "{}"},
         ]
 
@@ -59,14 +72,22 @@ class OllamaPlannerModelTest(unittest.TestCase):
 
         self.assertEqual(turn.text, "fini")
         sent = self.requests[0]["messages"]
-        self.assertEqual(sent[1]["tool_calls"],
-                         [{"function": {"name": "open_app", "arguments": {"app_name": "Safari"}}}])
+        self.assertEqual(
+            sent[1]["tool_calls"],
+            [{"function": {"name": "open_app", "arguments": {"app_name": "Safari"}}}],
+        )
         self.assertEqual(sent[2], {"role": "tool", "content": "{}", "tool_name": "open_app"})
 
     def test_invalid_json_arguments_are_flagged(self):
-        model = self.make({"message": {"tool_calls": [
-            {"function": {"name": "open_app", "arguments": "{oops"}},
-        ]}})
+        model = self.make(
+            {
+                "message": {
+                    "tool_calls": [
+                        {"function": {"name": "open_app", "arguments": "{oops"}},
+                    ]
+                }
+            }
+        )
 
         turn = model.complete([], [])
 
@@ -96,21 +117,42 @@ class OpenAIChatPlannerModelTest(unittest.TestCase):
             return FakeResponse(json.dumps(body).encode("utf-8"))
 
         return OpenAIChatPlannerModel(
-            model="gemini-3.5-flash", base_url="http://x/v1/chat/completions",
-            api_key=api_key, opener=opener,
+            model="gemini-3.5-flash",
+            base_url="http://x/v1/chat/completions",
+            api_key=api_key,
+            opener=opener,
         )
 
     def test_parses_tool_calls_and_sends_tools_and_auth(self):
-        model = self.make({"choices": [{"message": {"content": "", "tool_calls": [
-            {"id": "c1", "function": {"name": "open_app", "arguments": '{"app_name": "Safari"}'}},
-            {"id": "c2", "function": {"name": "get_volume", "arguments": "{}"}},
-        ]}}]})
+        model = self.make(
+            {
+                "choices": [
+                    {
+                        "message": {
+                            "content": "",
+                            "tool_calls": [
+                                {
+                                    "id": "c1",
+                                    "function": {
+                                        "name": "open_app",
+                                        "arguments": '{"app_name": "Safari"}',
+                                    },
+                                },
+                                {"id": "c2", "function": {"name": "get_volume", "arguments": "{}"}},
+                            ],
+                        }
+                    }
+                ]
+            }
+        )
         schema = [{"type": "function", "function": {"name": "open_app"}}]
 
         turn = model.complete([{"role": "user", "content": "go"}], schema)
 
-        self.assertEqual([(c.name, c.arguments) for c in turn.tool_calls],
-                         [("open_app", {"app_name": "Safari"}), ("get_volume", {})])
+        self.assertEqual(
+            [(c.name, c.arguments) for c in turn.tool_calls],
+            [("open_app", {"app_name": "Safari"}), ("get_volume", {})],
+        )
         self.assertEqual(self.requests[0]["tools"], schema)
         self.assertEqual(self.requests[0]["tool_choice"], "auto")
         self.assertEqual(self.headers[0]["Authorization"], "Bearer k")
@@ -118,7 +160,11 @@ class OpenAIChatPlannerModelTest(unittest.TestCase):
     def test_converts_assistant_and_tool_messages_to_openai(self):
         model = self.make({"choices": [{"message": {"content": "fini"}}]})
         history = [
-            {"role": "assistant", "content": "", "tool_calls": [call("open_app", app_name="Safari")]},
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [call("open_app", app_name="Safari")],
+            },
             {"role": "tool", "name": "open_app", "tool_call_id": "c9", "content": "{}"},
         ]
 
@@ -146,9 +192,14 @@ class BuildPlannerModelTest(unittest.TestCase):
             self.assertIsInstance(build_planner_model(), OllamaPlannerModel)
 
     def test_gemini_backend_uses_google_openai_endpoint_and_key(self):
-        with patch.dict(os.environ, {
-            "JARVIS_PLANNER_BACKEND": "gemini", "GOOGLE_API_KEY": "abc",
-        }, clear=True):
+        with patch.dict(
+            os.environ,
+            {
+                "JARVIS_PLANNER_BACKEND": "gemini",
+                "GOOGLE_API_KEY": "abc",
+            },
+            clear=True,
+        ):
             model = build_planner_model()
 
         self.assertIsInstance(model, OpenAIChatPlannerModel)

@@ -29,12 +29,11 @@ import subprocess
 
 from jarvis.tools.accessibility import (
     SECURE_ROLES,
+    TEXT_ROLES,
     AccessibilityError,
     AccessibilityTools,
     ApplicationServicesAccessibilityBackend,
-    TEXT_ROLES,
 )
-
 
 # Roles that plausibly host an editable text target on macOS. Used only to decide
 # which raw nodes get their AX attribute names listed (diagnostic verbosity),
@@ -88,9 +87,7 @@ class AppWindowBackend(ApplicationServicesAccessibilityBackend):
         """List available AX attribute NAMES on an element (names only)."""
         names = ctypes.c_void_p()
         try:
-            status = self.app_services.AXUIElementCopyAttributeNames(
-                element, ctypes.byref(names)
-            )
+            status = self.app_services.AXUIElementCopyAttributeNames(element, ctypes.byref(names))
         except Exception:
             return []
         if status != 0 or not names.value:
@@ -107,22 +104,36 @@ def inspect_limits(backend):
     reports = []
     for depth, count in ((4, 80), (6, 150)):
         snapshot = tools.inspect_ui(depth, count)
-        reports.append({
-            "max_depth": depth,
-            "max_elements": count,
-            "count": snapshot["count"],
-            "truncated": snapshot["truncated"],
-            "diagnostics": snapshot["diagnostics"],
-            "fields": [
-                {key: element[key] for key in (
-                    "role", "subrole", "title", "description", "identifier", "actions", "path",
-                    "focused", "enabled", "editable",
-                ) if key in element}
-                for element in snapshot["elements"]
-                if element.get("role") in TEXT_ROLES
-                and element.get("role") != "AXSecureTextField"
-            ],
-        })
+        reports.append(
+            {
+                "max_depth": depth,
+                "max_elements": count,
+                "count": snapshot["count"],
+                "truncated": snapshot["truncated"],
+                "diagnostics": snapshot["diagnostics"],
+                "fields": [
+                    {
+                        key: element[key]
+                        for key in (
+                            "role",
+                            "subrole",
+                            "title",
+                            "description",
+                            "identifier",
+                            "actions",
+                            "path",
+                            "focused",
+                            "enabled",
+                            "editable",
+                        )
+                        if key in element
+                    }
+                    for element in snapshot["elements"]
+                    if element.get("role") in TEXT_ROLES
+                    and element.get("role") != "AXSecureTextField"
+                ],
+            }
+        )
     return reports
 
 
@@ -290,14 +301,20 @@ def resolve_pids(app: str) -> list[str]:
     CLIs in other bundles.
     """
     exact = subprocess.run(
-        ["pgrep", "-x", "--", app], capture_output=True, text=True, check=False,
+        ["pgrep", "-x", "--", app],
+        capture_output=True,
+        text=True,
+        check=False,
     ).stdout.split()
     if exact:
         return exact
 
     suffix = f"/{app}.app/Contents/MacOS/{app}"
     listing = subprocess.run(
-        ["ps", "-axo", "pid=,comm="], capture_output=True, text=True, check=False,
+        ["ps", "-axo", "pid=,comm="],
+        capture_output=True,
+        text=True,
+        check=False,
     ).stdout.splitlines()
     pids = []
     for line in listing:
@@ -329,9 +346,7 @@ def main():
         return 1
 
     try:
-        output["focused_ui_elements"] = focused_ui_element_descriptors(
-            AppWindowBackend(pid)
-        )
+        output["focused_ui_elements"] = focused_ui_element_descriptors(AppWindowBackend(pid))
     except AccessibilityError as error:
         output["focused_ui_elements_error"] = error.code
 

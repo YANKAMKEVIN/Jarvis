@@ -9,14 +9,14 @@ so it can be slow on large calendars -- callers keep it to a single day.
 from __future__ import annotations
 
 import subprocess
+from collections.abc import Callable
 from datetime import datetime
-from typing import Any, Callable
-
+from typing import Any
 
 # A runner takes AppleScript source and returns (returncode, stdout, stderr).
 OsascriptRunner = Callable[[str], tuple[int, str, str]]
 
-FIELD_SEP = "\u001f"   # unit separator, unlikely to appear in a title
+FIELD_SEP = "\u001f"  # unit separator, unlikely to appear in a title
 RECORD_SEP = "\u001e"  # record separator
 
 
@@ -36,7 +36,9 @@ def _default_runner(script: str) -> tuple[int, str, str]:
     try:
         completed = subprocess.run(
             ["osascript", "-e", script],
-            capture_output=True, text=True, timeout=DEFAULT_TIMEOUT_SECONDS,
+            capture_output=True,
+            text=True,
+            timeout=DEFAULT_TIMEOUT_SECONDS,
         )
     except subprocess.TimeoutExpired:
         return 1, "", "__timeout__"
@@ -71,7 +73,8 @@ return out
         if code != 0:
             if stderr.strip() == "__timeout__":
                 raise CalendarError(
-                    "L'agenda a mis trop de temps a repondre.", "calendar_timeout",
+                    "L'agenda a mis trop de temps a repondre.",
+                    "calendar_timeout",
                 )
             raise CalendarError(
                 f"Lecture de l'agenda impossible : {stderr.strip() or 'erreur AppleScript'}",

@@ -3,6 +3,7 @@
 Built by ``build(registry)``; ``jarvis.live.registry`` assembles every
 toolset into the voice and planner tool lists.
 """
+
 import asyncio
 from typing import TYPE_CHECKING, Any
 
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
 
 def build(registry: "ToolRegistry") -> dict[str, Any]:
     """Return this group's tools by name, bound to ``registry``."""
+
     @function_tool(
         name="send_prompt_to_app",
         description=(
@@ -128,9 +130,7 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         if not has_recipient and registry._messaging_check("requires_recipient", app_name):
             return ToolResult.failure(
                 action="prepare_send_message",
-                message=(
-                    f"Le destinataire est obligatoire pour envoyer sur {app_name}."
-                ),
+                message=(f"Le destinataire est obligatoire pour envoyer sur {app_name}."),
                 error_code="invalid_recipient",
             ).to_livekit_dict()
 
@@ -141,7 +141,9 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
             # receives) the stored name.
             async with registry.memory_lock:
                 resolved = await asyncio.to_thread(
-                    registry.memory.resolve_person, recipient, app_name,
+                    registry.memory.resolve_person,
+                    recipient,
+                    app_name,
                 )
             if resolved:
                 recipient = resolved
@@ -179,7 +181,11 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
             ):
                 return registry.messaging.send_text(app_name, text, recipient=recipient)
             return registry.interaction.focus_app_ui_and_type(
-                app_name, text, effective_query, None, True,
+                app_name,
+                text,
+                effective_query,
+                None,
+                True,
             )
 
         async with registry.confirmation_lock:
@@ -288,8 +294,7 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
             return ToolResult.failure(
                 action="confirm_action",
                 message=(
-                    "Aucune action en attente de confirmation (ou expiree). "
-                    "Rien n'a ete envoye."
+                    "Aucune action en attente de confirmation (ou expiree). Rien n'a ete envoye."
                 ),
                 error_code="no_pending_action",
             ).to_livekit_dict()
@@ -355,13 +360,20 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         debug_live("tool_call", tool="read_whatsapp_conversation")
         await asyncio.to_thread(registry.windows.focus_window, "WhatsApp")
         await asyncio.sleep(registry.messaging.search_settle_seconds)
-        prompt = question.strip() if isinstance(question, str) and question.strip() else (
-            "Resume la conversation WhatsApp ouverte : indique avec qui, et les "
-            "derniers messages echanges. Rapporte seulement ce qui est lisible."
+        prompt = (
+            question.strip()
+            if isinstance(question, str) and question.strip()
+            else (
+                "Resume la conversation WhatsApp ouverte : indique avec qui, et les "
+                "derniers messages echanges. Rapporte seulement ce qui est lisible."
+            )
         )
         async with registry.vision_lock:
             result = await asyncio.to_thread(
-                registry.vision.ask_about_screen, prompt, "window", "WhatsApp",
+                registry.vision.ask_about_screen,
+                prompt,
+                "window",
+                "WhatsApp",
             )
         registry._debug_vision_result("read_whatsapp_conversation", result)
         return result.to_livekit_dict()

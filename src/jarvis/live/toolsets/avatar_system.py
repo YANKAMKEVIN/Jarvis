@@ -3,6 +3,7 @@
 Built by ``build(registry)``; ``jarvis.live.registry`` assembles every
 toolset into the voice and planner tool lists.
 """
+
 import asyncio
 from typing import TYPE_CHECKING, Any
 
@@ -16,20 +17,33 @@ if TYPE_CHECKING:
 
 def build(registry: "ToolRegistry") -> dict[str, Any]:
     """Return this group's tools by name, bound to ``registry``."""
+
     # The avatar on screen IS Jarvis: results are worded so the model says
     # "je danse", never that a command or request was sent to something else.
-    @function_tool(name="dance_avatar", description="Te fait danser toi-même, Jarvis, à l'écran pendant huit secondes, quand l'utilisateur te demande de danser ou si tu sais danser. stop=True arrête ta danse, sans couper le vocal. Aucune musique. Si les animations sont réduites ou ton apparence est abstraite, l'écran l'indique.")
+    @function_tool(
+        name="dance_avatar",
+        description="Te fait danser toi-même, Jarvis, à l'écran pendant huit secondes, quand l'utilisateur te demande de danser ou si tu sais danser. stop=True arrête ta danse, sans couper le vocal. Aucune musique. Si les animations sont réduites ou ton apparence est abstraite, l'écran l'indique.",
+    )
     async def dance_avatar(stop: bool = False) -> dict:
         observer = registry.presentation_observer
         if observer is None:
-            return {"ok": False, "error": "desktop_unavailable",
-                    "message": "Tu ne peux pas danser ici : ton avatar n'est pas affiché. Dis-le simplement, à la première personne."}
+            return {
+                "ok": False,
+                "error": "desktop_unavailable",
+                "message": "Tu ne peux pas danser ici : ton avatar n'est pas affiché. Dis-le simplement, à la première personne.",
+            }
         observer({"type": "avatar_dance", "action": "stop" if stop else "start"})
         if stop:
-            return {"ok": True, "status": "stopped",
-                    "message": "Tu t'arrêtes de danser. Dis-le en quelques mots, à la première personne."}
-        return {"ok": True, "status": "dancing",
-                "message": "Tu danses maintenant, pendant huit secondes. Dis-le tout de suite à la première personne, avec une phrase courte et joueuse (« Et je danse ! »). Ne parle ni de commande, ni de demande, ni de compagnon."}
+            return {
+                "ok": True,
+                "status": "stopped",
+                "message": "Tu t'arrêtes de danser. Dis-le en quelques mots, à la première personne.",
+            }
+        return {
+            "ok": True,
+            "status": "dancing",
+            "message": "Tu danses maintenant, pendant huit secondes. Dis-le tout de suite à la première personne, avec une phrase courte et joueuse (« Et je danse ! »). Ne parle ni de commande, ni de demande, ni de compagnon.",
+        }
 
     @function_tool(
         name="set_volume",

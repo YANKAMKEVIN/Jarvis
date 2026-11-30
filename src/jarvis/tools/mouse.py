@@ -7,7 +7,6 @@ from typing import Any
 
 from jarvis.tools.lazy import LazyBackend
 
-
 MAX_SCROLL_AMOUNT = 10
 MOUSE_POSITION_TOLERANCE_POINTS = 2
 
@@ -63,9 +62,7 @@ class CoreGraphicsMouseBackend:
 
     def __init__(self, core_graphics=None, core_foundation=None):
         self.core_graphics = (
-            core_graphics
-            if core_graphics is not None
-            else self._load_framework("CoreGraphics")
+            core_graphics if core_graphics is not None else self._load_framework("CoreGraphics")
         )
         self.core_foundation = (
             core_foundation
@@ -163,14 +160,16 @@ class CoreGraphicsMouseBackend:
 
         for index in range(display_count.value):
             bounds = self.core_graphics.CGDisplayBounds(display_ids[index])
-            screens.append({
-                "screen_index": index,
-                "display_id": int(display_ids[index]),
-                "x": round(bounds.origin.x),
-                "y": round(bounds.origin.y),
-                "width": round(bounds.size.width),
-                "height": round(bounds.size.height),
-            })
+            screens.append(
+                {
+                    "screen_index": index,
+                    "display_id": int(display_ids[index]),
+                    "x": round(bounds.origin.x),
+                    "y": round(bounds.origin.y),
+                    "width": round(bounds.size.width),
+                    "height": round(bounds.size.height),
+                }
+            )
 
         if not screens:
             raise MouseError("Aucun ecran disponible.", "no_screen")

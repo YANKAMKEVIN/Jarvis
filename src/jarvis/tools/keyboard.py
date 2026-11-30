@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import subprocess
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
-
+from typing import Any
 
 MAX_TYPE_TEXT_CHARS = 1000
 
@@ -229,11 +229,7 @@ class KeyboardTools:
                 "invalid_hotkey",
             )
 
-        ordered_modifiers = [
-            modifier
-            for modifier in MODIFIERS
-            if modifier in modifiers
-        ]
+        ordered_modifiers = [modifier for modifier in MODIFIERS if modifier in modifiers]
         normalized_hotkey = tuple(ordered_modifiers + [main_keys[0]])
 
         if normalized_hotkey not in SAFE_HOTKEYS:
@@ -256,11 +252,7 @@ class KeyboardTools:
                     "invalid_key",
                 )
 
-            parts = [
-                part
-                for part in item.replace("＋", "+").split("+")
-                if part.strip()
-            ]
+            parts = [part for part in item.replace("＋", "+").split("+") if part.strip()]
 
             if not parts:
                 raise KeyboardError(
@@ -328,17 +320,19 @@ class KeyboardTools:
         }
 
     def _read_frontmost_context(self) -> dict[str, Any]:
-        script = "\n".join([
-            'tell application "System Events"',
-            "set target_process to first application process whose frontmost is true",
-            "set app_name to name of target_process as text",
-            'set window_title to ""',
-            "try",
-            "if exists window 1 of target_process then set window_title to name of window 1 of target_process as text",
-            "end try",
-            "return app_name & linefeed & window_title",
-            "end tell",
-        ])
+        script = "\n".join(
+            [
+                'tell application "System Events"',
+                "set target_process to first application process whose frontmost is true",
+                "set app_name to name of target_process as text",
+                'set window_title to ""',
+                "try",
+                "if exists window 1 of target_process then set window_title to name of window 1 of target_process as text",
+                "end try",
+                "return app_name & linefeed & window_title",
+                "end tell",
+            ]
+        )
 
         try:
             output = self._run_osascript(script).stdout.splitlines()
@@ -369,21 +363,25 @@ class KeyboardTools:
         return "\n".join(lines)
 
     def _press_key_script(self, key: str) -> str:
-        return "\n".join([
-            'tell application "System Events"',
-            f"key code {KEY_CODES[key]}",
-            "end tell",
-        ])
+        return "\n".join(
+            [
+                'tell application "System Events"',
+                f"key code {KEY_CODES[key]}",
+                "end tell",
+            ]
+        )
 
     def _hotkey_script(self, keys: tuple[str, ...]) -> str:
         modifiers = keys[:-1]
         key = keys[-1]
         modifier_text = ", ".join(f"{modifier} down" for modifier in modifiers)
-        return "\n".join([
-            'tell application "System Events"',
-            f"keystroke {self._applescript_string(key)} using {{{modifier_text}}}",
-            "end tell",
-        ])
+        return "\n".join(
+            [
+                'tell application "System Events"',
+                f"keystroke {self._applescript_string(key)} using {{{modifier_text}}}",
+                "end tell",
+            ]
+        )
 
     def _run_osascript(self, script: str) -> subprocess.CompletedProcess[str]:
         try:

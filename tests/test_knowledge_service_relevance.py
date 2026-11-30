@@ -1,4 +1,5 @@
 """Knowledge service: topic relevance, source types and undated results."""
+
 import unittest
 from datetime import date, datetime
 
@@ -7,10 +8,9 @@ from jarvis.knowledge.models import (
     SourceType,
 )
 from jarvis.knowledge.service import KnowledgeService
-
 from knowledge_fakes import (
-    FakeProvider,
     FakeBrain,
+    FakeProvider,
     KnowledgeServiceTestBase,
 )
 
@@ -143,11 +143,13 @@ class KnowledgeServiceRelevanceTest(KnowledgeServiceTestBase):
         brain = FakeBrain()
         service = KnowledgeService(
             brain=brain,
-            provider=FakeProvider(results=[
-                off_topic,
-                relevant_one,
-                relevant_two,
-            ]),
+            provider=FakeProvider(
+                results=[
+                    off_topic,
+                    relevant_one,
+                    relevant_two,
+                ]
+            ),
             now=lambda: datetime(2026, 9, 19, 21, 45, 0),
         )
 
@@ -252,9 +254,7 @@ class KnowledgeServiceRelevanceTest(KnowledgeServiceTestBase):
             provider=FakeProvider(results=[generic, article]),
         )
 
-        answer = service.answer(
-            "Quelles sont les actualités IA aujourd'hui ?"
-        )
+        answer = service.answer("Quelles sont les actualités IA aujourd'hui ?")
 
         self.assertEqual(
             [source.url for source in answer.sources],
@@ -262,13 +262,15 @@ class KnowledgeServiceRelevanceTest(KnowledgeServiceTestBase):
         )
 
     def test_news_without_dates_does_not_crash_or_drop_all_results(self):
-        provider = FakeProvider(results=[
-            SearchResult(
-                "Article sans date",
-                "https://example.com/article-sans-date",
-                "Snippet utile",
-            )
-        ])
+        provider = FakeProvider(
+            results=[
+                SearchResult(
+                    "Article sans date",
+                    "https://example.com/article-sans-date",
+                    "Snippet utile",
+                )
+            ]
+        )
         service = KnowledgeService(
             brain=FakeBrain(),
             provider=provider,

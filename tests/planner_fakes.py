@@ -1,6 +1,8 @@
 """Shared fakes for the planner tests: tools, clock and HTTP response."""
+
 import asyncio
 import io
+
 from livekit.agents import function_tool
 
 from jarvis.planner import (
@@ -30,8 +32,12 @@ class FakeTools:
         @function_tool(name="prepare_send_message", description="Prepare un envoi.")
         async def prepare_send_message(app_name: str, text: str) -> dict:
             self.calls.append(("prepare_send_message", app_name))
-            return {"ok": True, "requires_confirmation": True, "token": "tok123",
-                    "target_app": app_name}
+            return {
+                "ok": True,
+                "requires_confirmation": True,
+                "token": "tok123",
+                "target_app": app_name,
+            }
 
         @function_tool(name="confirm_action", description="Confirme.")
         async def confirm_action(token: str) -> dict:

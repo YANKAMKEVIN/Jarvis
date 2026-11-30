@@ -8,7 +8,6 @@ from jarvis.knowledge.benchmark_cases import (
     evaluate_response,
 )
 
-
 MODELS = ("granite4:3b", "gemma3:4b")
 
 

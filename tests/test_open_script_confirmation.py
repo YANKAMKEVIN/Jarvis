@@ -13,9 +13,7 @@ from jarvis.tools.filesystem import FileSystemTools, PathResolver
 
 class AllowAllSecurity:
     def evaluate(self, intent):
-        return SecurityDecision(
-            allowed=True, requires_confirmation=False, reason="test security"
-        )
+        return SecurityDecision(allowed=True, requires_confirmation=False, reason="test security")
 
 
 class OpenScriptConfirmationTest(unittest.TestCase):
@@ -55,9 +53,7 @@ class OpenScriptConfirmationTest(unittest.TestCase):
         script = self.write("tool.py")
         completed = Mock(returncode=0, stderr="", stdout="")
 
-        with patch(
-            "jarvis.tools.filesystem.subprocess.run", return_value=completed
-        ) as run:
+        with patch("jarvis.tools.filesystem.subprocess.run", return_value=completed) as run:
             prepared = asyncio.run(self.tools["open_file"](str(script)))
             run.assert_not_called()
 

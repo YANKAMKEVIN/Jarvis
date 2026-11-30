@@ -22,9 +22,8 @@ def record(subject, sender, date):
 
 class MailToolsTests(unittest.TestCase):
     def test_parses_unread(self):
-        out = (
-            record("Facture", "edf@edf.fr", "lundi 09:00")
-            + record("Reunion", "boss@work.com", "lundi 10:00")
+        out = record("Facture", "edf@edf.fr", "lundi 09:00") + record(
+            "Reunion", "boss@work.com", "lundi 10:00"
         )
         state = MailTools(runner=ok_runner(out)).list_unread()
         self.assertEqual(state["unread_count"], 2)

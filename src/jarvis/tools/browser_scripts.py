@@ -1,4 +1,5 @@
 """AppleScript sources sent to Safari and Chrome by BrowserTools (pure strings)."""
+
 from __future__ import annotations
 
 TAB_RECORD_SEPARATOR = "__JARVIS_TAB__"
@@ -69,20 +70,22 @@ class BrowserScriptsMixin:
         active = dialect["active_tab"]
         title = dialect["tab_title"]
 
-        return "\n".join([
-            f'tell application "{app}"',
-            "if (count of windows) = 0 then return \"\"",
-            'set u to ""',
-            "try",
-            f"set u to (URL of {active}) as text",
-            "end try",
-            'set n to ""',
-            "try",
-            f"set n to ({title} of {active}) as text",
-            "end try",
-            "return u & linefeed & n",
-            "end tell",
-        ])
+        return "\n".join(
+            [
+                f'tell application "{app}"',
+                'if (count of windows) = 0 then return ""',
+                'set u to ""',
+                "try",
+                f"set u to (URL of {active}) as text",
+                "end try",
+                'set n to ""',
+                "try",
+                f"set n to ({title} of {active}) as text",
+                "end try",
+                "return u & linefeed & n",
+                "end tell",
+            ]
+        )
 
     def _list_tabs_script(self, browser: str) -> str:
         app = self._escape(browser)
@@ -90,31 +93,33 @@ class BrowserScriptsMixin:
         title = dialect["tab_title"]
         active_index = dialect["active_index"]
 
-        return "\n".join([
-            f'tell application "{app}"',
-            "if (count of windows) = 0 then return \"\"",
-            "set activeIdx to 0",
-            "try",
-            f"set activeIdx to {active_index}",
-            "end try",
-            "set out to (activeIdx as text) & linefeed",
-            "set idx to 0",
-            "repeat with t in tabs of front window",
-            "set idx to idx + 1",
-            'set u to ""',
-            "try",
-            "set u to (URL of t) as text",
-            "end try",
-            'set n to ""',
-            "try",
-            f"set n to ({title} of t) as text",
-            "end try",
-            "set out to out & (idx as text) & linefeed & u & linefeed & n & "
-            f'linefeed & "{TAB_RECORD_SEPARATOR}" & linefeed',
-            "end repeat",
-            "return out",
-            "end tell",
-        ])
+        return "\n".join(
+            [
+                f'tell application "{app}"',
+                'if (count of windows) = 0 then return ""',
+                "set activeIdx to 0",
+                "try",
+                f"set activeIdx to {active_index}",
+                "end try",
+                "set out to (activeIdx as text) & linefeed",
+                "set idx to 0",
+                "repeat with t in tabs of front window",
+                "set idx to idx + 1",
+                'set u to ""',
+                "try",
+                "set u to (URL of t) as text",
+                "end try",
+                'set n to ""',
+                "try",
+                f"set n to ({title} of t) as text",
+                "end try",
+                "set out to out & (idx as text) & linefeed & u & linefeed & n & "
+                f'linefeed & "{TAB_RECORD_SEPARATOR}" & linefeed',
+                "end repeat",
+                "return out",
+                "end tell",
+            ]
+        )
 
     def _activate_tab_script(self, browser: str, index: int) -> str:
         app = self._escape(browser)
@@ -129,23 +134,25 @@ class BrowserScriptsMixin:
         else:
             select = f"set active tab index of front window to {index}"
 
-        return "\n".join([
-            f'tell application "{app}"',
-            'if (count of windows) = 0 then error "no_window"',
-            f'if (count of tabs of front window) < {index} then error "no_tab"',
-            select,
-            "activate",
-            'set u to ""',
-            "try",
-            f"set u to (URL of {active}) as text",
-            "end try",
-            'set n to ""',
-            "try",
-            f"set n to ({title} of {active}) as text",
-            "end try",
-            f"return ({active_index} as text) & linefeed & u & linefeed & n",
-            "end tell",
-        ])
+        return "\n".join(
+            [
+                f'tell application "{app}"',
+                'if (count of windows) = 0 then error "no_window"',
+                f'if (count of tabs of front window) < {index} then error "no_tab"',
+                select,
+                "activate",
+                'set u to ""',
+                "try",
+                f"set u to (URL of {active}) as text",
+                "end try",
+                'set n to ""',
+                "try",
+                f"set n to ({title} of {active}) as text",
+                "end try",
+                f"return ({active_index} as text) & linefeed & u & linefeed & n",
+                "end tell",
+            ]
+        )
 
     @staticmethod
     def _escape(value: str) -> str:

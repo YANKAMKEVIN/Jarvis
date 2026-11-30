@@ -29,9 +29,9 @@ import os
 import subprocess
 import sys
 import threading
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
-
+from typing import Any
 
 KEYCHAIN_SERVICE = "jarvis-telegram"
 SELF_PEER = "me"
@@ -55,17 +55,17 @@ def default_session_path() -> Path:
     if override:
         return Path(override).expanduser()
     return (
-        Path.home() / "Library" / "Application Support" / "Jarvis"
-        / "telegram" / "jarvis.session"
+        Path.home() / "Library" / "Application Support" / "Jarvis" / "telegram" / "jarvis.session"
     )
 
 
 def _keychain_secret(account: str) -> str | None:
     try:
         completed = subprocess.run(
-            ["security", "find-generic-password", "-s", KEYCHAIN_SERVICE,
-             "-a", account, "-w"],
-            capture_output=True, text=True, timeout=5,
+            ["security", "find-generic-password", "-s", KEYCHAIN_SERVICE, "-a", account, "-w"],
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
     except Exception:
         return None
@@ -144,6 +144,7 @@ class TelethonBackend:
 
     def list_dialogs(self, limit: int = DEFAULT_DIALOG_LIMIT) -> list[dict[str, Any]]:
         """Recent conversations: [{id, name, username, kind}], newest first."""
+
         async def run(client):
             dialogs = []
             async for dialog in client.iter_dialogs(limit=limit):
@@ -154,13 +155,15 @@ class TelethonBackend:
                     kind = "group"
                 else:
                     kind = "channel"
-                dialogs.append({
-                    "id": dialog.id,
-                    "name": dialog.name or "",
-                    "username": getattr(entity, "username", None),
-                    "kind": kind,
-                    "is_self": bool(getattr(entity, "is_self", False)),
-                })
+                dialogs.append(
+                    {
+                        "id": dialog.id,
+                        "name": dialog.name or "",
+                        "username": getattr(entity, "username", None),
+                        "kind": kind,
+                        "is_self": bool(getattr(entity, "is_self", False)),
+                    }
+                )
             return dialogs
 
         return self._call(run, "telegram_dialogs_failed")
@@ -168,6 +171,7 @@ class TelethonBackend:
     def send_message(self, peer: Any, text: str) -> int:
         """Send `text` to `peer` (dialog id or SELF_PEER); returns the message id
         Telegram assigned, which is the proof of delivery to the server."""
+
         async def run(client):
             message = await client.send_message(peer, text)
             message_id = getattr(message, "id", None)
@@ -226,7 +230,9 @@ class TelethonBackend:
             if self._loop is None:
                 loop = asyncio.new_event_loop()
                 thread = threading.Thread(
-                    target=loop.run_forever, name="jarvis-telegram", daemon=True,
+                    target=loop.run_forever,
+                    name="jarvis-telegram",
+                    daemon=True,
                 )
                 thread.start()
                 self._loop = loop
@@ -239,7 +245,9 @@ class TelethonBackend:
 
         async def connect():
             client = self._client_factory(
-                _session_name(self.session_path), self.api_id, self.api_hash,
+                _session_name(self.session_path),
+                self.api_id,
+                self.api_hash,
             )
             await client.connect()
             if not await client.is_user_authorized():

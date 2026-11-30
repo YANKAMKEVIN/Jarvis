@@ -58,11 +58,7 @@ class KnowledgeService(TemporalMetadataMixin, SourceClassificationMixin, PerfDeb
         now=datetime.now,
     ):
         self.brain = brain
-        self.provider = (
-            provider
-            if provider is not None
-            else SearXNGProvider()
-        )
+        self.provider = provider if provider is not None else SearXNGProvider()
         self.max_results = max_results
         self.today = today
         self.now = now
@@ -86,7 +82,9 @@ class KnowledgeService(TemporalMetadataMixin, SourceClassificationMixin, PerfDeb
                 timings["search"] = timings.get("search", 0) + time.perf_counter() - search_start
             source_start = time.perf_counter()
             selected = self._select_results(results, mode=attempt_mode, question=question)
-            timings["source_processing"] = timings.get("source_processing", 0) + time.perf_counter() - source_start
+            timings["source_processing"] = (
+                timings.get("source_processing", 0) + time.perf_counter() - source_start
+            )
             if selected:
                 mode = attempt_mode
                 current_date = self.today() if mode == SearchMode.NEWS else None
@@ -97,7 +95,8 @@ class KnowledgeService(TemporalMetadataMixin, SourceClassificationMixin, PerfDeb
             self._debug_perf(timings)
             return KnowledgeAnswer(
                 "Mes sources de recherche sont inaccessibles ou n’ont pas fourni de résultats exploitables."
-                if unavailable else "Mes recherches n’ont renvoyé aucun résultat exploitable pour cette demande.",
+                if unavailable
+                else "Mes recherches n’ont renvoyé aucun résultat exploitable pour cette demande.",
                 failure_reason="unavailable" if unavailable else "no_results",
             )
 
@@ -179,7 +178,9 @@ class KnowledgeService(TemporalMetadataMixin, SourceClassificationMixin, PerfDeb
         """At most three distinct requests. Never synthesize without retrieved data."""
         compact = re.sub(
             r"^(?:donne[ -]moi|donne|peux[- ]tu me donner|cherche|recherche|trouve)\s+(?:(?:des|les)\s+)?(?:(?:infos|informations)\s+)?(?:sur\s+)?",
-            "", question.strip(), flags=re.IGNORECASE,
+            "",
+            question.strip(),
+            flags=re.IGNORECASE,
         ).strip()
         alternate = SearchMode.GENERAL if mode == SearchMode.NEWS else SearchMode.NEWS
         attempts = [(question, mode), (compact, mode), (compact, alternate)]
@@ -203,7 +204,9 @@ class KnowledgeService(TemporalMetadataMixin, SourceClassificationMixin, PerfDeb
         # Historical and explanatory sports questions are not live-score requests.
         historical = re.search(r"\b(?:19|20)\d{2}\b", normalized)
         explanatory = re.search(r"\b(?:comment|regles|format|histoire|definition)\b", normalized)
-        sport = re.search(r"\b(?:wnba|nba|nfl|wimbledon|roland garros|ligue 1|tour de france)\b", normalized)
+        sport = re.search(
+            r"\b(?:wnba|nba|nfl|wimbledon|roland garros|ligue 1|tour de france)\b", normalized
+        )
         event = re.search(r"\b(?:finale|playoffs|resultats?|score|classement|match)\b", normalized)
         if sport and event and not historical and not explanatory:
             return SearchMode.NEWS
@@ -223,25 +226,17 @@ class KnowledgeService(TemporalMetadataMixin, SourceClassificationMixin, PerfDeb
         useful_results = [
             result
             for result in results
-            if result.url.strip()
-            and (
-                result.title.strip()
-                or result.snippet.strip()
-            )
+            if result.url.strip() and (result.title.strip() or result.snippet.strip())
         ]
 
         article_like = [
-            result
-            for result in useful_results
-            if not cls._looks_like_generic_section(result)
+            result for result in useful_results if not cls._looks_like_generic_section(result)
         ]
 
         candidates = article_like or useful_results
         topics = cls._extract_topic_terms(question)
         relevant_candidates = [
-            result
-            for result in candidates
-            if cls._relevance_score(result, topics) > 0
+            result for result in candidates if cls._relevance_score(result, topics) > 0
         ]
 
         if len(relevant_candidates) >= min(2, cls._default_max_results()):
@@ -262,11 +257,7 @@ class KnowledgeService(TemporalMetadataMixin, SourceClassificationMixin, PerfDeb
         normalized = result.normalized_datetime
         dated = 1 if normalized else 0
         timestamp = normalized.timestamp() if normalized else 0
-        article_like = (
-            0
-            if cls._looks_like_generic_section(result)
-            else 1
-        )
+        article_like = 0 if cls._looks_like_generic_section(result) else 1
 
         try:
             score = float(result.score or 0)
@@ -287,11 +278,7 @@ class KnowledgeService(TemporalMetadataMixin, SourceClassificationMixin, PerfDeb
 
         for phrase, aliases in cls.TOPIC_ALIASES.items():
             phrase_normalized = cls._normalize(phrase)
-            alias_matches = {
-                alias
-                for alias in aliases
-                if cls._contains_term(normalized, alias)
-            }
+            alias_matches = {alias for alias in aliases if cls._contains_term(normalized, alias)}
 
             if phrase_normalized in normalized or alias_matches:
                 topics.append({phrase_normalized, *aliases})
@@ -321,14 +308,8 @@ class KnowledgeService(TemporalMetadataMixin, SourceClassificationMixin, PerfDeb
         score = 0
 
         for topic_group in topics:
-            title_match = any(
-                cls._contains_term(title, topic)
-                for topic in topic_group
-            )
-            snippet_match = any(
-                cls._contains_term(snippet, topic)
-                for topic in topic_group
-            )
+            title_match = any(cls._contains_term(title, topic) for topic in topic_group)
+            snippet_match = any(cls._contains_term(snippet, topic) for topic in topic_group)
 
             if title_match:
                 score += 6
