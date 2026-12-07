@@ -28,13 +28,16 @@ import com.jarvis.mobile.platform.rememberReducedMotion
 /**
  * Jarvis' face: a core of light inside two orbiting arcs. It breathes slowly at rest and spins
  * faster while Jarvis [isWorking]; it holds still when the system asks for less motion.
- * Pure decor: screen readers skip it.
+ * While it listens, [level] (the loudness of the voice, 0 to 1) makes its core and halo swell:
+ * that is feedback, not decor, so it stays even with less motion.
+ * Screen readers skip it: the text beside it says the same.
  */
 @Composable
 fun JarvisOrb(
     modifier: Modifier = Modifier,
     diameter: Dp = 120.dp,
     isWorking: Boolean = false,
+    level: (() -> Float)? = null,
 ) {
     val colors = JarvisTheme.colors
     val motion = if (rememberReducedMotion()) null else rememberOrbMotion(isWorking)
@@ -42,9 +45,11 @@ fun JarvisOrb(
         // Read while drawing: a frame of the animation redraws the orb without recomposing anything.
         val turn = motion?.turn?.value ?: STILL_TURN
         val breath = motion?.breath?.value ?: 1f
+        val voice = level?.invoke()?.coerceIn(0f, 1f) ?: 0f
         val radius = size.minDimension / 2
-        drawCircle(Brush.radialGradient(listOf(colors.accent.copy(alpha = HALO_ALPHA * breath), Color.Transparent), radius = radius), radius)
-        val core = radius * CORE_RATIO * (CORE_REST + CORE_SWELL * breath)
+        val halo = (HALO_ALPHA * breath + HALO_VOICE * voice).coerceAtMost(1f)
+        drawCircle(Brush.radialGradient(listOf(colors.accent.copy(alpha = halo), Color.Transparent), radius = radius), radius)
+        val core = radius * CORE_RATIO * (CORE_REST + CORE_SWELL * breath + CORE_VOICE * voice)
         drawCircle(Brush.radialGradient(listOf(Color.White, colors.accent, colors.accent.copy(alpha = 0f)), radius = core), core)
         orbit(colors.accent, radius * OUTER_RATIO, turn, OUTER_SWEEP)
         orbit(colors.question, radius * INNER_RATIO, -turn * INNER_SPEED, INNER_SWEEP)
@@ -100,6 +105,8 @@ private const val WORKING_TURN_MS = 2_800
 private const val BREATH_MS = 2_600
 private const val BREATH_LOW = 0.55f
 private const val HALO_ALPHA = 0.30f
+private const val HALO_VOICE = 0.40f
+private const val CORE_VOICE = 0.45f
 private const val CORE_RATIO = 0.46f
 private const val CORE_REST = 0.86f
 private const val CORE_SWELL = 0.14f

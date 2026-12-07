@@ -34,8 +34,10 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun ConversationScreen(viewModel: ConversationViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val onMicClick = rememberVoice(viewModel.spoken, viewModel::onEvent)
-    ConversationScreenContent(state = state, onEvent = viewModel::onEvent, onMicClick = onMicClick)
+    val voice = rememberVoice(viewModel.spoken, viewModel::onEvent)
+    ConversationScreenContent(state = state, onEvent = viewModel::onEvent, onMicClick = voice?.let { it::start })
+    val listening = voice?.listening
+    if (voice != null && listening != null) ListeningOverlay(listening, level = { voice.level }, onCancel = voice::stop)
 }
 
 @Composable

@@ -100,7 +100,9 @@ class ConversationViewModel(
             is ConversationEvent.DraftChanged -> local.update { it.copy(draft = event.text) }
             ConversationEvent.SendClicked -> if (state.value.canSend) send(state.value.draft, isSpoken = false)
             is ConversationEvent.Dictated -> if (event.text.isNotBlank()) send(event.text, isSpoken = true)
-            ConversationEvent.DictationUnavailable -> local.update { it.copy(error = ConversationErrorUi.NoDictation) }
+            ConversationEvent.DictationUnavailable -> show(ConversationErrorUi.NoDictation)
+            ConversationEvent.MicrophoneDenied -> show(ConversationErrorUi.MicrophoneDenied)
+            ConversationEvent.DictationFailed -> show(ConversationErrorUi.ListeningFailed)
             is ConversationEvent.ConfirmClicked -> act(event.exchangeId) { useCases.confirm(it) }
             is ConversationEvent.RejectClicked -> act(event.exchangeId) { useCases.reject(it) }
             is ConversationEvent.CancelClicked -> act(event.exchangeId) { useCases.cancel(it) }
@@ -108,6 +110,8 @@ class ConversationViewModel(
             ConversationEvent.UnpairClicked -> viewModelScope.launch { useCases.unpair() }
         }
     }
+
+    private fun show(error: ConversationErrorUi) = local.update { it.copy(error = error) }
 
     private fun send(text: String, isSpoken: Boolean) {
         // The local flag is read directly: the combined state lags one dispatch behind a double tap.

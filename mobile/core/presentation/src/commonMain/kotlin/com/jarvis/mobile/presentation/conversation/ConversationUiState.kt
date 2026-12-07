@@ -75,6 +75,12 @@ sealed interface ConversationErrorUi {
     /** The phone has no speech recognition to offer. */
     data object NoDictation : ConversationErrorUi
 
+    /** The owner refused the microphone: listening needs it. */
+    data object MicrophoneDenied : ConversationErrorUi
+
+    /** Listening started but the phone's speech recognition gave up. */
+    data object ListeningFailed : ConversationErrorUi
+
     /** Jarvis refused, in its own words. */
     data class Refused(val message: String) : ConversationErrorUi
 }
@@ -88,6 +94,10 @@ sealed interface ConversationEvent {
     data class Dictated(val text: String) : ConversationEvent
 
     data object DictationUnavailable : ConversationEvent
+
+    data object MicrophoneDenied : ConversationEvent
+
+    data object DictationFailed : ConversationEvent
 
     data class ConfirmClicked(val exchangeId: String) : ConversationEvent
 

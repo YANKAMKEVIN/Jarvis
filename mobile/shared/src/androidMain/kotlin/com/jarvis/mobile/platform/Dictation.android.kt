@@ -1,69 +1,98 @@
 package com.jarvis.mobile.platform
 
-import android.app.Activity
-import android.content.ActivityNotFoundException
+import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.ProducerScope
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
 @Composable
 actual fun rememberDictation(): Dictation? {
-    val pending = remember { PendingDictation() }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        pending.complete(result.toDictation())
+    val context = LocalContext.current.applicationContext
+    val permission = remember { MicrophonePermission() }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+        permission.complete(isGranted)
     }
-    return remember(launcher) { SystemDictation(launcher, pending) }
+    return remember(context, launcher) { RecognizerDictation(context, launcher, permission) }
 }
 
 /**
- * The system's own listening screen: the microphone is opened by the phone's speech service, so
- * the app asks for no microphone permission and never hears any sound, only the recognised text.
+ * The phone's speech recognition without its own screen: the app shows the listening itself.
+ * The sound goes from the microphone to the phone's speech service; the app only receives how
+ * loud it is and the recognised text, and keeps nothing.
  */
-private class SystemDictation(
-    private val launcher: ActivityResultLauncher<Intent>,
-    private val pending: PendingDictation,
+private class RecognizerDictation(
+    private val context: Context,
+    private val launcher: ActivityResultLauncher<String>,
+    private val permission: MicrophonePermission,
 ) : Dictation {
-    override suspend fun listen(prompt: String): DictationResult = suspendCancellableCoroutine { continuation ->
-        pending.replace(continuation)
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, SPOKEN_LANGUAGE)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
-        try {
-            launcher.launch(intent)
-        } catch (_: ActivityNotFoundException) {
-            pending.complete(DictationResult.Unavailable)
+    // A SpeechRecognizer lives and answers on the main thread.
+    override fun listen(): Flow<DictationEvent> = callbackFlow {
+        val recognizer = open(this)
+        awaitClose {
+            recognizer?.cancel()
+            recognizer?.destroy()
+        }
+    }.flowOn(Dispatchers.Main.immediate)
+
+    /** Starts listening, or ends the flow at once with the reason why it cannot. */
+    private suspend fun open(events: ProducerScope<DictationEvent>): SpeechRecognizer? {
+        val refusal = when {
+            !SpeechRecognizer.isRecognitionAvailable(context) -> DictationEvent.Unavailable
+            !isMicrophoneGranted() && !permission.request(launcher) -> DictationEvent.Denied
+            else -> null
+        }
+        if (refusal != null) {
+            events.trySend(refusal)
+            events.close()
+            return null
+        }
+        return SpeechRecognizer.createSpeechRecognizer(context).apply {
+            setRecognitionListener(DictationListener(events))
+            startListening(
+                Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, SPOKEN_LANGUAGE)
+                    .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true),
+            )
         }
     }
+
+    private fun isMicrophoneGranted(): Boolean =
+        context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 }
 
-/** The one listening screen that may be open: its answer goes to whoever asked last. */
-private class PendingDictation {
-    private var continuation: CancellableContinuation<DictationResult>? = null
+/** The system's permission question: its answer goes to whoever asked last. */
+private class MicrophonePermission {
+    private var waiting: CancellableContinuation<Boolean>? = null
 
-    fun replace(next: CancellableContinuation<DictationResult>) {
-        complete(DictationResult.Cancelled)
-        continuation = next
+    suspend fun request(launcher: ActivityResultLauncher<String>): Boolean = suspendCancellableCoroutine { continuation ->
+        complete(false)
+        waiting = continuation
+        launcher.launch(Manifest.permission.RECORD_AUDIO)
     }
 
-    fun complete(result: DictationResult) {
-        val waiting = continuation
-        continuation = null
-        if (waiting != null && waiting.isActive) waiting.resume(result)
+    fun complete(isGranted: Boolean) {
+        val asked = waiting
+        waiting = null
+        if (asked != null && asked.isActive) asked.resume(isGranted)
     }
-}
-
-private fun ActivityResult.toDictation(): DictationResult {
-    val heard = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
-    return if (resultCode == Activity.RESULT_OK && !heard.isNullOrEmpty()) DictationResult.Heard(heard) else DictationResult.Cancelled
 }
 
 private const val SPOKEN_LANGUAGE = "fr-FR"
