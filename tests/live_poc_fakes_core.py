@@ -10,6 +10,8 @@ EXPECTED_LIVE_TOOL_NAMES = sorted(
         "enable_safe_mode",
         "list_mcp_tools",
         "call_mcp_tool",
+        "list_mcp_resources",
+        "read_mcp_resource",
         "list_skills",
         "use_skill",
         "summarize_unread_emails",
