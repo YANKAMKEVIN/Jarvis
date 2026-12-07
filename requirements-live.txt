@@ -5,7 +5,7 @@
 
 # Optional: PDF text extraction for ask_about_document (same range as the
 # desktop extra). Without it, PDFs report pdf_unsupported.
-pypdf>=6,<7
+pypdf>=7.2.0,<8
 
 # Optional: native, fast calendar reads via EventKit. Jarvis degrades to the
 # AppleScript reader if absent. Calendar access (TCC) only prompts from a
