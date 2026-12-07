@@ -263,6 +263,7 @@ PENDING_LABELS = {
     "call_mcp_tool": "Lancer l’outil d’extension",
     "run_claude_task": "Lancer la tâche Claude",
     "open_claude_session": "Ouvrir la session Claude",
+    "run_task": "Lancer la mission selon le plan annoncé",
 }
 
 
