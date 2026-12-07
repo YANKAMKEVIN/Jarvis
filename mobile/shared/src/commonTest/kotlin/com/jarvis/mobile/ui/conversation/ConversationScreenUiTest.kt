@@ -162,10 +162,49 @@ class ConversationScreenUiTest {
         onNodeWithContentDescription("Options").performClick()
         onNodeWithText("Délier ce téléphone").performClick()
         onNodeWithText("Délier ce téléphone ?").assertIsDisplayed()
-        assertEquals(emptyList(), events)
+        assertEquals(emptyList<ConversationEvent>(), events)
 
         onNodeWithText("Délier").performClick()
 
         assertEquals(listOf<ConversationEvent>(ConversationEvent.UnpairClicked), events)
+    }
+
+    @Test
+    fun `propose le micro tant que rien n'est ecrit`() = runComposeUiTest {
+        var taps = 0
+        setScreen { ConversationScreenContent(state(), events::add, onMicClick = { taps++ }) }
+
+        onNodeWithContentDescription("Parler à Jarvis").assertIsEnabled().assertHeightIsAtLeast(48.dp).performClick()
+
+        assertEquals(1, taps)
+        assertEquals(emptyList<ConversationEvent>(), events)
+        onNodeWithContentDescription("Envoyer").assertDoesNotExist()
+    }
+
+    @Test
+    fun `rend le bouton a l'envoi des qu'un texte est ecrit`() = runComposeUiTest {
+        var taps = 0
+        setScreen { ConversationScreenContent(state().copy(draft = "Ouvre Safari", canSend = true), events::add, onMicClick = { taps++ }) }
+
+        onNodeWithContentDescription("Parler à Jarvis").assertDoesNotExist()
+        onNodeWithContentDescription("Envoyer").performClick()
+
+        assertEquals(0, taps)
+        assertEquals(listOf<ConversationEvent>(ConversationEvent.SendClicked), events)
+    }
+
+    @Test
+    fun `retire le micro pendant un envoi`() = runComposeUiTest {
+        setScreen { ConversationScreenContent(state().copy(isSending = true), events::add, onMicClick = {}) }
+
+        onNodeWithContentDescription("Parler à Jarvis").assertDoesNotExist()
+        onNodeWithContentDescription("Envoyer").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `dit quand le telephone ne sait pas ecouter`() = runComposeUiTest {
+        setScreen { ConversationScreenContent(state().copy(error = ConversationErrorUi.NoDictation), events::add) }
+
+        onNodeWithText("La dictée vocale n’est pas disponible sur ce téléphone. Écris ta demande.").assertIsDisplayed()
     }
 }

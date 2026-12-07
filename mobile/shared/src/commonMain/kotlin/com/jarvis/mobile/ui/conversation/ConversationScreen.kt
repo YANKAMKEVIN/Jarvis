@@ -34,11 +34,17 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun ConversationScreen(viewModel: ConversationViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ConversationScreenContent(state = state, onEvent = viewModel::onEvent)
+    val onMicClick = rememberVoice(viewModel.spoken, viewModel::onEvent)
+    ConversationScreenContent(state = state, onEvent = viewModel::onEvent, onMicClick = onMicClick)
 }
 
 @Composable
-fun ConversationScreenContent(state: ConversationUiState, onEvent: (ConversationEvent) -> Unit) {
+fun ConversationScreenContent(
+    state: ConversationUiState,
+    onEvent: (ConversationEvent) -> Unit,
+    /** What the microphone button does; null on a phone that cannot listen, which then shows none. */
+    onMicClick: (() -> Unit)? = null,
+) {
     var isUnpairAsked by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = JarvisTheme.spacing.contentMaxWidth).fillMaxSize()) {
@@ -66,6 +72,7 @@ fun ConversationScreenContent(state: ConversationUiState, onEvent: (Conversation
                 isAnswering = state.answeringId != null,
                 onDraftChange = { onEvent(ConversationEvent.DraftChanged(it)) },
                 onSend = { onEvent(ConversationEvent.SendClicked) },
+                onMicClick = onMicClick.takeUnless { state.isSending },
             )
         }
     }

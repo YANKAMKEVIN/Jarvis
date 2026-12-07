@@ -30,7 +30,7 @@
     <string name="unpair_cancel">Garder</string>
 
     <string name="empty_title">Que puis-je faire sur ton Mac ?</string>
-    <string name="empty_body">Écris ta demande. Avant d’envoyer un message à quelqu’un, je te demande toujours ton accord.</string>
+    <string name="empty_body">Écris ou dis ta demande. Avant d’envoyer un message à quelqu’un, je te demande toujours ton accord.</string>
     <string name="suggestion_open">Ouvre Safari</string>
     <string name="suggestion_music">Mets la musique en pause</string>
     <string name="suggestion_agenda">Quels sont mes créneaux libres demain ?</string>
@@ -38,6 +38,9 @@
     <string name="composer_hint">Écris à Jarvis</string>
     <string name="composer_answer_hint">Ta réponse</string>
     <string name="composer_send">Envoyer</string>
+    <string name="composer_mic">Parler à Jarvis</string>
+    <string name="dictation_prompt">Dis ta demande à Jarvis</string>
+    <string name="spoken_confirmation">J’ai besoin de ton accord. Regarde l’écran.</string>
 
     <string name="status_running">En cours</string>
     <string name="status_done">Fait</string>
@@ -74,6 +77,7 @@
 
     <string name="error_unreachable">Ton Mac ne répond pas. Vérifie qu’il est allumé et que la passerelle tourne.</string>
     <string name="error_text_too_long">Ta demande est trop longue : 500 caractères au plus.</string>
+    <string name="error_no_dictation">La dictée vocale n’est pas disponible sur ce téléphone. Écris ta demande.</string>
     <string name="error_unexpected">Quelque chose n’a pas marché. Réessaie.</string>
     <string name="notice_dismiss">Fermer</string>
 </resources>

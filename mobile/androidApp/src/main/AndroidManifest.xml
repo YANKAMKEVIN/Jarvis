@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- The only permission: talking to the Mac. The QR code is read by the system's scanner, not by the app. -->
+    <!-- The only permission: talking to the Mac. The QR code and the voice are read by the system's own screens, not by the app. -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Lets the app find the phone's text-to-speech engine, which reads Jarvis' answers aloud. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 
     <!-- No backup: the pairing token is tied to a key of this phone's Keystore and must not travel. -->
     <application

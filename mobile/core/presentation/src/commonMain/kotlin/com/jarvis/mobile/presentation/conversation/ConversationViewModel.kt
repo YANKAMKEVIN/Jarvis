@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.jarvis.mobile.domain.model.AppError
 import com.jarvis.mobile.domain.model.AppResult
 import com.jarvis.mobile.domain.model.Exchange
+import com.jarvis.mobile.domain.model.ExchangeState
 import com.jarvis.mobile.domain.usecase.AnswerQuestionUseCase
 import com.jarvis.mobile.domain.usecase.CancelRequestUseCase
 import com.jarvis.mobile.domain.usecase.ConfirmActionUseCase
@@ -16,6 +17,8 @@ import com.jarvis.mobile.domain.usecase.SendRequestUseCase
 import com.jarvis.mobile.domain.usecase.SyncConversationUseCase
 import com.jarvis.mobile.domain.usecase.UnpairUseCase
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +26,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -49,6 +53,13 @@ class ConversationViewModel(
 ) : ViewModel() {
     private val local = MutableStateFlow(ConversationLocalState())
 
+    /** Requests said aloud whose outcome has not been read back yet. */
+    private val awaitingSpeech = MutableStateFlow(emptySet<String>())
+    private val speech = Channel<SpokenUi>(Channel.BUFFERED)
+
+    /** One-shot: each settled spoken request is said once, by whoever holds the screen. */
+    val spoken: Flow<SpokenUi> = speech.receiveAsFlow()
+
     val state: StateFlow<ConversationUiState> = combine(
         useCases.observeGateway(),
         useCases.observeConnection(),
@@ -69,7 +80,17 @@ class ConversationViewModel(
                     withContext(NonCancellable) { useCases.unpair() }
                 } else {
                     local.value = ConversationLocalState()
+                    awaitingSpeech.value = emptySet()
                 }
+            }
+        }
+        viewModelScope.launch {
+            combine(useCases.observeExchanges(), awaitingSpeech) { exchanges, ids ->
+                exchanges.filter { it.id in ids && it.state != ExchangeState.RUNNING }
+            }.collect { settled ->
+                if (settled.isEmpty()) return@collect
+                awaitingSpeech.update { ids -> ids - settled.map { it.id }.toSet() }
+                settled.mapNotNull { it.toSpoken() }.forEach { speech.send(it) }
             }
         }
     }
@@ -77,7 +98,9 @@ class ConversationViewModel(
     fun onEvent(event: ConversationEvent) {
         when (event) {
             is ConversationEvent.DraftChanged -> local.update { it.copy(draft = event.text) }
-            ConversationEvent.SendClicked -> send()
+            ConversationEvent.SendClicked -> if (state.value.canSend) send(state.value.draft, isSpoken = false)
+            is ConversationEvent.Dictated -> if (event.text.isNotBlank()) send(event.text, isSpoken = true)
+            ConversationEvent.DictationUnavailable -> local.update { it.copy(error = ConversationErrorUi.NoDictation) }
             is ConversationEvent.ConfirmClicked -> act(event.exchangeId) { useCases.confirm(it) }
             is ConversationEvent.RejectClicked -> act(event.exchangeId) { useCases.reject(it) }
             is ConversationEvent.CancelClicked -> act(event.exchangeId) { useCases.cancel(it) }
@@ -86,22 +109,26 @@ class ConversationViewModel(
         }
     }
 
-    private fun send() {
-        val current = state.value
+    private fun send(text: String, isSpoken: Boolean) {
         // The local flag is read directly: the combined state lags one dispatch behind a double tap.
-        if (local.value.isSending || !current.canSend) return
+        if (local.value.isSending) return
+        val answering = state.value.answeringId
         local.update { it.copy(isSending = true, error = null) }
         viewModelScope.launch {
-            val answering = current.answeringId
-            val result = if (answering != null) useCases.answer(answering, current.draft) else useCases.send(current.draft)
-            local.update {
-                when (result) {
-                    // The text is kept on failure: nothing typed is ever lost.
-                    is AppResult.Success -> it.copy(isSending = false, draft = "")
-                    is AppResult.Failure -> it.copy(isSending = false, error = result.error.visible())
-                }
-            }
+            val result = if (answering != null) useCases.answer(answering, text) else useCases.send(text)
+            if (isSpoken && result is AppResult.Success) awaitingSpeech.update { it + result.value.id }
+            local.update { it.afterSend(text, isSpoken, result) }
         }
+    }
+
+    /** Nothing typed or said is ever lost: a failed request stays in the composer. */
+    private fun ConversationLocalState.afterSend(text: String, isSpoken: Boolean, result: AppResult<Exchange>) = when (result) {
+        is AppResult.Success -> copy(isSending = false, draft = if (isSpoken) draft else "")
+        is AppResult.Failure -> copy(
+            isSending = false,
+            draft = if (isSpoken && draft.isBlank()) text else draft,
+            error = result.error.visible(),
+        )
     }
 
     /** Runs one action on an exchange; a second tap while it is on its way does nothing. */

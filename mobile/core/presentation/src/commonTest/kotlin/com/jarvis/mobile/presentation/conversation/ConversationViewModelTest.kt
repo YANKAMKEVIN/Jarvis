@@ -243,4 +243,142 @@ class ConversationViewModelTest : MainDispatcherTest() {
 
         assertEquals(emptyList(), conversation.calls)
     }
+
+    @Test
+    fun `envoie la phrase dictee sans toucher au brouillon`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onEvent(ConversationEvent.DraftChanged("Et"))
+        advanceUntilIdle()
+
+        viewModel.onEvent(ConversationEvent.Dictated("Ouvre Safari"))
+        advanceUntilIdle()
+
+        assertEquals(listOf("sync", "send:Ouvre Safari"), conversation.calls)
+        assertEquals("Et", viewModel.state.value.draft)
+        assertFalse(viewModel.state.value.isSending)
+    }
+
+    @Test
+    fun `ignore une dictee vide`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onEvent(ConversationEvent.Dictated("  "))
+        advanceUntilIdle()
+
+        assertEquals(listOf("sync"), conversation.calls)
+    }
+
+    @Test
+    fun `lit a voix haute la reponse d'une demande dictee`() = runTest {
+        val viewModel = viewModel()
+        viewModel.spoken.test {
+            viewModel.onEvent(ConversationEvent.Dictated("Ouvre Safari"))
+            advanceUntilIdle()
+            conversation.exchanges.value = listOf(exchange("m1"))
+            advanceUntilIdle()
+            expectNoEvents()
+
+            conversation.exchanges.value = listOf(exchange("m1", ExchangeState.COMPLETED).copy(reply = "Safari est ouvert."))
+            assertEquals(SpokenUi.Words("Safari est ouvert."), awaitItem())
+
+            conversation.exchanges.value = listOf(exchange("m1", ExchangeState.COMPLETED).copy(reply = "Encore."))
+            advanceUntilIdle()
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `ne lit pas la reponse d'une demande ecrite`() = runTest {
+        val viewModel = viewModel()
+        viewModel.spoken.test {
+            viewModel.onEvent(ConversationEvent.DraftChanged("Ouvre Safari"))
+            advanceUntilIdle()
+            viewModel.onEvent(ConversationEvent.SendClicked)
+            advanceUntilIdle()
+            conversation.exchanges.value = listOf(exchange("m1", ExchangeState.COMPLETED).copy(reply = "Safari est ouvert."))
+            advanceUntilIdle()
+
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `annonce qu'une confirmation attend apres une demande dictee`() = runTest {
+        val viewModel = viewModel()
+        viewModel.spoken.test {
+            viewModel.onEvent(ConversationEvent.Dictated("Préviens Paul"))
+            advanceUntilIdle()
+            conversation.exchanges.value = listOf(exchange("m1", ExchangeState.NEEDS_CONFIRMATION))
+
+            assertEquals(SpokenUi.ConfirmationNeeded, awaitItem())
+        }
+    }
+
+    @Test
+    fun `repond a voix haute a la question de Jarvis puis lit la suite`() = runTest {
+        conversation.exchanges.value = listOf(exchange("m1", ExchangeState.NEEDS_CLARIFICATION).copy(question = "Quel Paul ?"))
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.spoken.test {
+            viewModel.onEvent(ConversationEvent.Dictated("Paul Martin"))
+            // The Mac takes the answer and goes back to work before the request returns.
+            conversation.exchanges.value = listOf(exchange("m1"))
+            advanceUntilIdle()
+            expectNoEvents()
+
+            conversation.exchanges.value = listOf(exchange("m1", ExchangeState.COMPLETED).copy(reply = "C'est note."))
+            assertEquals(SpokenUi.Words("C'est note."), awaitItem())
+        }
+        assertEquals(listOf("sync", "answer:m1:Paul Martin"), conversation.calls)
+    }
+
+    @Test
+    fun `garde la phrase dictee dans le brouillon quand l'envoi echoue`() = runTest {
+        conversation.result = AppResult.Failure(AppError.Unreachable)
+        val viewModel = viewModel()
+
+        viewModel.onEvent(ConversationEvent.Dictated("Ouvre Safari"))
+        advanceUntilIdle()
+
+        assertEquals("Ouvre Safari", viewModel.state.value.draft)
+        assertEquals(ConversationErrorUi.Unreachable, viewModel.state.value.error)
+    }
+
+    @Test
+    fun `ne remplace pas un brouillon en cours par une dictee qui echoue`() = runTest {
+        conversation.result = AppResult.Failure(AppError.Unreachable)
+        val viewModel = viewModel()
+        viewModel.onEvent(ConversationEvent.DraftChanged("Et"))
+        advanceUntilIdle()
+
+        viewModel.onEvent(ConversationEvent.Dictated("Ouvre Safari"))
+        advanceUntilIdle()
+
+        assertEquals("Et", viewModel.state.value.draft)
+    }
+
+    @Test
+    fun `dit quand le telephone n'a pas de dictee`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onEvent(ConversationEvent.DictationUnavailable)
+        advanceUntilIdle()
+
+        assertEquals(ConversationErrorUi.NoDictation, viewModel.state.value.error)
+    }
+
+    @Test
+    fun `oublie les lectures en attente quand le telephone est delie`() = runTest {
+        val viewModel = viewModel()
+        viewModel.spoken.test {
+            viewModel.onEvent(ConversationEvent.Dictated("Ouvre Safari"))
+            advanceUntilIdle()
+            pairing.gateway.value = null
+            advanceUntilIdle()
+            conversation.exchanges.value = listOf(exchange("m1", ExchangeState.COMPLETED).copy(reply = "Safari est ouvert."))
+            advanceUntilIdle()
+
+            expectNoEvents()
+        }
+    }
 }

@@ -62,6 +62,16 @@ fun ExchangeState.toUi(): ExchangeStatusUi = when (this) {
     ExchangeState.CANCELLED -> ExchangeStatusUi.CANCELLED
 }
 
+/** What to say aloud for a settled exchange; nothing while it runs, when cancelled, or without words. */
+fun Exchange.toSpoken(): SpokenUi? = when (state) {
+    ExchangeState.RUNNING, ExchangeState.CANCELLED -> null
+    ExchangeState.NEEDS_CONFIRMATION -> SpokenUi.ConfirmationNeeded
+    ExchangeState.NEEDS_CLARIFICATION -> question.toWords()
+    ExchangeState.COMPLETED, ExchangeState.FAILED -> reply.toWords()
+}
+
+private fun String?.toWords(): SpokenUi? = this?.trim()?.takeIf { it.isNotEmpty() }?.let(SpokenUi::Words)
+
 /** Groups Jarvis' tool names into the few kinds of work the phone names. */
 fun stepOf(tool: String?): StepUi = when {
     tool.isNullOrBlank() -> StepUi.THINKING

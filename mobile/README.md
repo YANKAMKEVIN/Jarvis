@@ -21,12 +21,21 @@ n'entre dans un état d'écran.
 Chaque écran suit le trio `XxxScreen` (relié au ViewModel), `XxxScreenContent` (fonction pure de
 l'état, testée et prévisualisée) et ses `Preview`.
 
+## La voix
+
+Sans rien écrire, le bouton d'envoi devient un micro. La phrase est reconnue par l'écran d'écoute
+du système (service vocal du téléphone), envoyée telle quelle à Jarvis, et sa réponse est lue à voix
+haute par la synthèse du téléphone. Une demande écrite n'est jamais lue. Quand Jarvis attend un
+accord, il le dit et la confirmation se fait toujours à l'écran. Sur iPhone, pas encore de voix dans
+l'app : la touche micro du clavier dicte dans le champ.
+
 ## Sécurité sur le téléphone
 
 - Le jeton d'appairage est chiffré : AES-256-GCM sous une clé du Keystore Android, Trousseau sur iOS.
   Les sauvegardes Android sont coupées, le jeton ne quitte pas le téléphone.
 - Une seule permission, Internet. Le QR code est lu par le scanner du système (Play services) :
-  l'app ne voit jamais d'image, seulement le texte du code.
+  l'app ne voit jamais d'image, seulement le texte du code. De même pour la voix : pas de permission
+  micro, l'app ne reçoit jamais de son, seulement le texte reconnu.
 - Le QR code lu par l'appareil photo du téléphone ouvre aussi l'app, par son lien `jarvis://pair`.
 - Sur iPhone, pas encore de scanner dans l'app : appareil photo du système ou lien collé.
   Le projet Xcode qui héberge le framework `Shared` reste à ajouter.

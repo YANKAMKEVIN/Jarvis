@@ -72,6 +72,9 @@ sealed interface ConversationErrorUi {
 
     data object Unexpected : ConversationErrorUi
 
+    /** The phone has no speech recognition to offer. */
+    data object NoDictation : ConversationErrorUi
+
     /** Jarvis refused, in its own words. */
     data class Refused(val message: String) : ConversationErrorUi
 }
@@ -80,6 +83,11 @@ sealed interface ConversationEvent {
     data class DraftChanged(val text: String) : ConversationEvent
 
     data object SendClicked : ConversationEvent
+
+    /** A request said aloud and recognised by the phone: sent as it is, and its answer is read aloud. */
+    data class Dictated(val text: String) : ConversationEvent
+
+    data object DictationUnavailable : ConversationEvent
 
     data class ConfirmClicked(val exchangeId: String) : ConversationEvent
 
@@ -90,4 +98,13 @@ sealed interface ConversationEvent {
     data object ErrorDismissed : ConversationEvent
 
     data object UnpairClicked : ConversationEvent
+}
+
+/** What the phone says aloud once a spoken request settles. */
+sealed interface SpokenUi {
+    /** Jarvis' own words: its answer or its question. */
+    data class Words(val text: String) : SpokenUi
+
+    /** Something is about to leave the Mac: the owner must look at the screen to confirm it. */
+    data object ConfirmationNeeded : SpokenUi
 }
