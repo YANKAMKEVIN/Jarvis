@@ -4,6 +4,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
+    QFileDialog,
     QFormLayout,
     QHBoxLayout,
     QLabel,
@@ -58,6 +59,15 @@ class MemoryEditor(QDialog):
             b.clicked.connect(callback)
             actions.addWidget(b)
         layout.addLayout(actions)
+        transfer = QHBoxLayout()
+        for title, callback in [
+            ("Exporter la mémoire…", self.export_file),
+            ("Importer et fusionner…", self.import_file),
+        ]:
+            b = QPushButton(title)
+            b.clicked.connect(callback)
+            transfer.addWidget(b)
+        layout.addLayout(transfer)
         self.status = QLabel()
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
@@ -136,6 +146,45 @@ class MemoryEditor(QDialog):
             self.status.setText(
                 "Enregistrement impossible : vérifiez le sujet et la longueur du contenu."
             )
+
+    def export_file(self, path=None):
+        from jarvis.memory.transfer import write_export
+
+        if path is None:
+            path, _ = QFileDialog.getSaveFileName(
+                self, "Exporter la mémoire", "memoire-jarvis.json", "JSON (*.json)"
+            )
+        if not path:
+            return None
+        try:
+            count = write_export(self.memory, path)
+        except Exception:
+            self.status.setText("Export impossible : vérifiez le dossier choisi.")
+            return None
+        self.status.setText(
+            f"{count} souvenir(s) exporté(s), sans secret. Gardez ce fichier en lieu sûr."
+        )
+        return count
+
+    def import_file(self, path=None):
+        from jarvis.memory.transfer import read_import
+
+        if path is None:
+            path, _ = QFileDialog.getOpenFileName(self, "Importer une mémoire", "", "JSON (*.json)")
+        if not path:
+            return None
+        try:
+            counts = read_import(self.memory, path)
+        except Exception as error:
+            self.status.setText(
+                "Import refusé : " + getattr(error, "message", "fichier illisible.")
+            )
+            return None
+        self.reload()
+        self.status.setText(
+            f"Import : {counts['created']} ajouté(s), {counts['updated']} mis à jour, {counts['unchanged']} identique(s), {counts['skipped']} ignoré(s)."
+        )
+        return counts
 
     def delete(self):
         row = self.current()
