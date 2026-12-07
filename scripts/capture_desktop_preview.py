@@ -93,12 +93,17 @@ def main():
                 )
             )
             shell.show_details()
-            header = next(
-                w
-                for w in shell.full.findChildren(QLabel)
-                if w.text() == "COMPAGNON VOCAL     /     JARVIS"
+            # The header names the page since the UX update: label the sample there.
+            header = getattr(shell.full, "page_title", None) or next(
+                (
+                    w
+                    for w in shell.full.findChildren(QLabel)
+                    if w.text() == "COMPAGNON VOCAL     /     JARVIS"
+                ),
+                None,
             )
-            header.setText("DÉMONSTRATION · RÉSULTATS SIMULÉS")
+            if header is not None:
+                header.setText("DÉMONSTRATION · RÉSULTATS SIMULÉS")
             save(shell.full, "context-cards.png")
             controller.voice_event(
                 {
