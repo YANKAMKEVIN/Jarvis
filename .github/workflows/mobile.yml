@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   jvm:
-    name: Static analysis, tests, coverage, contract with the gateway
+    name: Static analysis, tests, coverage, contract with the gateway, Android app
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -62,6 +62,16 @@ jobs:
         if: always()
         working-directory: mobile
         run: ./gradlew koverLog --console=plain | grep -i "coverage" || true
+      - name: Build and lint the Android app
+        working-directory: mobile
+        run: ./gradlew :androidApp:assembleDebug :androidApp:lintDebug --console=plain
+      - name: Upload the Android app (debug build)
+        uses: actions/upload-artifact@v7
+        with:
+          name: jarvis-android-debug
+          path: mobile/androidApp/build/outputs/apk/debug/androidApp-debug.apk
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -69,12 +79,13 @@ jobs:
           name: mobile-jvm-reports
           path: |
             mobile/core/*/build/reports/
+            mobile/androidApp/build/reports/
             mobile/build/reports/
             ${{ runner.temp }}/gateway.log
           retention-days: 14
 
   ios:
-    name: iOS tests
+    name: iOS tests (domain, presentation, Compose UI)
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -88,11 +99,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Test on iOS simulator
         working-directory: mobile
-        run: ./gradlew :core:gateway:iosSimulatorArm64Test :core:presentation:iosSimulatorArm64Test --console=plain
+        run: ./gradlew :core:gateway:iosSimulatorArm64Test :core:presentation:iosSimulatorArm64Test :shared:iosSimulatorArm64Test --console=plain
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: mobile-ios-reports
-          path: mobile/core/*/build/reports/
+          path: |
+            mobile/core/*/build/reports/
+            mobile/shared/build/reports/
           retention-days: 14

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Jarvis</string>
+
+    <string name="pairing_subtitle">Relie ce téléphone au Jarvis de ton Mac.</string>
+    <string name="pairing_step_command">Sur ton Mac, lance la commande jarvis-gateway pair.</string>
+    <string name="pairing_step_scan">Scanne le QR code qui s’affiche.</string>
+    <string name="pairing_step_paste">Colle ici le lien écrit sous le QR code.</string>
+    <string name="pairing_step_private">Tes demandes partent chiffrées, vers ton Mac uniquement.</string>
+    <string name="pairing_scan">Scanner le QR code</string>
+    <string name="pairing_link_label">Lien d’appairage</string>
+    <string name="pairing_link_alternative">Ou colle le lien écrit sous le QR code</string>
+    <string name="pairing_submit">Relier</string>
+    <string name="pairing_in_progress">Connexion au Mac…</string>
+    <string name="pairing_error_invalid_link">Ce n’est pas un lien d’appairage Jarvis.</string>
+    <string name="pairing_error_invalid_code">Ce code a expiré ou a déjà servi. Relance jarvis-gateway pair sur ton Mac.</string>
+    <string name="pairing_error_unreachable">Ton Mac ne répond pas. Vérifie qu’il est allumé, que la passerelle tourne et que le téléphone est sur le même réseau ou sur Tailscale.</string>
+    <string name="pairing_error_too_many_attempts">Trop d’essais. Patiente une minute avant de recommencer.</string>
+    <string name="pairing_error_scan_failed">Le scanner n’a pas pu démarrer. Colle le lien à la place.</string>
+    <string name="pairing_error_unexpected">Quelque chose n’a pas marché. Réessaie.</string>
+
+    <string name="connection_online">En ligne</string>
+    <string name="connection_connecting">Connexion…</string>
+    <string name="connection_offline">Hors ligne</string>
+    <string name="conversation_menu">Options</string>
+    <string name="conversation_unpair">Délier ce téléphone</string>
+    <string name="unpair_title">Délier ce téléphone ?</string>
+    <string name="unpair_body">Il faudra scanner de nouveau un QR code sur ton Mac pour reparler à Jarvis.</string>
+    <string name="unpair_confirm">Délier</string>
+    <string name="unpair_cancel">Garder</string>
+
+    <string name="empty_title">Que puis-je faire sur ton Mac ?</string>
+    <string name="empty_body">Écris ta demande. Avant d’envoyer un message à quelqu’un, je te demande toujours ton accord.</string>
+    <string name="suggestion_open">Ouvre Safari</string>
+    <string name="suggestion_music">Mets la musique en pause</string>
+    <string name="suggestion_agenda">Quels sont mes créneaux libres demain ?</string>
+
+    <string name="composer_hint">Écris à Jarvis</string>
+    <string name="composer_answer_hint">Ta réponse</string>
+    <string name="composer_send">Envoyer</string>
+
+    <string name="status_running">En cours</string>
+    <string name="status_done">Fait</string>
+    <string name="status_confirmation">Ton accord</string>
+    <string name="status_question">Une précision</string>
+    <string name="status_failed">Échec</string>
+    <string name="status_cancelled">Annulé</string>
+
+    <string name="step_thinking">Je réfléchis…</string>
+    <string name="step_memory">Je consulte ma mémoire…</string>
+    <string name="step_apps">Je manipule tes applications…</string>
+    <string name="step_web">Je cherche sur le web…</string>
+    <string name="step_files">Je parcours tes fichiers…</string>
+    <string name="step_screen">Je regarde l’écran…</string>
+    <string name="step_message">Je prépare le message…</string>
+    <string name="step_media">Je règle le son…</string>
+    <string name="step_calendar">Je regarde ton agenda…</string>
+    <string name="step_notes">Je lis tes notes…</string>
+    <string name="step_other">Je m’en occupe…</string>
+    <string name="exchange_cancel">Annuler</string>
+
+    <string name="reply_done">C’est fait.</string>
+    <string name="reply_failed">Je n’ai pas pu terminer.</string>
+    <string name="reply_cancelled">Demande annulée.</string>
+    <string name="reply_question">J’ai besoin d’une précision.</string>
+    <string name="question_hint">Réponds dans le champ ci-dessous.</string>
+
+    <string name="confirmation_title">Je peux envoyer ?</string>
+    <string name="confirmation_app">Application</string>
+    <string name="confirmation_recipient">Destinataire</string>
+    <string name="confirmation_text">Message</string>
+    <string name="confirmation_confirm">Confirmer</string>
+    <string name="confirmation_reject">Refuser</string>
+
+    <string name="error_unreachable">Ton Mac ne répond pas. Vérifie qu’il est allumé et que la passerelle tourne.</string>
+    <string name="error_text_too_long">Ta demande est trop longue : 500 caractères au plus.</string>
+    <string name="error_unexpected">Quelque chose n’a pas marché. Réessaie.</string>
+    <string name="notice_dismiss">Fermer</string>
+</resources>

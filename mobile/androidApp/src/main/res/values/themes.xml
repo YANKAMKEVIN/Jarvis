@@ -1,0 +1,6 @@
+<resources>
+    <!-- Night window until Compose draws: no white flash. -->
+    <style name="Theme.Jarvis" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/jarvis_night</item>
+    </style>
+</resources>

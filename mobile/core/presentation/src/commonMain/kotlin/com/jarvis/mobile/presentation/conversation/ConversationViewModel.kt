@@ -15,13 +15,18 @@ import com.jarvis.mobile.domain.usecase.RejectActionUseCase
 import com.jarvis.mobile.domain.usecase.SendRequestUseCase
 import com.jarvis.mobile.domain.usecase.SyncConversationUseCase
 import com.jarvis.mobile.domain.usecase.UnpairUseCase
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 
 /** The use cases of the conversation screen, grouped so the ViewModel's constructor stays readable. */
@@ -55,9 +60,17 @@ class ConversationViewModel(
 
     init {
         viewModelScope.launch {
-            // Returns only when the Mac refuses this phone (revoked there): pair again.
-            useCases.sync()
-            useCases.unpair()
+            // This ViewModel outlives a pairing: each newly paired Mac gets its own sync and a blank composer.
+            useCases.observeGateway().map { it != null }.distinctUntilChanged().collectLatest { isPaired ->
+                if (isPaired) {
+                    // Returns only when the Mac refuses this phone (revoked there): pair again.
+                    useCases.sync()
+                    // Unpairing changes the very flow collected here: it must not be cut half-way by it.
+                    withContext(NonCancellable) { useCases.unpair() }
+                } else {
+                    local.value = ConversationLocalState()
+                }
+            }
         }
     }
 

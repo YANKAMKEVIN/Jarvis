@@ -34,3 +34,5 @@ plugins {
 
 include(":core:gateway")
 include(":core:presentation")
+include(":shared")
+include(":androidApp")
