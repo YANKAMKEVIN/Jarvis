@@ -199,8 +199,8 @@ class ServeTest(unittest.TestCase):
         self.assertEqual(names, ["desktop.env", ".env"])
 
     def test_serve_loads_environment_then_runs(self):
-        async def fake_run(directory, host, port, out):
-            out(f"{host}:{port}")
+        async def fake_run(directory, host, port, out, demo):
+            out(f"{host}:{port}:{demo}")
 
         lines = []
         with (
@@ -208,9 +208,33 @@ class ServeTest(unittest.TestCase):
             mock.patch.object(runner, "run", fake_run),
         ):
             code = runner.serve(Path("."), "127.0.0.1", 1234, lines.append)
+            demo = runner.serve(Path("."), "127.0.0.1", 1234, lines.append, demo=True)
 
-        self.assertEqual((code, lines), (0, ["127.0.0.1:1234"]))
+        self.assertEqual(
+            (code, demo, lines), (0, 0, ["127.0.0.1:1234:False", "127.0.0.1:1234:True"])
+        )
         load.assert_called_once_with()
+
+    def test_demo_serves_without_the_jarvis_runtime(self):
+        lines = []
+
+        async def scenario(directory):
+            with (
+                mock.patch("jarvis.live.registry.create_live_registry", side_effect=AssertionError),
+                mock.patch.object(runner.network, "reachable_hosts", return_value=["127.0.0.1"]),
+                mock.patch.object(cli, "render_qr", return_value=""),
+            ):
+                serving = asyncio.ensure_future(
+                    runner.run(Path(directory), "127.0.0.1", 0, lines.append, demo=True)
+                )
+                await until(lambda: any(line.startswith("Lien") for line in lines))
+                os.kill(os.getpid(), signal.SIGTERM)
+                await asyncio.wait_for(serving, 10)
+
+        with tempfile.TemporaryDirectory() as directory:
+            asyncio.run(scenario(directory))
+
+        self.assertIn("demonstration", lines[0])
 
 
 class CliTest(unittest.TestCase):
@@ -235,6 +259,14 @@ class CliTest(unittest.TestCase):
         self.assertIn("100.64.0.7:9000", text)
         self.assertNotIn("jarvis://", text, "le code ne s'affiche en clair que sans QR")
         self.assertTrue(PairingCodes(Path(self._temp.name) / "pairing.json").pending())
+
+    def test_pair_can_also_print_the_link_to_paste(self):
+        with mock.patch.object(cli.network, "reachable_hosts", return_value=["100.64.0.7"]):
+            self.main("pair", "--link")
+
+        link = next(line.split(" : ", 1)[1] for line in self.lines if line.startswith("Lien"))
+        self.assertEqual(parse_pairing_uri(link)["hosts"], ["100.64.0.7"])
+        self.assertIn("█", "\n".join(self.lines))
 
     def test_pair_without_network(self):
         with mock.patch.object(cli.network, "reachable_hosts", return_value=[]):
@@ -264,8 +296,13 @@ class CliTest(unittest.TestCase):
         with mock.patch.object(runner, "serve", return_value=0) as serve:
             code = self.main("serve", "--host", "127.0.0.1", "--port", "9001")
 
+            self.main("serve", "--demo")
+
         self.assertEqual(code, 0)
-        self.assertEqual(serve.call_args.args[1:3], ("127.0.0.1", 9001))
+        self.assertEqual(serve.call_args_list[0].args[1:3], ("127.0.0.1", 9001))
+        self.assertEqual(
+            [call.kwargs for call in serve.call_args_list], [{"demo": False}, {"demo": True}]
+        )
 
     def test_port_comes_from_the_environment_when_valid(self):
         with mock.patch.dict(os.environ, {"JARVIS_GATEWAY_PORT": "9100"}):

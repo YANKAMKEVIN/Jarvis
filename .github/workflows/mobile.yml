@@ -1,0 +1,98 @@
+name: Mobile
+
+# The Kotlin Multiplatform app (mobile/) and its contract with the gateway (src/jarvis/gateway).
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**', 'src/jarvis/gateway/**', '.github/workflows/mobile.yml']
+  pull_request:
+    paths: ['mobile/**', 'src/jarvis/gateway/**', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  jvm:
+    name: Static analysis, tests, coverage, contract with the gateway
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            constraints.txt
+      - name: Static analysis (detekt)
+        working-directory: mobile
+        run: ./gradlew detekt --console=plain
+      - name: Start a real gateway in demonstration mode
+        run: |
+          python -m pip install -e '.[gateway]' -c constraints.txt
+          export JARVIS_GATEWAY_DIR="$RUNNER_TEMP/gateway"
+          jarvis-gateway serve --demo --host 127.0.0.1 --port 8799 > "$RUNNER_TEMP/gateway.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            curl --silent --insecure --output /dev/null https://127.0.0.1:8799/v1/hello && break
+            sleep 1
+          done
+          link=$(jarvis-gateway pair --link --port 8799 | sed -n "s/^Lien d'appairage : //p" | sed 's/hosts=[^&]*/hosts=127.0.0.1/')
+          test -n "$link"
+          echo "::add-mask::$link"
+          echo "JARVIS_GATEWAY_LINK=$link" >> "$GITHUB_ENV"
+      - name: Test (unit + contract over pinned TLS) and check coverage
+        working-directory: mobile
+        env:
+          JARVIS_GATEWAY_CONTRACT_REQUIRED: '1'
+        run: ./gradlew :core:gateway:jvmTest :core:presentation:jvmTest koverVerify koverXmlReport --console=plain
+      - name: Coverage summary
+        if: always()
+        working-directory: mobile
+        run: ./gradlew koverLog --console=plain | grep -i "coverage" || true
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mobile-jvm-reports
+          path: |
+            mobile/core/*/build/reports/
+            mobile/build/reports/
+            ${{ runner.temp }}/gateway.log
+          retention-days: 14
+
+  ios:
+    name: iOS tests
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Test on iOS simulator
+        working-directory: mobile
+        run: ./gradlew :core:gateway:iosSimulatorArm64Test :core:presentation:iosSimulatorArm64Test --console=plain
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mobile-ios-reports
+          path: mobile/core/*/build/reports/
+          retention-days: 14

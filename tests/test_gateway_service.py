@@ -63,6 +63,20 @@ class SendTest(unittest.TestCase):
         self.assertEqual(published, [("m1", "running"), ("m1", "completed")])
         self.assertEqual(status, {"safe_mode": False, "running": 0, "last_seq": 2})
 
+    def test_each_exchange_carries_the_number_of_its_last_event(self):
+        async def scenario(service, backend):
+            first = service.send("dev1", "Un")
+            second = service.send("dev1", "Deux")
+            backend.finish("m1", Outcome("completed", "Fait."))
+            await settle()
+            payloads = [(e.seq, e.payload["id"], e.payload["seq"]) for e in service.events.since(0)]
+            return first.seq, second.seq, payloads
+
+        first, second, payloads = run(scenario)
+
+        self.assertEqual((first, second), (3, 2))
+        self.assertEqual(payloads, [(1, "m1", 1), (2, "m2", 2), (3, "m1", 3)])
+
     def test_invalid_text_is_refused_before_touching_jarvis(self):
         async def scenario(service, backend):
             codes = []

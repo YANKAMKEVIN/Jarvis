@@ -15,7 +15,9 @@ verrous, le même journal et le même mode sécurité que la voix.
 python -m pip install -e '.[live,gateway]'
 
 jarvis-gateway serve        # démarre la passerelle (port 8765 par défaut)
+jarvis-gateway serve --demo # Jarvis scripté pour développer l'app : ne touche à rien
 jarvis-gateway pair         # affiche un QR code d'appairage, valable 5 minutes
+jarvis-gateway pair --link  # affiche aussi le lien, à coller au lieu de scanner
 jarvis-gateway devices      # liste les téléphones appairés
 jarvis-gateway revoke ID    # révoque un téléphone
 ```
@@ -83,7 +85,7 @@ Un échange :
 
 ```json
 {
-  "id": "…", "text": "Préviens Paul que j'arrive", "created_at": 1765100000.0,
+  "id": "…", "seq": 14, "text": "Préviens Paul que j'arrive", "created_at": 1765100000.0,
   "state": "needs_confirmation", "reply": "…", "step_count": 2, "current_step": null,
   "confirmation": {"token": "…", "tool": "prepare_send_message",
                    "app": "WhatsApp", "recipient": "Paul", "text": "J'arrive"},
@@ -93,6 +95,10 @@ Un échange :
 
 États : `running`, `completed`, `needs_confirmation`, `needs_clarification`,
 `failed`, `cancelled`.
+
+`seq` est le numéro du dernier événement publié pour cet échange. Une réponse
+HTTP et un événement peuvent arriver dans n'importe quel ordre : le téléphone
+garde la version dont le `seq` est le plus grand.
 
 Chaque événement du WebSocket est numéroté :
 `{"seq": 12, "type": "exchange", "payload": {…échange…}}`. À la reconnexion le

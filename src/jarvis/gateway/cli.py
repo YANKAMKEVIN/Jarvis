@@ -54,7 +54,9 @@ def render_qr(uri: str) -> str:
     return buffer.getvalue()
 
 
-def show_pairing(directory: Path, port: int, hosts: list[str], out: Printer) -> int:
+def show_pairing(
+    directory: Path, port: int, hosts: list[str], out: Printer, link: bool = False
+) -> int:
     if not hosts:
         out("Aucune adresse reseau trouvee : connectez le Mac au Wi-Fi ou a Tailscale.")
         return 1
@@ -66,7 +68,8 @@ def show_pairing(directory: Path, port: int, hosts: list[str], out: Printer) -> 
         out(qr)
     out("Scannez ce code avec l'app Jarvis sur votre telephone.")
     out(f"Valable {int(CODE_TTL_SECONDS // 60)} minutes, une seule fois.")
-    if not qr:
+    if link or not qr:
+        # The link holds the one-time code: only shown when asked for or without a QR code.
         out(f"Lien d'appairage : {uri}")
     out("Adresses : " + ", ".join(f"{host}:{port}" for host in hosts))
     return 0
@@ -101,8 +104,10 @@ def build_parser() -> argparse.ArgumentParser:
     serve = commands.add_parser("serve", help="demarre la passerelle")
     serve.add_argument("--host", default="0.0.0.0", help="interface d'ecoute")
     serve.add_argument("--port", type=int, default=default_port())
+    serve.add_argument("--demo", action="store_true", help="Jarvis scripte, ne touche a rien")
     pair = commands.add_parser("pair", help="affiche un QR code d'appairage")
     pair.add_argument("--port", type=int, default=default_port())
+    pair.add_argument("--link", action="store_true", help="affiche aussi le lien d'appairage")
     commands.add_parser("devices", help="liste les telephones appaires")
     revoke = commands.add_parser("revoke", help="revoque un telephone")
     revoke.add_argument("device_id")
@@ -113,14 +118,14 @@ def main(argv: Sequence[str] | None = None, out: Printer = print) -> int:
     args = build_parser().parse_args(argv)
     directory = ensure_private_dir(gateway_dir())
     if args.command == "pair":
-        return show_pairing(directory, args.port, network.reachable_hosts(), out)
+        return show_pairing(directory, args.port, network.reachable_hosts(), out, link=args.link)
     if args.command == "devices":
         return show_devices(directory, out)
     if args.command == "revoke":
         return revoke_device(directory, args.device_id, out)
     from jarvis.gateway.runner import serve
 
-    return serve(directory, args.host, args.port, out)
+    return serve(directory, args.host, args.port, out, demo=args.demo)
 
 
 if __name__ == "__main__":

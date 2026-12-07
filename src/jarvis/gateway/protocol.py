@@ -90,10 +90,14 @@ class Exchange:
     current_step: str | None = None
     confirmation: Confirmation | None = None
     question: str | None = None
+    # Number of the last event published for this exchange. An HTTP answer and
+    # an event can reach the phone in either order: the higher seq is the newer.
+    seq: int = 0
 
     def to_wire(self) -> dict[str, Any]:
         return {
             "id": self.id,
+            "seq": self.seq,
             "text": self.text,
             "created_at": self.created_at,
             "state": self.state,

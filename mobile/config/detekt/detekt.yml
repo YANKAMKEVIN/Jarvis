@@ -1,0 +1,23 @@
+# Jarvis mobile static analysis: detekt's defaults, tuned to the project's conventions.
+# Anything reported fails the build.
+style:
+  MaxLineLength:
+    maxLineLength: 160
+    excludeCommentStatements: true
+  MagicNumber:
+    # Thresholds and layout values are named where they carry meaning; test data never is.
+    excludes: ['**/commonTest/**', '**/jvmTest/**', '**/testFakes/**', '**/test/**', '**/designsystem/**']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreNamedArgument: true
+    ignoreAnnotated: ['Composable', 'Preview']
+  ReturnCount:
+    max: 3
+naming:
+  FunctionNaming:
+    # Composables are named like types; tests may use sentences.
+    ignoreAnnotated: ['Composable', 'Test']
+    excludes: ['**/commonTest/**', '**/jvmTest/**', '**/iosTest/**']
+complexity:
+  TooManyFunctions:
+    ignorePrivate: true

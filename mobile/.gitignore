@@ -1,0 +1,28 @@
+# Gradle / Kotlin
+.gradle
+.kotlin
+**/build/
+!src/**/build/
+
+# IDE
+.idea
+*.iml
+.DS_Store
+
+# Local config & secrets (never commit)
+local.properties
+secrets.properties
+*.keystore
+*.jks
+
+# Android
+captures
+.externalNativeBuild
+.cxx
+
+# Xcode
+xcuserdata
+*.xcodeproj/*
+!*.xcodeproj/project.pbxproj
+!*.xcodeproj/xcshareddata/
+!*.xcodeproj/project.xcworkspace/
