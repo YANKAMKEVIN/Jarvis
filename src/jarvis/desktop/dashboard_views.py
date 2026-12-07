@@ -158,7 +158,7 @@ def make_jarvis_dashboard(
                         _ALERT,
                         "Agent d'envoi absent : les rappels et messages programmés ne partiront pas",
                         "à installer",
-                        f"Dans un Terminal, dans le dossier de Jarvis : {INSTALL_HINT}, puis suivez les deux commandes affichées.",
+                        f"Dans un Terminal, dans le dossier de Jarvis : {INSTALL_HINT}, puis la commande launchctl bootstrap affichée ; python -m jarvis.schedule status pour vérifier.",
                     )
                 ],
                 "",
