@@ -154,6 +154,7 @@ class GatewayService:
         self.events.close()
 
     def _publish(self, exchange: Exchange) -> None:
+        exchange.seq = self.events.last_seq + 1
         self.events.publish(EXCHANGE_EVENT, exchange.to_wire())
 
     async def _watch(self, exchange: Exchange) -> None:

@@ -100,6 +100,7 @@ class OutcomeMappingTest(unittest.TestCase):
                 "id",
                 "question",
                 "reply",
+                "seq",
                 "state",
                 "step_count",
                 "text",

@@ -78,16 +78,23 @@ async def start_site(
     return runner, service
 
 
-async def run(directory: Path, host: str, port: int, out: Printer) -> None:
+async def run(directory: Path, host: str, port: int, out: Printer, demo: bool = False) -> None:
     from jarvis.gateway.cli import server_name, show_pairing
-    from jarvis.live.registry import create_live_registry
 
-    registry = create_live_registry()
+    registry = None
+    backend: Backend
+    if demo:
+        from jarvis.gateway.demo import DemoBackend
+
+        backend = DemoBackend()
+    else:
+        from jarvis.live.registry import create_live_registry
+
+        registry = create_live_registry()
+        backend = RegistryBackend.create(registry)
     identity = load_or_create(directory)
-    site, service = await start_site(
-        RegistryBackend.create(registry), directory, identity, host, port, server_name()
-    )
-    out(f"Passerelle Jarvis demarree sur le port {port}.")
+    site, service = await start_site(backend, directory, identity, host, port, server_name())
+    out(f"Passerelle Jarvis demarree sur le port {port}" + (" (demonstration)." if demo else "."))
     if not DeviceStore(directory / "devices.json").list():
         show_pairing(directory, port, network.reachable_hosts(), out)
 
@@ -100,10 +107,12 @@ async def run(directory: Path, host: str, port: int, out: Printer) -> None:
     finally:
         await site.cleanup()
         await service.aclose()
-        await registry.aclose()
+        if registry is not None:
+            await registry.aclose()
 
 
-def serve(directory: Path, host: str, port: int, out: Printer) -> int:
-    load_environment()
-    asyncio.run(run(directory, host, port, out))
+def serve(directory: Path, host: str, port: int, out: Printer, demo: bool = False) -> int:
+    if not demo:
+        load_environment()
+    asyncio.run(run(directory, host, port, out, demo))
     return 0
