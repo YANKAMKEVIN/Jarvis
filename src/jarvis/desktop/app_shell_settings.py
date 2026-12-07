@@ -71,6 +71,15 @@ class ShellSettingsMixin:
         self.controller.appearance_changed.emit(self.controller.appearance)
         self.controller.changed.emit()
 
+    def show_mcp(self):
+        from jarvis.desktop.mcp_dialog import MCPDialog
+
+        if getattr(self, "mcp_dialog", None) is not None:
+            self.mcp_dialog.close()
+            self.mcp_dialog.deleteLater()
+        self.mcp_dialog = MCPDialog(self.visible_window())
+        self.mcp_dialog.show()
+
     def show_routines(self):
         from jarvis.desktop.routines import RoutineDialog
 

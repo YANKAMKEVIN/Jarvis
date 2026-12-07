@@ -195,6 +195,7 @@ class DesktopWindow(QMainWindow):
             look.addWidget(button("Apparence de Jarvis…", shell.show_appearances))
             look.addWidget(button("Jarvis au quotidien…", lambda: shell.experience.open()))
             look.addWidget(button("Configurer les routines vocales…", shell.show_routines))
+            look.addWidget(button("Serveurs MCP…", shell.show_mcp))
 
             privacy = section("CONFIDENTIALITÉ", settings_layout)
             privacy.addWidget(

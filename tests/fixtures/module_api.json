@@ -157,6 +157,7 @@
     "show_details": "function",
     "show_full": "function",
     "show_insight": "function",
+    "show_mcp": "function",
     "show_metrics": "function",
     "show_mission_details": "function",
     "show_orb": "function",
