@@ -9,7 +9,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,6 +41,7 @@ class ConversationVoiceTest {
     private val events = mutableListOf<ConversationEvent>()
     private var starts = 0
 
+    // The listening lives in the background scope: runCurrent runs it, advanceUntilIdle would not wait for it.
     private fun TestScope.session() = VoiceSession(dictation, backgroundScope, events::add, onStart = { starts++ })
 
     @Test
@@ -49,16 +50,16 @@ class ConversationVoiceTest {
         assertNull(session.listening)
 
         session.start()
-        advanceUntilIdle()
+        runCurrent()
         assertEquals(ListeningUi(), session.listening)
 
         dictation.say(DictationEvent.Ready, DictationEvent.Level(0.6f), DictationEvent.Partial("Ouvre"))
-        advanceUntilIdle()
+        runCurrent()
         assertEquals(ListeningUi(isReady = true, transcript = "Ouvre"), session.listening)
         assertEquals(0.6f, session.level)
 
         dictation.end(DictationEvent.Heard("Ouvre Safari"))
-        advanceUntilIdle()
+        runCurrent()
 
         assertEquals(listOf<ConversationEvent>(ConversationEvent.Dictated("Ouvre Safari")), events)
         assertNull(session.listening)
@@ -70,10 +71,10 @@ class ConversationVoiceTest {
     fun `signale que le micro est ouvert avant le premier mot`() = runTest {
         val session = session()
         session.start()
-        advanceUntilIdle()
+        runCurrent()
 
         dictation.say(DictationEvent.Ready)
-        advanceUntilIdle()
+        runCurrent()
 
         assertEquals(ListeningUi(isReady = true), session.listening)
     }
@@ -82,10 +83,10 @@ class ConversationVoiceTest {
     fun `n'envoie rien apres un silence`() = runTest {
         val session = session()
         session.start()
-        advanceUntilIdle()
+        runCurrent()
 
         dictation.end(DictationEvent.NothingHeard)
-        advanceUntilIdle()
+        runCurrent()
 
         assertTrue(events.isEmpty())
         assertNull(session.listening)
@@ -96,9 +97,9 @@ class ConversationVoiceTest {
         val session = session()
         listOf(DictationEvent.Denied, DictationEvent.Unavailable, DictationEvent.Failed).forEach { reason ->
             session.start()
-            advanceUntilIdle()
+            runCurrent()
             dictation.end(reason)
-            advanceUntilIdle()
+            runCurrent()
         }
 
         assertEquals(
@@ -112,12 +113,12 @@ class ConversationVoiceTest {
     fun `ferme le micro sans rien envoyer quand on annule`() = runTest {
         val session = session()
         session.start()
-        advanceUntilIdle()
+        runCurrent()
         dictation.say(DictationEvent.Partial("Ouvre"))
-        advanceUntilIdle()
+        runCurrent()
 
         session.stop()
-        advanceUntilIdle()
+        runCurrent()
 
         assertTrue(events.isEmpty())
         assertNull(session.listening)
@@ -129,13 +130,13 @@ class ConversationVoiceTest {
         val session = session()
         session.start()
         session.start()
-        advanceUntilIdle()
+        runCurrent()
         assertEquals(1, dictation.opened)
 
         dictation.end(DictationEvent.NothingHeard)
-        advanceUntilIdle()
+        runCurrent()
         session.start()
-        advanceUntilIdle()
+        runCurrent()
 
         assertEquals(2, dictation.opened)
         assertEquals(2, starts)
