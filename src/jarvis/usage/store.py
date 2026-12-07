@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from jarvis.storage_privacy import private_deletes
 from jarvis.usage.schema import (
     _COLUMNS as _COLUMNS,
     _LABEL_VERSION as _LABEL_VERSION,
@@ -357,7 +358,7 @@ class UsageStore:
             if not path.exists():
                 path.touch(mode=0o600)
             os.chmod(path, 0o600)
-        conn = sqlite3.connect(path, timeout=5)
+        conn = private_deletes(sqlite3.connect(path, timeout=5))
         conn.row_factory = sqlite3.Row
         if not initialized:
             conn.executescript(_SCHEMA)
