@@ -328,4 +328,13 @@ def project_task(snapshot):
         "status": status if status in TASK_TEXT else "unknown",
         "steps": steps,
         "step_count": len(raw_steps) if isinstance(raw_steps, list) else 0,
+        **_budget(snapshot),
     }
+
+
+def _budget(snapshot):
+    """Planner budget of a running mission, when the snapshot carries it."""
+    values = {key: snapshot.get(key) for key in ("elapsed_seconds", "max_steps", "max_seconds")}
+    if all(type(value) is int and value >= 0 for value in values.values()) and values["max_steps"]:
+        return values
+    return {}
