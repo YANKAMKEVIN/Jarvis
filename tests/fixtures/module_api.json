@@ -225,7 +225,9 @@
    "Qt",
    "Sequence",
    "Signal",
+   "TEXT_SCALE",
    "TREND_DAYS",
+   "TextScaledWindow",
    "Thresholds",
    "USAGE_PERIODS",
    "UsageWindow",
@@ -275,6 +277,7 @@
    "_value_axis",
    "_view",
    "annotations",
+   "apply_text_scale",
    "dt",
    "fill_days",
    "make_metrics_dashboard",
@@ -282,6 +285,8 @@
    "plain_label",
    "pretty_model",
    "re",
+   "scaled_style",
+   "set_text_delta",
    "time",
    "updated_text",
    "weekly"
@@ -295,6 +300,7 @@
     "_tick": "function",
     "hideEvent": "function",
     "reload": "function",
+    "setCentralWidget": "function",
     "showEvent": "function",
     "staticMetaObject": "QMetaObject"
    },
@@ -304,6 +310,7 @@
     "_populate": "function",
     "_show_error": "function",
     "reload": "function",
+    "setCentralWidget": "function",
     "staticMetaObject": "QMetaObject"
    },
    "_MetricsLoader": {

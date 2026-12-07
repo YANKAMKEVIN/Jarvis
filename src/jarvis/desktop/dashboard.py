@@ -29,6 +29,7 @@ from jarvis.desktop.charts import (
     _TEXT,
     METRICS_REFRESH_MS,
     MetricsWindow,
+    TextScaledWindow,
     UsageWindow,
 )
 
@@ -97,7 +98,7 @@ class _AlertsLoader(QObject):
         self.done.emit(alerts)
 
 
-class _LoadedPage(QMainWindow):
+class _LoadedPage(TextScaledWindow):
     """A tab whose content is read off the UI thread, refreshed every 30 s
     while it is the visible tab."""
 
