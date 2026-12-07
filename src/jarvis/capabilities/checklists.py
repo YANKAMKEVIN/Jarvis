@@ -31,13 +31,13 @@ class ChecklistsCapability:
     def manage(self, operation, list_id=None, text=None, item_id=None, done=True):
         if operation not in {"create", "list", "show", "add", "check"}:
             return ToolResult.failure(
-                "manage_checklist", "Operation inconnue.", "invalid_operation"
+                "manage_checklist", "Opération inconnue.", "invalid_operation"
             )
         if operation in {"create", "add"} and (
             not isinstance(text, str) or not text.strip() or len(text) > 300
         ):
             return ToolResult.failure(
-                "manage_checklist", "Texte obligatoire, 300 caracteres maximum.", "invalid_text"
+                "manage_checklist", "Texte obligatoire, 300 caractères maximum.", "invalid_text"
             )
         if operation in {"show", "add", "check"} and (type(list_id) is not int or list_id <= 0):
             return ToolResult.failure(
@@ -46,7 +46,7 @@ class ChecklistsCapability:
         if operation == "check" and (
             type(item_id) is not int or item_id <= 0 or type(done) is not bool
         ):
-            return ToolResult.failure("manage_checklist", "Element ou etat invalide.", "invalid_id")
+            return ToolResult.failure("manage_checklist", "Élément ou état invalide.", "invalid_id")
         try:
             with closing(self._connect()) as conn, conn:
                 if operation != "list":
@@ -84,7 +84,7 @@ class ChecklistsCapability:
                         >= 100
                     ):
                         return ToolResult.failure(
-                            "manage_checklist", "Limite de 100 elements atteinte.", "limit_reached"
+                            "manage_checklist", "Limite de 100 éléments atteinte.", "limit_reached"
                         )
                     conn.execute(
                         "INSERT INTO items(list_id,text) VALUES (?,?)", (list_id, text.strip())
@@ -97,7 +97,7 @@ class ChecklistsCapability:
                     if not cursor.rowcount:
                         return ToolResult.failure(
                             "manage_checklist",
-                            "Element introuvable dans cette liste.",
+                            "Élément introuvable dans cette liste.",
                             "item_not_found",
                         )
                 items = [
@@ -108,7 +108,7 @@ class ChecklistsCapability:
                 ]
                 return ToolResult.success(
                     "manage_checklist",
-                    "Liste mise a jour." if operation != "show" else "Voici la liste.",
+                    "Liste mise à jour." if operation != "show" else "Voici la liste.",
                     list_id=list_id,
                     title=record["title"],
                     items=items,

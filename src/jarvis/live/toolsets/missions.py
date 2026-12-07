@@ -98,7 +98,7 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         if last is None:
             return ToolResult.failure(
                 action="save_task_procedure",
-                message="Aucune tache recente reussie a retenir comme procedure.",
+                message="Aucune tâche récente reussie à retenir comme procédure.",
                 error_code="no_completed_task",
             ).to_livekit_dict()
         _goal, tool_names = last
@@ -165,7 +165,7 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
             ).to_livekit_dict()
         return ToolResult.success(
             action="save_macro",
-            message=f"Macro « {row['name']} » enregistree.",
+            message=f"Macro « {row['name']} » enregistrée.",
             name=row["name"],
         ).to_livekit_dict()
 
@@ -185,7 +185,7 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         if macro is None:
             return ToolResult.failure(
                 action="run_macro",
-                message=f"Aucune macro nommee « {name} ».",
+                message=f"Aucune macro nommée « {name} ».",
                 error_code="macro_not_found",
             ).to_livekit_dict()
         return _tasks(registry).start(macro["goal"])
@@ -201,7 +201,7 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         macros = [{"name": r["name"], "goal": r["goal"]} for r in rows]
         return ToolResult.success(
             action="list_macros",
-            message=f"{len(macros)} macro(s) enregistree(s).",
+            message=f"{len(macros)} macro(s) enregistrée(s).",
             macros=macros,
             count=len(macros),
         ).to_livekit_dict()
@@ -218,12 +218,12 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         if not deleted:
             return ToolResult.failure(
                 action="delete_macro",
-                message=f"Aucune macro nommee « {name} ».",
+                message=f"Aucune macro nommée « {name} ».",
                 error_code="macro_not_found",
             ).to_livekit_dict()
         return ToolResult.success(
             action="delete_macro",
-            message=f"Macro « {name} » supprimee.",
+            message=f"Macro « {name} » supprimée.",
             name=name,
         ).to_livekit_dict()
 

@@ -64,10 +64,10 @@ class ToolRegistry(ToolResultDebug, RegistryRuntime):
                 return ToolResult.failure(
                     action=name,
                     message=(
-                        "Mode securite actif (lecture seule) : cette action "
+                        "Mode sécurité actif (lecture seule) : cette action "
                         "modifierait le Mac ou enverrait quelque chose vers "
-                        "l'exterieur, donc elle est bloquee et rien n'a ete fait. "
-                        "Dis « quitte le mode securite » pour la reactiver."
+                        "l'exterieur, donc elle est bloquée et rien n'a été fait. "
+                        "Dis « quitte le mode sécurité » pour la reactiver."
                     ),
                     error_code="read_only_mode",
                 ).to_livekit_dict()

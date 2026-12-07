@@ -32,7 +32,7 @@ class CalendarPlanning:
         except (ValueError, TypeError, OverflowError):
             return ToolResult.failure(
                 action,
-                "Dates ISO avec fuseau obligatoire, intervalle de sept jours maximum et duree valide.",
+                "Dates ISO avec fuseau obligatoire, intervalle de sept jours maximum et durée valide.",
                 "invalid_range",
             )
         result = self.calendar.read_interval(lower, upper)
@@ -59,7 +59,7 @@ class CalendarPlanning:
         except (KeyError, ValueError, TypeError, OverflowError):
             return ToolResult.failure(
                 action,
-                "Des horaires sont incomplets ou illisibles ; aucune disponibilite fiable ne peut etre calculee.",
+                "Des horaires sont incomplets ou illisibles ; aucune disponibilité fiable ne peut être calculée.",
                 "incomplete_calendar",
             )
         events.sort()

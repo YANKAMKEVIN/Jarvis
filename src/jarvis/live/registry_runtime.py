@@ -134,7 +134,7 @@ class RegistryRuntime(RegistryCapabilities):
         total = sum(counts.values())
         return ToolResult.success(
             action="clear_personal_data",
-            message=f"{total} element(s) efface(s) ({', '.join(f'{k}: {v}' for k, v in counts.items())}).",
+            message=f"{total} élément(s) efface(s) ({', '.join(f'{k}: {v}' for k, v in counts.items())}).",
             cleared=counts,
             total_cleared=total,
         )
@@ -148,7 +148,7 @@ class RegistryRuntime(RegistryCapabilities):
         except Exception as error:
             result = ToolResult.failure(
                 action="web_answer",
-                message=f"La recherche web a echoue : {error}",
+                message=f"La recherche web a échoué : {error}",
                 error_code="system_error",
             )
         self._activity(

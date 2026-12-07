@@ -184,7 +184,7 @@ class MessagingCapability(MessagingRecipientMixin):
         if not isinstance(text, str) or not text.strip():
             return ToolResult.failure(
                 action="send_text",
-                message="Le message a envoyer est vide.",
+                message="Le message à envoyer est vide.",
                 error_code="invalid_text",
             )
 
@@ -243,8 +243,8 @@ class MessagingCapability(MessagingRecipientMixin):
             return ToolResult.failure(
                 action="send_text",
                 message=(
-                    "Le message n'a pas pu etre saisi dans le champ (bouton d'envoi "
-                    "absent). Rien n'a ete envoye."
+                    "Le message n'a pas pu être saisi dans le champ (bouton d'envoi "
+                    "absent). Rien n'a été envoyé."
                 ),
                 error_code="composer_not_filled",
             )
