@@ -71,7 +71,7 @@ class AppJourneyUiTest {
     }
 
     @Test
-    fun `relie le Mac, fait confirmer un message puis delie le telephone`() = runComposeUiTest {
+    fun `relie le Mac puis fait confirmer un message puis delie le telephone`() = runComposeUiTest {
         launchApp()
 
         // Pairing: the link under the QR code is pasted, the phone introduces itself by its name.

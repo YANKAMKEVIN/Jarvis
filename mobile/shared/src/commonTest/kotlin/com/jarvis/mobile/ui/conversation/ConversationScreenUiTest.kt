@@ -37,7 +37,7 @@ class ConversationScreenUiTest {
         ConversationUiState(gatewayName = "Mac de Kevin", connection = ConnectionUi.ONLINE, items = items.toList())
 
     @Test
-    fun `accueille avec le nom du Mac, la connexion et des demandes a essayer`() = runComposeUiTest {
+    fun `accueille avec le nom du Mac et la connexion et des demandes a essayer`() = runComposeUiTest {
         setScreen { ConversationScreenContent(state(), events::add) }
 
         onNodeWithText("Mac de Kevin").assertIsDisplayed()
