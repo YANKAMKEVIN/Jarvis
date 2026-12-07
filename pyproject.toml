@@ -19,9 +19,11 @@ telegram = ["telethon>=1.40,<2"]
 wake = ["openwakeword>=0.6,<0.7"]
 # Optional planner brain to compare with the local default (JARVIS_PLANNER_BACKEND=claude).
 claude = ["anthropic>=2.13,<3"]
+gateway = ["aiohttp>=3.14,<4", "cryptography>=43", "segno>=1.6,<2", "python-dotenv>=1,<2"]
 
 [project.scripts]
 jarvis-desktop = "jarvis.desktop.__main__:main"
+jarvis-gateway = "jarvis.gateway.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -58,6 +60,7 @@ files = [
     "scripts/smoke",
     "scripts/qa_nightly.py",
     "scripts/nightly",
+    "src/jarvis/gateway",
 ]
 follow_imports = "silent"
 ignore_missing_imports = true
@@ -69,7 +72,7 @@ check_untyped_defs = true
 # Pure, small modules are held to fully annotated signatures.
 [[tool.mypy.overrides]]
 module = ["jarvis.routing", "jarvis.intents", "jarvis.security", "jarvis.live.policy",
-          "jarvis.live.toolsets", "check_file_sizes"]
+          "jarvis.live.toolsets", "check_file_sizes", "jarvis.gateway.*"]
 disallow_untyped_defs = true
 check_untyped_defs = true
 
