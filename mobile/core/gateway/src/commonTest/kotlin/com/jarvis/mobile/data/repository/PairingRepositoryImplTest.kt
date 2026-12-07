@@ -44,7 +44,7 @@ class PairingRepositoryImplTest {
     }
 
     @Test
-    fun `Mac injoignable, rien n'est enregistre`() = runTest {
+    fun `Mac injoignable rien n'est enregistre`() = runTest {
         api.reachableHosts = emptySet()
 
         assertEquals(AppResult.Failure(AppError.Unreachable), repository.pair(link, "S24"))
@@ -53,7 +53,7 @@ class PairingRepositoryImplTest {
     }
 
     @Test
-    fun `code refuse, rien n'est enregistre`() = runTest {
+    fun `code refuse rien n'est enregistre`() = runTest {
         api.failure = AppError.InvalidCode
 
         assertEquals(AppResult.Failure(AppError.InvalidCode), repository.pair(link, "S24"))

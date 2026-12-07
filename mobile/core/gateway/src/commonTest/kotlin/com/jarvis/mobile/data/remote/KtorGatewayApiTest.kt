@@ -159,7 +159,7 @@ class KtorGatewayApiTest {
     }
 
     @Test
-    fun `un client par Mac appaire, remplace quand l'empreinte change`() = runTest {
+    fun `un client par Mac appaire remplace quand l'empreinte change`() = runTest {
         val api = api { json("""{"protocol":1}""") }
 
         api.hello(endpoint)

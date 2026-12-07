@@ -16,7 +16,7 @@ class FingerprintTrustManagerTest {
         .joinToString("") { "%02x".format(it) }
 
     @Test
-    fun `accepte le certificat du Mac appaire, quelle que soit la casse de l'empreinte`() {
+    fun `accepte le certificat du Mac appaire quelle que soit la casse de l'empreinte`() {
         FingerprintTrustManager(fingerprint).checkServerTrusted(arrayOf(certificate), "ECDHE_ECDSA")
         FingerprintTrustManager(fingerprint.uppercase()).checkServerTrusted(arrayOf(certificate), "ECDHE_ECDSA")
     }

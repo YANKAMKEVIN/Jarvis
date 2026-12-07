@@ -52,7 +52,7 @@ class ConversationViewModelTest : MainDispatcherTest() {
     )
 
     @Test
-    fun `suit le Mac, la connexion et les echanges`() = runTest {
+    fun `suit le Mac la connexion et les echanges`() = runTest {
         viewModel().state.test {
             assertEquals(ConversationUiState(), awaitItem())
             assertEquals(ConversationUiState(gatewayName = "Mac de Kevin"), awaitItem())
@@ -156,7 +156,7 @@ class ConversationViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `confirme, refuse et annule l'echange touche`() = runTest {
+    fun `confirme refuse et annule l'echange touche`() = runTest {
         val viewModel = viewModel()
         advanceUntilIdle()
 

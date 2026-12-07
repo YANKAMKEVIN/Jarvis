@@ -23,7 +23,7 @@ class ParsePairingLinkUseCase {
             port != null && port in PORTS &&
             FINGERPRINT.matches(fingerprint) &&
             code.isNotEmpty()
-        return if (valid) PairingLink(hosts, port!!, fingerprint, code, query["name"].orEmpty()) else null
+        return if (valid) PairingLink(hosts, port, fingerprint, code, query["name"].orEmpty()) else null
     }
 
     private fun parseQuery(query: String): Map<String, String>? {

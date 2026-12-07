@@ -103,7 +103,7 @@ class ConversationRepositoryImplTest {
     }
 
     @Test
-    fun `se reconnecte quand le flux se ferme, en attendant de plus en plus`() = TestScope().syncing {
+    fun `se reconnecte quand le flux se ferme en attendant de plus en plus`() = TestScope().syncing {
         api.listings += ExchangeListDto(listOf(exchangeDto("m1")), lastSeq = 3)
         api.streams.single().close()
         runCurrent()
@@ -118,7 +118,7 @@ class ConversationRepositoryImplTest {
     }
 
     @Test
-    fun `Mac injoignable, reessaie et garde ce qui etait affiche`() {
+    fun `Mac injoignable reessaie et garde ce qui etait affiche`() {
         api.listing = ExchangeListDto(listOf(exchangeDto("m1")), lastSeq = 1)
 
         TestScope().syncing {
@@ -169,7 +169,7 @@ class ConversationRepositoryImplTest {
     }
 
     @Test
-    fun `confirmer, refuser, annuler et repondre mettent l'echange a jour`() = runTest {
+    fun `confirmer refuser annuler et repondre mettent l'echange a jour`() = runTest {
         repository.send("Préviens Paul")
         api.nextExchange = exchangeDto("m1", state = "completed", reply = "Message envoyé.", seq = 2)
 

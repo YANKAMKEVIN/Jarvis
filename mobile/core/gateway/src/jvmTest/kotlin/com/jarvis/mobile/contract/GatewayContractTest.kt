@@ -52,7 +52,7 @@ class GatewayContractTest {
     }
 
     @Test
-    fun `appairage, demande, confirmation, question, annulation et revocation`() {
+    fun `appairage demande confirmation question annulation et revocation`() {
         if (link.isNullOrBlank()) {
             check(System.getenv("JARVIS_GATEWAY_CONTRACT_REQUIRED").isNullOrBlank()) { "No pairing link: the gateway did not start" }
             return

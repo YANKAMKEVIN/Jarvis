@@ -27,7 +27,7 @@ class ConversationUiStateMapperTest {
     )
 
     @Test
-    fun `reprend le nom du Mac, la connexion et le brouillon`() {
+    fun `reprend le nom du Mac la connexion et le brouillon`() {
         val ui = state(ConversationLocalState(draft = "Ouvre Safari"))
 
         assertEquals("Mac de Kevin", ui.gatewayName)
@@ -44,7 +44,7 @@ class ConversationUiStateMapperTest {
     }
 
     @Test
-    fun `n'autorise l'envoi que pour un texte non vide, pas trop long, hors envoi en cours`() {
+    fun `n'autorise l'envoi que pour un texte non vide pas trop long hors envoi en cours`() {
         assertFalse(state(ConversationLocalState(draft = "   ")).canSend)
         assertTrue(state(ConversationLocalState(draft = " a ")).canSend)
         assertTrue(state(ConversationLocalState(draft = "a".repeat(500))).canSend)
