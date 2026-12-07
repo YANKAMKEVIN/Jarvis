@@ -39,12 +39,13 @@ class MacOSToolsAppsSystemTest(MacOSToolsTestBase):
             message = MacOSTools().open_app("Visual Studio Code")
 
         self.assertEqual(message, "Visual Studio Code a ete ouvert.")
-        run.assert_called_once_with(
+        run.assert_any_call(
             ["open", "-a", "Visual Studio Code"],
             capture_output=True,
             text=True,
             timeout=10,
         )
+        self.assertEqual(run.call_args_list[0].args[0], ["open", "-a", "Visual Studio Code"])
 
     def test_open_app_raises_when_macos_returns_error(self):
         with patch(

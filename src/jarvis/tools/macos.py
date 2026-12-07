@@ -24,6 +24,7 @@ from jarvis.tools.macos_base import (
     WINDOW_STATE_OBSERVATION_INTERVAL_SECONDS,
     AppleScriptRunner,
 )
+from jarvis.tools.macos_foreground import AppForegroundMixin
 from jarvis.tools.macos_media import MediaToolsMixin
 from jarvis.tools.macos_system import SystemToolsMixin
 from jarvis.tools.macos_window_actions import WindowActionsMixin
@@ -51,6 +52,7 @@ class MacOSTools(
     WindowActionsMixin,
     WindowStateMixin,
     WindowGeometryMixin,
+    AppForegroundMixin,
     AppleScriptRunner,
 ):
     def open_app(self, app_name: str) -> str:
@@ -67,6 +69,13 @@ class MacOSTools(
         if result.returncode != 0:
             error = result.stderr.strip() or "Erreur macOS inconnue."
             raise RuntimeError(error)
+
+        # `open` succeeding only means the app was launched: say so when it stayed behind.
+        if self.bring_app_forward(app_name) is False:
+            return (
+                f"{app_name} est lance mais reste en arriere-plan : "
+                "macOS ne l'a pas laisse passer au premier plan."
+            )
 
         return f"{app_name} a ete ouvert."
 
