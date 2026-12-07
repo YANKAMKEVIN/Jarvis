@@ -22,10 +22,15 @@ from typing import Any
 
 from jarvis.capabilities.results import ToolResult
 from jarvis.mcp.config import MCPConfigError, MCPServerSpec, load_mcp_config
+from jarvis.mcp.hub_format import (
+    MAX_DESCRIPTION_CHARS as MAX_DESCRIPTION_CHARS,
+    _describe,
+    _text_of,
+    _tool_summary,
+)
 
 CONNECT_TIMEOUT = 20.0
 MAX_RESULT_CHARS = 4000
-MAX_DESCRIPTION_CHARS = 300
 MAX_RESOURCES = 50
 # A packaged .app starts with a minimal PATH; npx/uvx usually live here.
 _EXTRA_BIN_DIRS = ("/opt/homebrew/bin", "/usr/local/bin", str(Path.home() / ".local/bin"))
@@ -73,19 +78,6 @@ async def open_sdk_session(spec: MCPServerSpec):
         session = await stack.enter_async_context(ClientSession(read, write))
         await session.initialize()
         yield session
-
-
-def _text_of(content) -> list[str]:
-    texts = []
-    for item in content or ():
-        kind = getattr(item, "type", None)
-        if kind == "text":
-            texts.append(getattr(item, "text", ""))
-        elif kind == "resource":
-            text = getattr(getattr(item, "resource", None), "text", None)
-            if text:
-                texts.append(text)
-    return texts
 
 
 class _Connection:
@@ -391,30 +383,3 @@ class MCPHub:
             self._tools.clear()
         for connection in connections:
             await connection.close()
-
-
-def _tool_summary(tool, auto_approved: bool) -> dict[str, Any]:
-    schema = getattr(tool, "inputSchema", None) or {}
-    properties = schema.get("properties", {}) if isinstance(schema, dict) else {}
-    annotations = getattr(tool, "annotations", None)
-    return {
-        "name": tool.name,
-        "description": (getattr(tool, "description", None) or "")[:MAX_DESCRIPTION_CHARS],
-        "arguments": {
-            key: (value.get("type", "any") if isinstance(value, dict) else "any")
-            for key, value in properties.items()
-        },
-        "required": list(schema.get("required", [])) if isinstance(schema, dict) else [],
-        "read_only_hint": bool(getattr(annotations, "readOnlyHint", False)),
-        "auto_approved": auto_approved,
-    }
-
-
-def _describe(error: BaseException) -> str:
-    if isinstance(error, MCPConfigError):
-        return str(error)
-    if isinstance(error, FileNotFoundError):
-        return "commande introuvable"
-    if isinstance(error, (TimeoutError, asyncio.TimeoutError)):
-        return "delai depasse"
-    return type(error).__name__
