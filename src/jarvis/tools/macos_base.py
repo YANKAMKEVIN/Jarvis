@@ -2,6 +2,8 @@
 
 import subprocess
 
+from jarvis.tools.applescript import escape_applescript
+
 SUPPORTED_MEDIA_APPS = ("Music", "Spotify")
 MEDIA_OBSERVATION_ATTEMPTS = 3
 MEDIA_OBSERVATION_INTERVAL_SECONDS = 0.15
@@ -23,7 +25,7 @@ class AppleScriptRunner:
 
     @staticmethod
     def _escape_applescript(value: str) -> str:
-        return value.replace("\\", "\\\\").replace('"', '\\"')
+        return escape_applescript(value)
 
     @staticmethod
     def _run_osascript(script: str):

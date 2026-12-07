@@ -13,6 +13,8 @@ import shutil
 import subprocess
 from collections.abc import Callable
 
+from jarvis.tools.applescript import quote_applescript
+
 
 class ClaudeCliError(Exception):
     def __init__(self, message: str, code: str):
@@ -106,4 +108,4 @@ class ClaudeCli:
 
 def _osa_quote(text: str) -> str:
     """Quote a string as an AppleScript string literal."""
-    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return quote_applescript(text)

@@ -556,6 +556,7 @@
    "WindowGeometryMixin",
    "WindowStateMixin",
    "datetime",
+   "escape_applescript",
    "subprocess",
    "time",
    "urllib",
