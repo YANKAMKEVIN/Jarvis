@@ -157,6 +157,7 @@ class LiveRuntimeSession:
                             tasks.cancel(task_id) if task_id is not None else tasks.cancel()
                 if now >= next_task_poll:
                     self._task_progress()
+                    self._pending_progress()
                     next_task_poll = now + 0.25
                 if now >= next_meter:
                     incoming, outgoing = (
@@ -286,6 +287,8 @@ class LiveRuntimeSession:
                             error_message
                             or "La session vocale n’a pas pu être fermée correctement. Vérifiez les actions en cours."
                         )
+            if self.last_pending_snapshot and self.last_pending_snapshot.get("actions"):
+                self.emit({"type": "pending_actions", "actions": []})
             if self.failed and not error_message:
                 error_message = (
                     "La connexion Gemini s’est interrompue. Vérifiez la clé, le modèle et Internet."

@@ -20,6 +20,14 @@ class LiveRuntimeControlsMixin:
     def request_action(self, name, arguments):
         return self._admit(self.desktop_requests, (name, dict(arguments)))
 
+    def resolve_pending(self, token, confirm):
+        """Confirm or cancel a prepared action from its card buttons."""
+        if not isinstance(token, str) or not token or len(token) > 64:
+            return False
+        return self.request_action(
+            "confirm_pending" if confirm else "cancel_pending", {"token": token}
+        )
+
     async def _apply_profile(self):
         from jarvis.desktop.experience_core import profile_instructions
         from jarvis.live.prompts import LIVE_SYSTEM_PROMPT
@@ -53,6 +61,32 @@ class LiveRuntimeControlsMixin:
         ticket = None
         consent_token = None
         try:
+            if name in {"confirm_pending", "cancel_pending"}:
+                registry = self.components.assistant.registry
+                if name == "confirm_pending":
+                    # The click is the user's own explicit accord: it counts as a
+                    # user turn, exactly like a spoken or typed "oui".
+                    registry.note_user_turn()
+                tool_name = "confirm_action" if name == "confirm_pending" else "cancel_action"
+                tool = next(
+                    tool
+                    for tool in self.components.assistant.jarvis_tools
+                    if tool.info.name == tool_name
+                )
+                result = await tool(arguments.get("token"))
+                self.emit(
+                    {
+                        "type": "desktop_result",
+                        "tool": tool_name,
+                        "ok": bool(result.get("ok")),
+                        "message": (
+                            ("Action confirmée · " if name == "confirm_pending" else "")
+                            + result.get("message", "Résultat disponible dans l’activité.")
+                        )[:500],
+                    }
+                )
+                self._pending_progress()
+                return
             if name == "undo":
                 try:
                     ticket = self.undo_ledger.validate(arguments.get("id"))

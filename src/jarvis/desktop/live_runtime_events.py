@@ -132,6 +132,17 @@ class LiveRuntimeEventsMixin:
                 self.last_task_snapshot = snapshot
                 self.emit(snapshot)
 
+    def _pending_progress(self):
+        from jarvis.desktop.presentation import project_pending
+
+        store = getattr(self.components.assistant.registry, "pending_actions", None)
+        if store is None or not hasattr(store, "pending"):
+            return
+        snapshot = project_pending(store.pending())
+        if snapshot != self.last_pending_snapshot:
+            self.last_pending_snapshot = snapshot
+            self.emit(snapshot)
+
     def _closed(self, event):
         if not self.closing and not self.stop_requested.is_set():
             self.failed = True

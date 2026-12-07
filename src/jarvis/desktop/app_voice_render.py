@@ -198,6 +198,7 @@ class VoicePanelRender:
         )
         # A voice error gets its own banner with the fitting next step; the line
         # under the dock then only carries the reconnection countdown, if any.
+        self.render_pending()
         self.error_banner.setVisible(bool(c.voice_error))
         if c.voice_error:
             from jarvis.desktop.recovery import voice_error_action
@@ -224,7 +225,7 @@ class VoicePanelRender:
             if state == "stopping"
             else "GEMINI LIVE · CONNEXION INTERROMPUE"
             if state == "error"
-            else "GEMINI LIVE · CONNECTÉ · CONFIRMATIONS VOCALES"
+            else "GEMINI LIVE · CONNECTÉ · CONFIRMATIONS VOCALES OU CLIC"
             if active
             else "GEMINI LIVE · HORS LIGNE"
         )

@@ -85,6 +85,7 @@ class LiveRuntime(
         # Mission results have no other spoken channel: they never expire.
         self.task_announcements = deque()
         self.last_task_snapshot = None
+        self.last_pending_snapshot = None
         self.input_choice = self.output_choice = None
         self.closing = False
         self.announcements = Queue(maxsize=32)

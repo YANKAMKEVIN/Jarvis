@@ -127,6 +127,14 @@ class ControllerVoiceMixin:
                 )
                 self.changed.emit()
             return
+        if kind == "pending_actions":
+            self.pending_actions = [
+                row
+                for row in event.get("actions", [])
+                if isinstance(row, dict) and row.get("token")
+            ][:4]
+            self.changed.emit()
+            return
         if kind == "desktop_result":
             self.request_status = event.get("message", "Résultat disponible.")[:500]
             self.tool_notice = self.request_status
@@ -323,6 +331,7 @@ class ControllerVoiceMixin:
             if state in {"listening", "muted", "speaking", "thinking"}:
                 self.reconnecting = False
             if state in {"off", "error"}:
+                self.pending_actions = []
                 self.screen_operations.clear()
                 for entry in self.activity.values():
                     if entry["status"] == "running":

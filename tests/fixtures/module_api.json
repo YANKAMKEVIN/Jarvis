@@ -99,6 +99,8 @@
    "QuitGuard",
    "STATUS_TEXT",
    "STYLE",
+   "ShellSettingsMixin",
+   "ShellViewsMixin",
    "Signal",
    "TrayControls",
    "VoicePanel",
@@ -119,51 +121,6 @@
    "valid_choice"
   ],
   "classes": {
-   "Controller": {
-    "__init__": "function",
-    "announce": "function",
-    "appearance_changed": "Signal",
-    "appearance_requested": "Signal",
-    "audio_event": "Signal",
-    "audio_finished": "function",
-    "audio_levels": "Signal",
-    "avatar_state": "function",
-    "begin_push_to_talk": "function",
-    "cancel_task": "function",
-    "changed": "Signal",
-    "clear_activity": "function",
-    "clear_avatar_feedback": "function",
-    "clear_cards": "function",
-    "clear_tool_notice": "function",
-    "contextual_voice_action": "function",
-    "details_requested": "Signal",
-    "devices_changed": "Signal",
-    "end_push_to_talk": "function",
-    "exit_ready": "Signal",
-    "focus_missions": "function",
-    "handle_audio_event": "function",
-    "interrupt_voice": "function",
-    "mission_details_requested": "Signal",
-    "mission_list": "function",
-    "mission_notice": "function",
-    "notice": "Signal",
-    "routine_result": "Signal",
-    "run_routine": "function",
-    "select_mission": "function",
-    "set_devices": "function",
-    "set_push_to_talk": "function",
-    "set_sounds": "function",
-    "set_wake_word": "function",
-    "start_audio_job": "function",
-    "start_voice": "function",
-    "start_voice_preview": "function",
-    "staticMetaObject": "QMetaObject",
-    "stop_audio_job": "function",
-    "stop_voice": "function",
-    "toggle_microphone": "function",
-    "voice_event": "function",
-    "voice_finished": "function"
-   },
    "DesktopShell": {
     "__init__": "function",
     "_start_insight_monitor": "function",
@@ -209,51 +166,14 @@
     "switch_view": "function",
     "visible_window": "function"
    },
-   "DesktopWindow": {
-    "__init__": "function",
-    "closeEvent": "function",
-    "navigate": "function",
-    "render_hotkey": "function",
-    "render_nav": "function",
-    "render_shortcuts": "function",
-    "render_wake_check": "function",
-    "set_reduced_motion": "function",
-    "set_sounds": "function",
-    "showEvent": "function",
-    "staticMetaObject": "QMetaObject",
-    "toggle_privacy_details": "function"
-   },
    "InsightRelay": {
     "fired": "Signal",
-    "staticMetaObject": "QMetaObject"
-   },
-   "PeekCard": {
-    "__init__": "function",
-    "clicked": "Signal",
-    "keyPressEvent": "function",
-    "mouseReleaseEvent": "function",
-    "show_card": "function",
     "staticMetaObject": "QMetaObject"
    },
    "QuitGuard": {
     "__init__": "function",
     "eventFilter": "function",
     "staticMetaObject": "QMetaObject"
-   },
-   "VoicePanel": {
-    "__init__": "function",
-    "choose_appearance": "function",
-    "fit_orb": "function",
-    "hideEvent": "function",
-    "next_suggestions": "function",
-    "permissions": "function",
-    "render": "function",
-    "render_suggestions": "function",
-    "resizeEvent": "function",
-    "resolve_error": "function",
-    "showEvent": "function",
-    "staticMetaObject": "QMetaObject",
-    "toggle_voice": "function"
    }
   }
  },
@@ -407,6 +327,9 @@
    "Event",
    "Full",
    "LiveRuntime",
+   "LiveRuntimeControlsMixin",
+   "LiveRuntimeEventsMixin",
+   "LiveRuntimeSession",
    "Path",
    "Queue",
    "SimpleNamespace",
@@ -450,6 +373,7 @@
     "_launch_routine": "function",
     "_load_wake_listener": "function",
     "_note_user_turn": "function",
+    "_pending_progress": "function",
     "_registry_activity": "function",
     "_standby": "function",
     "_start": "function",
@@ -464,6 +388,7 @@
     "play_dance_music": "function",
     "presentation_state": "function",
     "request_action": "function",
+    "resolve_pending": "function",
     "run": "function",
     "run_routine": "function",
     "set_devices": "function",
@@ -476,9 +401,6 @@
     "state": "function",
     "stop": "function",
     "stop_dance_music": "function"
-   },
-   "VoiceSetupError": {
-    "__init__": "function"
    }
   }
  },
@@ -486,6 +408,7 @@
   "names": [
    "AX_ERROR_CODES",
    "AccessibilityError",
+   "AccessibilitySnapshotMixin",
    "AccessibilityTools",
    "Any",
    "ApplicationServicesAccessibilityBackend",
@@ -525,9 +448,6 @@
    "validate_query"
   ],
   "classes": {
-   "AccessibilityError": {
-    "__init__": "function"
-   },
    "AccessibilityTools": {
     "__init__": "function",
     "_release_snapshot_handles": "function",
@@ -543,58 +463,6 @@
     "read_value": "function",
     "set_value": "function",
     "validate_limits": "staticmethod"
-   },
-   "ApplicationServicesAccessibilityBackend": {
-    "__init__": "function",
-    "_configure_signatures": "function",
-    "_copy_ax_value": "function",
-    "_focused_window_from_system_wide": "function",
-    "_focused_window_from_visible_windows": "function",
-    "_load_framework": "staticmethod",
-    "action_names": "function",
-    "cf_dictionary_get_int": "function",
-    "cf_dictionary_get_text": "function",
-    "cf_dictionary_get_value": "function",
-    "cf_string": "function",
-    "cf_to_python": "function",
-    "children": "function",
-    "copy_attribute": "function",
-    "copy_attribute_bool": "function",
-    "copy_attribute_point": "function",
-    "copy_attribute_size": "function",
-    "copy_attribute_text": "function",
-    "create_application": "function",
-    "element_snapshot": "function",
-    "ensure_trusted": "function",
-    "focused_window": "function",
-    "is_plausible_window_candidate": "staticmethod",
-    "is_trusted": "function",
-    "kAXValueCGPointType": "int",
-    "kAXValueCGSizeType": "int",
-    "perform_press": "function",
-    "raise_for_status": "function",
-    "release": "function",
-    "retain": "function",
-    "set_focused": "function",
-    "set_value_text": "function",
-    "status_code": "staticmethod",
-    "value_is_settable": "function",
-    "visible_window_candidates": "function"
-   },
-   "CFRange": {
-    "_fields_": "list",
-    "length": "CField",
-    "location": "CField"
-   },
-   "CGPoint": {
-    "_fields_": "list",
-    "x": "CField",
-    "y": "CField"
-   },
-   "CGSize": {
-    "_fields_": "list",
-    "height": "CField",
-    "width": "CField"
    }
   }
  },
@@ -604,6 +472,8 @@
    "BUNDLE_SUFFIXES",
    "Callable",
    "EXECUTABLE_SUFFIXES",
+   "FileReadingMixin",
+   "FileSearchMixin",
    "FileSystemError",
    "FileSystemTools",
    "OPEN_TIMEOUT_SECONDS",
@@ -630,9 +500,6 @@
    "unicodedata"
   ],
   "classes": {
-   "FileSystemError": {
-    "__init__": "function"
-   },
    "FileSystemTools": {
     "__init__": "function",
     "_matches_query": "staticmethod",
@@ -662,23 +529,6 @@
     "spotlight_limit": "int",
     "spotlight_runner": "NoneType",
     "spotlight_search": "function"
-   },
-   "PathResolver": {
-    "__init__": "function",
-    "_alias_to_path": "function",
-    "_clean_text": "staticmethod",
-    "_ensure_existing_path": "function",
-    "_find_candidates": "function",
-    "_is_unresolved_reference": "staticmethod",
-    "_normalize_inside_home": "function",
-    "_path_from_text": "function",
-    "ensure_inside_home": "function",
-    "home": "NoneType",
-    "max_candidates": "int",
-    "resolve_directory_or_home": "function",
-    "resolve_existing": "function",
-    "resolve_new_path": "function",
-    "search_roots": "NoneType"
    }
   }
  },

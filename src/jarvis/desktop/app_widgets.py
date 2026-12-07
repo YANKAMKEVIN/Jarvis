@@ -43,6 +43,7 @@ QFrame#peek { background: rgba(36, 65, 86, 65); border: 1px solid #29465c; borde
 QFrame#peek:hover { background: rgba(46, 80, 104, 90); border-color: #517ca2; }
 QFrame#peek:focus { border-color: #83cfff; }
 QLabel#peekTitle { color: #e4f3ff; font-size: 14px; font-weight: 600; }
+QFrame#pendingCard { background: rgba(63, 106, 136, 45); border: 1px solid #3f6a88; border-radius: 14px; }
 QFrame#errorBanner { background: rgba(120, 40, 62, 70); border: 1px solid #7d4a5c; border-radius: 14px; }
 QLabel#errorIcon { color: #1b0d14; background: #ee99b9; border-radius: 11px; font-weight: 700; }
 QLabel#errorText { color: #f6ccd6; }

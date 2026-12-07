@@ -182,6 +182,26 @@ class ControllerJobsMixin:
             self.changed.emit()
         return accepted
 
+    def resolve_pending(self, token, confirm):
+        """Card buttons: a click confirms or cancels exactly this prepared action."""
+        worker = self.voice_worker
+        if worker is None or not hasattr(worker, "resolve_pending"):
+            return False
+        accepted = worker.resolve_pending(token, confirm)
+        if accepted is not False:
+            self.pending_actions = [
+                row for row in self.pending_actions if row.get("token") != token
+            ]
+            self.request_status = (
+                "Accord transmis · suivez l’activité." if confirm else "Annulation transmise."
+            )
+        else:
+            self.request_status = "La file de commandes est pleine. Réessayez dans un instant."
+        self.tool_notice = self.request_status
+        self.tool_timer.start()
+        self.changed.emit()
+        return accepted is not False
+
     def clear_tool_notice(self):
         self.tool_notice = ""
         self.changed.emit()

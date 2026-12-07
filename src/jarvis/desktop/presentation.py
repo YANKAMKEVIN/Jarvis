@@ -207,6 +207,7 @@ from jarvis.desktop.presentation_cards import (  # noqa: E402
     plain as plain,
     project_activity as project_activity,
     project_card as project_card,
+    project_pending as project_pending,
     project_task as project_task,
     result_dict as result_dict,
     safe_url as safe_url,
