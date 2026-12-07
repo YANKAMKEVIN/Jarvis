@@ -74,4 +74,19 @@ La CI tourne sur un Mac virtuel de GitHub : elle exécute toute la suite hors li
 3. Application de bureau (`jarvis-desktop`) : démarrage, orbe, conversation vocale avec le micro réel, interruption à la voix, coupure du micro, fermeture propre.
 4. VoiceOver allumé : les boutons de l’application sont annoncés et utilisables au clavier.
 
+### Recette automatique chaque nuit
+
+`scripts/qa_nightly.py` rejoue le point 1 sans intervention et garde un historique :
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/qa_nightly.py run --repeat 3   # tout de suite, 3 passages
+.venv/bin/python scripts/qa_nightly.py install --hour 3 --minute 0     # chaque jour (agent launchd)
+.venv/bin/python scripts/qa_nightly.py show                            # dernier rapport
+.venv/bin/python scripts/qa_nightly.py uninstall
+```
+
+Pour chaque groupe du smoke test, le rapport donne le taux de réussite, la latence médiane et le p95, et les échecs. Il se compare au rapport du jour précédent : une baisse de réussite, un p95 multiplié par plus de 1,5 (et d'au moins 500 ms) ou un groupe qui n'est plus couvert compte comme régression. Les rapports sont dans `~/Library/Application Support/Jarvis/qa-nightly/` (`latest.md`, `latest.json` et `reports/AAAA-MM-JJ.json`, 30 jours gardés). En cas d'échec ou de régression, le script sort en code 1 et affiche une notification macOS.
+
+Une étape qui n'a pas pu tourner (permission absente, écran verrouillé, service arrêté) est « non couverte » : elle n'entre jamais dans le taux de réussite. La nuit, écran verrouillé, les groupes qui pilotent l'interface (`mouse`, `textedit`, `safari`, `apps`, `screenshot`) apparaissent donc non couverts ; les autres tournent. Pour les couvrir aussi, planifier la recette à une heure où la session est ouverte et le Mac inutilisé.
+
 Depuis la passe 3, le smoke test est découpé : `scripts/smoke_test.py` garde la ligne de commande et le lanceur, les scénarios sont dans `scripts/smoke/` (`core.py` pour les observations indépendantes et l’appel des tools, puis `groups_system.py`, `groups_apps.py`, `groups_assistant.py`, `groups_daily.py`, `groups_tasks.py`). `tests/test_smoke_script.py` vérifie partout (sans Mac) que chaque tool appelé par ces fichiers existe dans le registre Live et que chaque groupe est branché au lanceur. Ce découpage n’a pas encore été exécuté sur un vrai Mac : la première recette ci-dessus le validera.
