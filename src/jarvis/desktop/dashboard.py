@@ -35,7 +35,13 @@ from jarvis.desktop.charts import (
 DAY = 24 * 3600
 WEEK = 7 * DAY
 
-TABS = (("jarvis", "Jarvis"), ("usage", "Tokens"), ("metrics", "Machine"), ("alerts", "Alertes"))
+TABS = (
+    ("jarvis", "Jarvis"),
+    ("usage", "Tokens"),
+    ("metrics", "Machine"),
+    ("alerts", "Alertes"),
+    ("journal", "Journal"),
+)
 
 
 class _JarvisLoader(QObject):
@@ -148,6 +154,12 @@ class _LoadedPage(QMainWindow):
         return label
 
 
+def _journal_page():
+    from jarvis.desktop.journal_page import JournalPage
+
+    return JournalPage()
+
+
 class JarvisPage(_LoadedPage):
     loading_text = "Lecture de l'activité de Jarvis…"
     error_text = "Activité de Jarvis indisponible."
@@ -197,6 +209,7 @@ class DashboardWindow(QMainWindow):
             "usage": UsageWindow,
             "metrics": MetricsWindow,
             "alerts": AlertsPage,
+            "journal": _journal_page,
         }
         for key, label in TABS:
             holder = QWidget()
