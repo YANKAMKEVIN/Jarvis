@@ -54,6 +54,15 @@ de Jarvis. Quand l'app est lancée depuis le Finder, son `PATH` est minimal : Ja
 cherche alors `npx` et `uvx` aussi dans `/opt/homebrew/bin`, `/usr/local/bin` et
 `~/.local/bin`.
 
+### Depuis l'interface
+
+**Réglages → Serveurs MCP…** liste les serveurs du fichier, les teste (connexion et
+liste des outils), coche les outils pré-approuvés (`autoApprove`), désactive, ajoute
+(commande ou URL) ou retire un serveur. Les valeurs de `env` et `headers` ne sont jamais
+affichées : seuls leurs noms le sont. Chaque enregistrement est validé comme au
+démarrage, puis écrit d'un coup en `0600` ; les autres clés du fichier sont gardées.
+Les changements valent pour la session vocale suivante.
+
 ## Ajouter une skill
 
 Créer un dossier dans `~/Library/Application Support/Jarvis/skills/` (ou dans un
@@ -114,11 +123,14 @@ Les missions (`run_task`) disposent des mêmes outils, avec les mêmes confirmat
 - Les outils MCP passent par un outil générique (`call_mcp_tool`) au lieu d'être exposés
   un par un. Cela garde la liste d'outils de Gemini Live stable, mais demande un appel
   `list_mcp_tools` avant le premier usage d'un serveur.
-- Seuls les *tools* MCP sont pris en charge : ni *resources*, ni *prompts*, ni
+- Les *tools* MCP et, en lecture seule, les *resources* (`list_mcp_resources`,
+  `read_mcp_resource` : sans confirmation, permis en mode sécurité, texte borné à
+  4 000 caractères, parties binaires ignorées) sont pris en charge ; ni *prompts*, ni
   *sampling*, ni OAuth (un jeton passe par `headers` ou `env`).
-- Les skills ajoutées pendant une session apparaissent dans `list_skills`, mais la
-  description de `use_skill` n'est mise à jour qu'à la session suivante.
-- Pas encore d'éditeur de `mcp.json` dans l'interface desktop.
+- Une skill ajoutée pendant une session apparaît dans `list_skills` et `use_skill`
+  la trouve (il relit les dossiers quand le nom est inconnu) ; seule la liste écrite
+  dans la description de `use_skill` attend la session suivante, et elle invite le
+  modèle à appeler `list_skills`.
 
 ## Tests
 

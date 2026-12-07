@@ -26,7 +26,7 @@ def main() -> int:
     parser.add_argument("goal", help="objectif en langage naturel")
     parser.add_argument(
         "--backend",
-        choices=("ollama", "gemini"),
+        choices=("ollama", "gemini", "claude"),
         help="cerveau (defaut : JARVIS_PLANNER_BACKEND ou ollama)",
     )
     parser.add_argument(

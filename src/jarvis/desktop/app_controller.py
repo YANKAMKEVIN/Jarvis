@@ -88,6 +88,7 @@ class Controller(
         self.hotkey_active = False
         self.hotkey_message = "Raccourci local uniquement."
         self.tool_notice = ""
+        self.pending_actions = []
         self.tool_timer = QTimer(self)
         self.tool_timer.setSingleShot(True)
         self.tool_timer.setInterval(6000)

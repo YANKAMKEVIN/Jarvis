@@ -99,7 +99,7 @@ class NotesCapability:
 
         return ToolResult.success(
             action="save_note",
-            message=f"Note enregistree ({path.name}).",
+            message=f"Note enregistrée ({path.name}).",
             path=str(path),
             title=heading,
             char_count=len(text.strip()),
@@ -110,7 +110,7 @@ class NotesCapability:
         if not directory.exists():
             return ToolResult.success(
                 action="list_notes",
-                message="Aucune note enregistree.",
+                message="Aucune note enregistrée.",
                 notes=[],
                 count=0,
             )
@@ -119,7 +119,7 @@ class NotesCapability:
         notes = [{"name": f.name, "path": str(f)} for f in files[:limit]]
         return ToolResult.success(
             action="list_notes",
-            message=f"{len(notes)} note(s) recente(s).",
+            message=f"{len(notes)} note(s) récente(s).",
             notes=notes,
             count=len(notes),
         )
@@ -185,7 +185,7 @@ class NotesCapability:
                     )
             return ToolResult.success(
                 "search_notes",
-                f"{len(matches)} note(s) trouvee(s) dans les 200 notes recentes.",
+                f"{len(matches)} note(s) trouvée(s) dans les 200 notes récentes.",
                 notes=matches[:20],
                 count=len(matches),
                 scanned=len(files),
@@ -229,7 +229,7 @@ class NotesCapability:
                     os.close(descriptor)
             return ToolResult.success(
                 "append_note",
-                "Texte ajoute a la note, contenu precedent conserve.",
+                "Texte ajouté à la note, contenu précédent conserve.",
                 note_id=note_id,
                 char_count=len(text.strip()),
                 state_confirmed=True,

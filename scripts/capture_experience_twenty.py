@@ -30,7 +30,13 @@ def main():
     c.reduced_motion = True
     shell = DesktopShell(app, c, QSettings(str(root / "ui.ini"), QSettings.Format.IniFormat))
     e = shell.experience
-    output = Path(__file__).resolve().parents[1] / "docs/screenshots/twenty"
+    output = (
+        Path(
+            os.environ.get("JARVIS_CAPTURE_DIR")
+            or Path(__file__).resolve().parents[1] / "docs/screenshots"
+        )
+        / "twenty"
+    )
     output.mkdir(parents=True, exist_ok=True)
 
     def save(widget, name):

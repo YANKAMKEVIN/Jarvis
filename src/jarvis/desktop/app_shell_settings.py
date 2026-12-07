@@ -49,6 +49,44 @@ class ShellSettingsMixin:
         if enabled and not c.voice_worker and not c.demo and c.audio_worker is None:
             c.start_voice()
 
+    def hotkey_combo(self, kind):
+        from jarvis.desktop.hotkey import DEFAULT_HOLD_COMBO, DEFAULT_SHOW_COMBO, combo
+
+        default = DEFAULT_SHOW_COMBO if kind == "show" else DEFAULT_HOLD_COMBO
+        return combo(self.settings.value(f"input/{kind}_combo", default), default)
+
+    def set_hotkey_combo(self, kind, key):
+        """Change one global shortcut (modifiers + Space); never two identical ones."""
+        from jarvis.desktop.hotkey import SPACE_COMBOS, combo_conflicts
+
+        other = self.hotkey_combo("hold" if kind == "show" else "show")
+        conflicts = combo_conflicts(key, other)
+        window = self.full
+        if key not in SPACE_COMBOS or (conflicts and conflicts[0].startswith("déjà")):
+            if hasattr(window, "combo_warning"):
+                window.combo_warning.setText(
+                    "Refusé : " + (conflicts[0] if conflicts else "raccourci inconnu") + "."
+                )
+                box = window.combo_boxes[kind]
+                box.blockSignals(True)
+                box.setCurrentIndex(box.findData(self.hotkey_combo(kind)))
+                box.blockSignals(False)
+            return False
+        self.settings.setValue(f"input/{kind}_combo", key)
+        if kind == "show":
+            self.hotkey.combo_key = key
+            self.hotkey.set_enabled(self.controller.hotkey_enabled)
+        else:
+            self.hold_hotkey.combo_key = key
+            self.hold_hotkey.set_enabled(self.controller.ptt_enabled)
+            self.controller.ptt_hotkey_message = (
+                f"Maintenez {SPACE_COMBOS[key][1]}, ou Espace lorsque le compagnon a le focus."
+            )
+        if hasattr(window, "combo_warning"):
+            window.combo_warning.setText(("Attention : " + conflicts[0] + ".") if conflicts else "")
+        self.controller.changed.emit()
+        return True
+
     def set_global_hotkey(self, enabled):
         self.controller.hotkey_enabled = enabled
         self.settings.setValue("input/global_hotkey", enabled)
@@ -70,6 +108,15 @@ class ShellSettingsMixin:
         self.controller.selected_voice = self.voice_preferences.load(self.controller.appearance)
         self.controller.appearance_changed.emit(self.controller.appearance)
         self.controller.changed.emit()
+
+    def show_mcp(self):
+        from jarvis.desktop.mcp_dialog import MCPDialog
+
+        if getattr(self, "mcp_dialog", None) is not None:
+            self.mcp_dialog.close()
+            self.mcp_dialog.deleteLater()
+        self.mcp_dialog = MCPDialog(self.visible_window())
+        self.mcp_dialog.show()
 
     def show_routines(self):
         from jarvis.desktop.routines import RoutineDialog

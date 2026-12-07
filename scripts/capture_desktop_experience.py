@@ -25,7 +25,15 @@ def main():
     c = Controller(demo=True)
     c.reduced_motion = True
     shell = DesktopShell(app, c, QSettings(str(root / "demo.ini"), QSettings.Format.IniFormat))
-    output = Path(__file__).resolve().parents[1] / "docs/screenshots/experience"
+    import os
+
+    output = (
+        Path(
+            os.environ.get("JARVIS_CAPTURE_DIR")
+            or Path(__file__).resolve().parents[1] / "docs/screenshots"
+        )
+        / "experience"
+    )
     output.mkdir(parents=True, exist_ok=True)
     dialog = None
 

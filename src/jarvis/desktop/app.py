@@ -26,10 +26,12 @@ from PySide6.QtWidgets import (
     QApplication,
     QBoxLayout,
     QCheckBox,
+    QComboBox,
     QFrame,
     QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QMainWindow,
     QPushButton,
     QScrollArea,
@@ -149,6 +151,7 @@ class DesktopShell(
             self.show_compact,
             parent=controller,
             demo=controller.demo or app.platformName() == "offscreen",
+            combo_key=self.hotkey_combo("show"),
         )
         self.hotkey.changed.connect(self.hotkey_changed)
         self.hotkey.set_enabled(controller.hotkey_enabled)
@@ -160,6 +163,7 @@ class DesktopShell(
             controller.end_push_to_talk,
             parent=controller,
             demo=controller.demo or app.platformName() == "offscreen",
+            combo_key=self.hotkey_combo("hold"),
         )
         self.hold_hotkey.changed.connect(self.hold_hotkey_changed)
         self.hold_hotkey.set_enabled(controller.ptt_enabled)
@@ -285,8 +289,11 @@ class DesktopShell(
     def show_dashboard(self, tab: str = "jarvis"):
         """Open the tabbed dashboard on `tab` (jarvis, usage, metrics, alerts);
         each tab loads its data asynchronously the first time it is shown."""
+        from jarvis.desktop.charts import set_text_delta
         from jarvis.desktop.dashboard import DashboardWindow
 
+        options = getattr(getattr(self, "experience", None), "options", None)
+        set_text_delta(getattr(options, "font_size", 13) - 13)
         if self.dashboard_window is None:
             self.dashboard_window = DashboardWindow(tab=tab)
         else:

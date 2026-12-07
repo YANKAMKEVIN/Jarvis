@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QMainWindow,
@@ -175,7 +176,7 @@ class DesktopWindow(QMainWindow):
             audio.addWidget(self.audio_settings)
 
             keys = section("RACCOURCIS", settings_layout)
-            self.hotkey_check = QCheckBox("Activer le raccourci global ⌘⇧Espace")
+            self.hotkey_check = QCheckBox("Activer le raccourci global pour afficher Jarvis")
             self.hotkey_check.setChecked(controller.hotkey_enabled)
             self.hotkey_check.setEnabled(not controller.demo)
             self.hotkey_check.toggled.connect(shell.set_global_hotkey)
@@ -185,6 +186,29 @@ class DesktopWindow(QMainWindow):
             self.hotkey_retry = button("Réessayer le raccourci", shell.retry_hotkey)
             keys.addWidget(self.hotkey_retry)
             controller.changed.connect(self.render_hotkey)
+            from jarvis.desktop.hotkey import SPACE_COMBOS
+
+            self.combo_boxes = {}
+            for kind, title in (("show", "Ouvrir le compagnon"), ("hold", "Maintenir pour parler")):
+                choice = QComboBox()
+                choice.setAccessibleName(f"Raccourci global : {title.lower()}")
+                for key, (_, text) in SPACE_COMBOS.items():
+                    choice.addItem(text, key)
+                choice.setCurrentIndex(choice.findData(shell.hotkey_combo(kind)))
+                choice.setEnabled(not controller.demo)
+                choice.currentIndexChanged.connect(
+                    lambda _=0, kind=kind, choice=choice: shell.set_hotkey_combo(
+                        kind, choice.currentData()
+                    )
+                )
+                line = QHBoxLayout()
+                line.addWidget(label(title, "subtitle"), 1)
+                line.addWidget(choice)
+                keys.addLayout(line)
+                self.combo_boxes[kind] = choice
+            self.combo_warning = label("", "subtitle")
+            self.combo_warning.setWordWrap(True)
+            keys.addWidget(self.combo_warning)
             keys.addWidget(button("Palette de commandes · ⌘K", lambda: shell.experience.palette()))
 
             look = section("COMPAGNON ET APPARENCE", settings_layout)
@@ -195,6 +219,7 @@ class DesktopWindow(QMainWindow):
             look.addWidget(button("Apparence de Jarvis…", shell.show_appearances))
             look.addWidget(button("Jarvis au quotidien…", lambda: shell.experience.open()))
             look.addWidget(button("Configurer les routines vocales…", shell.show_routines))
+            look.addWidget(button("Serveurs MCP…", shell.show_mcp))
 
             privacy = section("CONFIDENTIALITÉ", settings_layout)
             privacy.addWidget(
@@ -213,7 +238,7 @@ class DesktopWindow(QMainWindow):
             for title, body in (
                 (
                     "VOTRE VOIX, VOTRE COMMANDE",
-                    "Gemini Live écoute uniquement après activation. Les confirmations des outils restent vocales.",
+                    "Gemini Live écoute uniquement après activation. Les actions préparées se confirment à la voix ou d’un clic sur Confirmer.",
                 ),
                 (
                     "ÉCOUTE ET RÉPONSE",
@@ -228,6 +253,11 @@ class DesktopWindow(QMainWindow):
                 details.addWidget(label(body, "subtitle"))
             self.privacy_details.hide()
             privacy.addWidget(self.privacy_details)
+            from jarvis.version import jarvis_version
+
+            self.version_label = label(f"Version {jarvis_version()}", "eyebrow")
+            self.version_label.setAccessibleName(f"Version de Jarvis : {jarvis_version()}")
+            settings_layout.addWidget(self.version_label)
             settings_layout.addStretch()
             settings_scroll = QScrollArea()
             settings_scroll.setWidgetResizable(True)

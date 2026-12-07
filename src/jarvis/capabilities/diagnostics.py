@@ -38,9 +38,12 @@ class DiagnosticsCapability:
         else:
             message = f"Tout est operationnel ({len(available)} verifications OK)."
 
+        from jarvis.version import jarvis_version
+
         return ToolResult.success(
             action="self_check",
-            message=message,
+            message=f"Jarvis {jarvis_version()}. " + message,
+            version=jarvis_version(),
             checks=results,
             available=available,
             missing=missing,
@@ -54,7 +57,15 @@ def _default_checks() -> dict[str, Check]:
         "vision": _vision,
         "local_model": _local_model,
         "imap_mail": _imap,
+        "live_settings": _live_settings,
     }
+
+
+def _live_settings() -> tuple[bool, str]:
+    from jarvis.live.config import live_config_warnings
+
+    warnings = live_config_warnings()
+    return (not warnings), ("; ".join(warnings) if warnings else "reglages valides")
 
 
 def _accessibility() -> tuple[bool, str]:
@@ -86,10 +97,19 @@ def _vision() -> tuple[bool, str]:
 
 def _local_model() -> tuple[bool, str]:
     import socket
+    from urllib.parse import urlparse
 
+    from jarvis.config import get_ollama_url
+
+    parsed = urlparse(get_ollama_url())
+    host, port = parsed.hostname or "localhost", parsed.port or 11434
     try:
-        with socket.create_connection(("localhost", 11434), timeout=1.5):
-            return True, "Ollama repond sur le port 11434"
+        with socket.create_connection((host, port), timeout=1.5):
+            return True, (
+                f"Ollama repond sur le port {port}"
+                if host in {"localhost", "127.0.0.1"}
+                else f"Ollama repond sur {host}:{port}"
+            )
     except Exception:
         return False, "Ollama injoignable (lance Ollama pour le planner/local)"
 

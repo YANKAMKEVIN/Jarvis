@@ -4,12 +4,12 @@ LABELS = {
     "start_timer": "Minuteur",
     "list_timers": "Minuteurs",
     "cancel_timer": "Minuteur",
-    "timer_finished": "Minuteur termine",
+    "timer_finished": "Minuteur terminé",
     "search_notes": "Recherche de notes",
     "read_note": "Lecture de note",
-    "append_note": "Ajout a une note",
+    "append_note": "Ajout à une note",
     "manage_checklist": "Checklist",
-    "find_free_slots": "Disponibilites",
+    "find_free_slots": "Disponibilités",
     "calendar_conflicts": "Conflits d’agenda",
     "compare_documents": "Comparaison de documents",
     "extract_document_actions": "Extraction du document",
@@ -113,7 +113,12 @@ def step_kind(status):
 def mission_progress(task):
     """Short position in a mission. The planner reveals steps once executed, so no total is known."""
     done = task.get("step_count", 0)
-    if task.get("status") in {"running", "cancelling"} and task.get("current"):
+    running = task.get("status") in {"running", "cancelling"}
+    if running and task.get("max_steps"):
+        # Budget visible: a mission that loops shows it is burning its steps or time.
+        step = done + 1 if task.get("current") else done
+        return f"Étape {step}/{task['max_steps']} · {task.get('elapsed_seconds', 0)} s sur {task.get('max_seconds', 0)}"
+    if running and task.get("current"):
         return f"Étape {done + 1} en cours"
     return count_label(done, "étape traitée", "étapes traitées")
 
@@ -207,6 +212,7 @@ from jarvis.desktop.presentation_cards import (  # noqa: E402
     plain as plain,
     project_activity as project_activity,
     project_card as project_card,
+    project_pending as project_pending,
     project_task as project_task,
     result_dict as result_dict,
     safe_url as safe_url,

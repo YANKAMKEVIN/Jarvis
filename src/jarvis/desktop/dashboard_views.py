@@ -147,6 +147,24 @@ def make_jarvis_dashboard(
         tone = _ACCENTS[1] if done == len(week) else None
     else:
         rate, tone = "aucune cette semaine", None
+    if counts.get("scheduler_missing"):
+        from jarvis.schedule.agent import INSTALL_HINT
+
+        layout.addWidget(
+            _rows_panel(
+                "Envois programmés",
+                [
+                    (
+                        _ALERT,
+                        "Agent d'envoi absent : les rappels et messages programmés ne partiront pas",
+                        "à installer",
+                        f"Dans un Terminal, dans le dossier de Jarvis : {INSTALL_HINT}, puis la commande launchctl bootstrap affichée ; python -m jarvis.schedule status pour vérifier.",
+                    )
+                ],
+                "",
+                legend=f"Installer : {INSTALL_HINT}",
+            )
+        )
     layout.addWidget(
         _cards_row(
             [

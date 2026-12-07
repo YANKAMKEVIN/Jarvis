@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QGraphicsOpacityEffect,
     QHBoxLayout,
+    QLineEdit,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -17,6 +18,7 @@ from PySide6.QtWidgets import (
 from jarvis.desktop.app_voice_render import VoicePanelRender
 from jarvis.desktop.app_widgets import PeekCard, button, label
 from jarvis.desktop.mission_panel import MissionDeck
+from jarvis.desktop.presentation import count_label
 from jarvis.desktop.surfaces import ControlDock
 from jarvis.desktop.visuals import Orb
 
@@ -93,6 +95,22 @@ class VoicePanel(VoicePanelRender, QWidget):
         banner.addWidget(self.error_action, 0, Qt.AlignmentFlag.AlignVCenter)
         self.error_banner.hide()
         layout.addWidget(self.error_banner)
+        # A prepared outward action can be confirmed by a click as well as by voice.
+        self.pending_card = QFrame()
+        self.pending_card.setObjectName("pendingCard")
+        self.pending_card.setAccessibleName("Action en attente de votre accord")
+        pending = QHBoxLayout(self.pending_card)
+        pending.setContentsMargins(14, 10, 10, 10)
+        pending.setSpacing(10)
+        self.pending_text = label("", "subtitle")
+        self.pending_text.setWordWrap(True)
+        pending.addWidget(self.pending_text, 1)
+        self.pending_confirm = button("Confirmer", lambda: self.resolve_pending(True), True)
+        self.pending_cancel = button("Annuler", lambda: self.resolve_pending(False))
+        pending.addWidget(self.pending_confirm, 0, Qt.AlignmentFlag.AlignVCenter)
+        pending.addWidget(self.pending_cancel, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.pending_card.hide()
+        layout.addWidget(self.pending_card)
         self.peek = PeekCard()
         self.peek.clicked.connect(controller.details_requested.emit)
         layout.addWidget(self.peek)
@@ -114,6 +132,17 @@ class VoicePanel(VoicePanelRender, QWidget):
         )
         controls.addWidget(self.interrupt_button)
         layout.addWidget(self.controls)
+        # Typing replaces the microphone where one cannot speak. The demo keeps
+        # no text input at all: it never reaches a session.
+        self.text_input = None
+        if not controller.demo:
+            self.text_input = QLineEdit()
+            self.text_input.setObjectName("typedMessage")
+            self.text_input.setPlaceholderText("Écrire à Jarvis… (Entrée pour envoyer)")
+            self.text_input.setAccessibleName("Écrire un message à Jarvis")
+            self.text_input.setMaxLength(2000)
+            self.text_input.returnPressed.connect(self.send_typed)
+            layout.addWidget(self.text_input)
         self.voice_notice = label("", "subtitle")
         self.voice_notice.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.voice_notice)
@@ -135,8 +164,10 @@ class VoicePanel(VoicePanelRender, QWidget):
             self.hint_area,
             self.suggestions,
             self.error_banner,
+            self.pending_card,
             self.peek,
             self.controls,
+            *([self.text_input] if self.text_input is not None else []),
             self.voice_notice,
             self.footnote,
         ):
@@ -196,6 +227,31 @@ class VoicePanel(VoicePanelRender, QWidget):
             shell.show_settings()
         elif self.controller.voice_worker is None:
             self.controller.start_voice()
+
+    def send_typed(self):
+        text = self.text_input.text().strip() if self.text_input is not None else ""
+        if text and self.controller.send_text(text):
+            self.text_input.clear()
+
+    def resolve_pending(self, confirm):
+        rows = self.controller.pending_actions
+        if rows:
+            self.controller.resolve_pending(rows[0]["token"], confirm)
+
+    def render_pending(self):
+        rows = self.controller.pending_actions if self.controller.voice_worker is not None else []
+        self.pending_card.setVisible(bool(rows))
+        if rows:
+            more = (
+                f" · {count_label(len(rows) - 1, 'autre action', 'autres actions')} ensuite"
+                if len(rows) > 1
+                else ""
+            )
+            self.pending_text.setText(
+                f"J’attends votre accord : {rows[0]['label']}{more}. Dites oui ou cliquez."
+            )
+            self.pending_confirm.setAccessibleName("Confirmer : " + rows[0]["label"])
+            self.pending_cancel.setAccessibleName("Annuler : " + rows[0]["label"])
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

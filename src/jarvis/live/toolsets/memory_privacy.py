@@ -80,7 +80,7 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
         return ToolResult.success(
             action="propose_memory",
             message=(
-                "Rien n'est enregistre. Demande a l'utilisateur s'il veut que "
+                "Rien n'est enregistré. Demande à l'utilisateur s'il veut que "
                 "tu retiennes cette information, puis confirm_action ou "
                 "cancel_action."
             ),

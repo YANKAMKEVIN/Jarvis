@@ -137,7 +137,7 @@ class InteractionTypingMixin:
 
         return ToolResult.success(
             action="focus_app_ui_and_type",
-            message=("La cible a ete verifiee et la commande de saisie a ete envoyee."),
+            message=("La cible a été vérifiée et la commande de saisie a été envoyée."),
             command_executed=True,
             state_confirmed=False,
             text_command_executed=True,

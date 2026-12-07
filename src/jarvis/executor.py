@@ -1,24 +1,14 @@
-import os
-from dataclasses import dataclass, field
-
 from jarvis.brain import Brain
+from jarvis.executor_support import (  # noqa: F401 -- re-exported
+    CAPABILITY_ACTIONS,
+    ExecutionResult,
+    debug_routing,
+)
 from jarvis.intents import create_intent
-from jarvis.knowledge.models import SourceReference
 from jarvis.knowledge.service import KnowledgeService
-from jarvis.routing import RequestType
+from jarvis.routing import RequestType, is_time_question
 from jarvis.security import SecurityManager
 from jarvis.tools.macos import MacOSTools
-
-
-@dataclass
-class ExecutionResult:
-    message: str
-    needs_confirmation: bool = False
-    intent: object | None = None
-    request_type: RequestType | None = None
-    requires_external_knowledge: bool = False
-    external_knowledge_retrieved: bool = False
-    sources: list[SourceReference] = field(default_factory=list)
 
 
 class CommandExecutor:
@@ -28,7 +18,9 @@ class CommandExecutor:
         security=None,
         tools=None,
         knowledge_service=None,
+        capabilities=None,
     ):
+        self.capabilities = dict(capabilities or {})
         self.brain = brain if brain is not None else Brain()
         self.security = security if security is not None else SecurityManager()
         self.tools = tools if tools is not None else MacOSTools()
@@ -41,6 +33,10 @@ class CommandExecutor:
         command: str,
         confirmed: bool = False,
     ) -> ExecutionResult:
+        if is_time_question(command):
+            # Deterministic local answer: neither the model nor the web is asked.
+            return self.execute_intent(create_intent("get_time"), confirmed=confirmed)
+
         route = self.brain.route_request(command)
         self._debug_routing(
             "route",
@@ -101,6 +97,45 @@ class CommandExecutor:
 
         intent = create_intent(action, target)
         return self.execute_intent(intent, confirmed=confirmed)
+
+    def _capability(self, kind):
+        if kind not in self.capabilities:
+            if kind == "system":
+                from jarvis.capabilities.system import SystemCapability as factory
+            elif kind == "media":
+                from jarvis.capabilities.media import MediaCapability as factory
+            else:
+                from jarvis.capabilities.windows import WindowCapability as factory
+            self.capabilities[kind] = factory(security=self.security, macos_tools=self.tools)
+        return self.capabilities[kind]
+
+    def _run_capability_action(self, intent) -> ExecutionResult:
+        kind, method, argument = CAPABILITY_ACTIONS[intent.action]
+        if argument == "level" and not (intent.target or "").strip().isdigit():
+            return ExecutionResult(
+                "A quel niveau, entre 0 et 100 ?",
+                request_type=RequestType.ACTION,
+                intent=intent,
+            )
+        self._debug_routing(
+            "execute_system_action",
+            action=intent.action,
+            target=intent.target,
+            system_action_executed=True,
+            fallback_to_llm=False,
+        )
+        call = getattr(self._capability(kind), method)
+        if argument == "level":
+            result = call(int(intent.target))
+        elif argument == "app" and intent.target:
+            result = call(intent.target)
+        else:
+            result = call()
+        return ExecutionResult(
+            getattr(result, "message", str(result)),
+            request_type=RequestType.ACTION,
+            intent=intent,
+        )
 
     def execute_intent(self, intent, confirmed: bool = False) -> ExecutionResult:
         """Execute the exact previewed intent without asking the model again.
@@ -247,6 +282,19 @@ class CommandExecutor:
                 intent=intent,
             )
 
+        if intent.action == "get_time":
+            self._debug_routing(
+                "execute_system_action",
+                action=intent.action,
+                system_action_executed=True,
+                fallback_to_llm=False,
+            )
+            return ExecutionResult(
+                f"Il est {self.tools.get_time()}.",
+                request_type=RequestType.ACTION,
+                intent=intent,
+            )
+
         if intent.action == "get_date":
             self._debug_routing(
                 "execute_system_action",
@@ -330,6 +378,9 @@ class CommandExecutor:
                 intent=intent,
             )
 
+        if intent.action in CAPABILITY_ACTIONS:
+            return self._run_capability_action(intent)
+
         self._debug_routing(
             "unavailable_action",
             action=intent.action,
@@ -343,15 +394,4 @@ class CommandExecutor:
             intent=intent,
         )
 
-    @staticmethod
-    def _debug_routing(event: str, **fields) -> None:
-        if os.environ.get("JARVIS_DEBUG_ROUTING") != "1":
-            return
-
-        print("============== JARVIS ROUTING DEBUG ==============")
-        print(f"EVENT: {event}")
-
-        for key, value in fields.items():
-            print(f"{key}: {value}")
-
-        print("==================================================")
+    _debug_routing = staticmethod(debug_routing)

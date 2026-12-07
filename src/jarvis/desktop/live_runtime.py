@@ -16,12 +16,17 @@ from types import SimpleNamespace
 
 from jarvis.activity import log_event
 from jarvis.desktop.devices import AudioDeviceError
-from jarvis.desktop.live_runtime_controls import LiveRuntimeControlsMixin
+from jarvis.desktop.live_runtime_controls import (  # noqa: F401 -- re-exported
+    MAX_TYPED_CHARS,
+    LiveRuntimeControlsMixin,
+)
 from jarvis.desktop.live_runtime_events import LiveRuntimeEventsMixin
 from jarvis.desktop.live_runtime_session import LiveRuntimeSession
 from jarvis.desktop.live_setup import (  # noqa: F401 -- re-exported
     DEFAULT_TURN_SILENCE_MS,
+    UNAVAILABLE_MODELS,
     VoiceSetupError,
+    choose_live_model,
     create_components,
     desktop_turn_detection_config,
     introduced_marker_path,
@@ -85,10 +90,12 @@ class LiveRuntime(
         # Mission results have no other spoken channel: they never expire.
         self.task_announcements = deque()
         self.last_task_snapshot = None
+        self.last_pending_snapshot = None
         self.input_choice = self.output_choice = None
         self.closing = False
         self.announcements = Queue(maxsize=32)
         self.routine_requests = Queue(maxsize=10)
+        self.typed_messages = Queue(maxsize=5)
 
     def _admit(self, queue, value):
         if self.stop_requested.is_set() or self.closing:
@@ -98,6 +105,26 @@ class LiveRuntime(
         except Full:
             return False
         return True
+
+    async def _queue_missed_reminders(self):
+        """Reminders delivered since the last session, said once Jarvis is idle."""
+        from jarvis.schedule.missed import (
+            missed_announcement,
+            missed_reminders,
+            read_last_session_end,
+        )
+
+        store = getattr(self.components.assistant.registry, "reminder_store", None)
+        if store is None:
+            return None
+        try:
+            rows = await asyncio.to_thread(missed_reminders, store, read_last_session_end())
+        except Exception:
+            return None  # Never block the session on the reminder store.
+        instructions = missed_announcement(rows)
+        if instructions is not None:
+            await self._announce_task(instructions)
+        return instructions
 
     async def _announce_task(self, instructions):
         while len(self.task_announcements) >= 10:

@@ -88,7 +88,7 @@ class LiveWindowToolTest(unittest.TestCase):
 
         self.assertFalse(result["ok"])
         self.assertEqual(
-            result["message"], "La position doit etre left, right, center ou fullscreen."
+            result["message"], "La position doit être left, right, center ou fullscreen."
         )
         self.assertEqual(security.intents, [])
         self.assertEqual(macos_tools.move_window_calls, [])

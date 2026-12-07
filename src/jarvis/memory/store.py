@@ -28,7 +28,7 @@ from jarvis.memory.records import (
     Mission,
     _ClosingConnection,
 )
-from jarvis.storage_privacy import checkpoint_erasure, private_deletes
+from jarvis.storage_privacy import checkpoint_erasure, open_private_db
 from jarvis.tools.accessibility import normalize_text
 
 MEMORY_KINDS = ("profile", "person", "preference", "fact", "procedure")
@@ -198,6 +198,12 @@ class MemoryStore:
                 ).fetchall()
             return [self._from_row(row) for row in rows]
 
+    def all_memories(self) -> list[Memory]:
+        """Every memory, for an explicit export (no limit, oldest kind order)."""
+        with self._connect() as conn:
+            rows = conn.execute("SELECT * FROM memories ORDER BY kind, subject_key").fetchall()
+            return [self._from_row(row) for row in rows]
+
     def delete(self, memory_id: int) -> Memory | None:
         with self._connect() as conn:
             memory = self._get(conn, memory_id)
@@ -304,15 +310,7 @@ class MemoryStore:
     def _connect(self) -> sqlite3.Connection:
         path = self.path
         initialized = self._initialized_path == path and path.exists()
-        if not initialized:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            os.chmod(path.parent, 0o700)
-            if not path.exists():
-                path.touch(mode=0o600)
-            os.chmod(path, 0o600)
-
-        conn = private_deletes(sqlite3.connect(path, timeout=5))
-        conn.row_factory = sqlite3.Row
+        conn = open_private_db(path, prepare=not initialized)
 
         if not initialized:
             conn.executescript(_SCHEMA)

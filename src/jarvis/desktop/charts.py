@@ -91,6 +91,13 @@ from jarvis.desktop.charts_format import (  # noqa: F401 -- re-exported
     updated_text,
     weekly,
 )
+from jarvis.desktop.charts_text_scale import (  # noqa: F401 -- re-exported
+    TEXT_SCALE,
+    TextScaledWindow,
+    apply_text_scale,
+    scaled_style,
+    set_text_delta,
+)
 from jarvis.desktop.charts_widgets import (  # noqa: F401 -- re-exported
     _daily_chart,
     _line_chart,
@@ -134,7 +141,7 @@ class _UsageLoader(QObject):
         self.done.emit(overview, trend, models, projects, self.period, comparison)
 
 
-class UsageWindow(QMainWindow):
+class UsageWindow(TextScaledWindow):
     """Standalone token-usage dashboard window, loaded asynchronously."""
 
     def __init__(self, parent: QWidget | None = None):
@@ -216,7 +223,7 @@ class _MetricsLoader(QObject):
         self.done.emit(snapshot, cpu, mem, apps, self.period)
 
 
-class MetricsWindow(QMainWindow):
+class MetricsWindow(TextScaledWindow):
     """Standalone machine-activity dashboard window, loaded asynchronously and
     refreshed every 30 s while it is on screen."""
 

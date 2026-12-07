@@ -241,7 +241,7 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
             token = registry.pending_actions.register("open_file", _executor)
         return ToolResult.success(
             "open_file",
-            "Ce fichier est un script qui pourrait s'executer. Annonce-le a "
+            "Ce fichier est un script qui pourrait s'exécuter. Annonce-le a "
             "l'utilisateur puis attends sa confirmation avant confirm_action.",
             requires_confirmation=True,
             token=token,

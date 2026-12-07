@@ -61,6 +61,7 @@ def create_live_registry(
     macro_store=None,
     context_store=None,
     planner_model=None,
+    scheduler_agent_missing=None,
 ) -> "ToolRegistry":
     if audio_capability is None:
         audio_capability = AudioCapability(
@@ -183,4 +184,5 @@ def create_live_registry(
         macro_store=macro_store,
         context_store=context_store,
         planner_model=planner_model,
+        scheduler_agent_missing=scheduler_agent_missing,
     )

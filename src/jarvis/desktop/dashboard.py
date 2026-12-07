@@ -29,13 +29,20 @@ from jarvis.desktop.charts import (
     _TEXT,
     METRICS_REFRESH_MS,
     MetricsWindow,
+    TextScaledWindow,
     UsageWindow,
 )
 
 DAY = 24 * 3600
 WEEK = 7 * DAY
 
-TABS = (("jarvis", "Jarvis"), ("usage", "Tokens"), ("metrics", "Machine"), ("alerts", "Alertes"))
+TABS = (
+    ("jarvis", "Jarvis"),
+    ("usage", "Tokens"),
+    ("metrics", "Machine"),
+    ("alerts", "Alertes"),
+    ("journal", "Journal"),
+)
 
 
 class _JarvisLoader(QObject):
@@ -63,6 +70,9 @@ class _JarvisLoader(QObject):
                 "wakes_week": journal.count("wake", since=now - WEEK),
                 "alerts_week": journal.count("alert", since=now - WEEK),
             }
+            from jarvis.schedule.agent import scheduler_agent_missing
+
+            counts["scheduler_missing"] = int(scheduler_agent_missing())
             try:
                 sessions = UsageCapability().recent_sessions(6).data.get("sessions", [])
             except Exception:
@@ -88,7 +98,7 @@ class _AlertsLoader(QObject):
         self.done.emit(alerts)
 
 
-class _LoadedPage(QMainWindow):
+class _LoadedPage(TextScaledWindow):
     """A tab whose content is read off the UI thread, refreshed every 30 s
     while it is the visible tab."""
 
@@ -145,6 +155,12 @@ class _LoadedPage(QMainWindow):
         return label
 
 
+def _journal_page():
+    from jarvis.desktop.journal_page import JournalPage
+
+    return JournalPage()
+
+
 class JarvisPage(_LoadedPage):
     loading_text = "Lecture de l'activité de Jarvis…"
     error_text = "Activité de Jarvis indisponible."
@@ -194,6 +210,7 @@ class DashboardWindow(QMainWindow):
             "usage": UsageWindow,
             "metrics": MetricsWindow,
             "alerts": AlertsPage,
+            "journal": _journal_page,
         }
         for key, label in TABS:
             holder = QWidget()

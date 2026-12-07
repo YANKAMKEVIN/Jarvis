@@ -74,7 +74,7 @@ class VoicePanelRender:
         self.hint.setText(
             "Appuyez sur Échap ou cliquez sur Interrompre pour reprendre la parole."
             if state == "speaking"
-            else "Parlez naturellement, vos demandes restent vocales."
+            else "Parlez naturellement, ou écrivez votre demande ci-dessous."
             if active
             else "Une question, une idée, une action. Dites-le à Jarvis."
         )
@@ -124,6 +124,9 @@ class VoicePanelRender:
             and state not in {"starting", "stopping"}
             and not (state == "error" and active)
         )
+        if self.text_input is not None:
+            self.text_input.setVisible(active)
+            self.text_input.setEnabled(active and state not in {"starting", "stopping", "error"})
         for control in (self.mic_button, self.interrupt_button):
             control.setVisible(active and not (control is self.mic_button and c.ptt_enabled))
             control.setEnabled(active and state not in {"starting", "stopping", "error"})
@@ -198,6 +201,7 @@ class VoicePanelRender:
         )
         # A voice error gets its own banner with the fitting next step; the line
         # under the dock then only carries the reconnection countdown, if any.
+        self.render_pending()
         self.error_banner.setVisible(bool(c.voice_error))
         if c.voice_error:
             from jarvis.desktop.recovery import voice_error_action
@@ -224,7 +228,7 @@ class VoicePanelRender:
             if state == "stopping"
             else "GEMINI LIVE · CONNEXION INTERROMPUE"
             if state == "error"
-            else "GEMINI LIVE · CONNECTÉ · CONFIRMATIONS VOCALES"
+            else "GEMINI LIVE · CONNECTÉ · CONFIRMATIONS VOCALES OU CLIC"
             if active
             else "GEMINI LIVE · HORS LIGNE"
         )

@@ -50,6 +50,7 @@ class HistoryDialog(QDialog):
         actions = QGridLayout()
         for index, (title, callback) in enumerate(
             [
+                ("Refaire", self.redo),
                 ("Actualiser", self.reload),
                 ("Nouvelle mission similaire…", self.resume),
                 ("Mémoriser la dernière réussite…", self.learn),
@@ -61,6 +62,13 @@ class HistoryDialog(QDialog):
             b = QPushButton(title)
             b.clicked.connect(callback)
             actions.addWidget(b, index // 2, index % 2)
+            if callback == self.redo:
+                self.redo_button = b
+                b.setEnabled(False)
+                b.setToolTip(
+                    "Relance la même mission terminée, ou la procédure choisie. Les envois restent à confirmer."
+                )
+                b.setAccessibleName("Refaire la mission ou la procédure sélectionnée")
         layout.addLayout(actions)
         self.status = QLabel(
             "Les objectifs sont conservés localement. L’archivage des résultats d’outils pendant 30 jours est optionnel ; aucune conversation n’est enregistrée."
@@ -132,6 +140,7 @@ class HistoryDialog(QDialog):
 
     def select(self, *_):
         row = self.current()
+        self.redo_button.setEnabled(bool(row) and row.get("status") in {"completed", "procedure"})
         if not row:
             self.details.clear()
             return
@@ -147,6 +156,17 @@ class HistoryDialog(QDialog):
             for card in self.experience.c.cards.values():
                 parts += [card.get("title", ""), card.get("body", ""), *card.get("items", [])]
         self.details.setPlainText("\n".join(str(p) for p in parts))
+
+    def redo(self):
+        """Shortcut: the same completed goal (or procedure) again, through the usual guarded tools."""
+        row = self.current()
+        if not row or row.get("status") not in {"completed", "procedure"}:
+            self.status.setText("Choisissez une mission terminée ou une procédure à refaire.")
+            return
+        if row["status"] == "procedure":
+            self.experience.submit("run_procedure", {"name": row["goal"]})
+        else:
+            self.experience.submit("run_task", {"goal": row["goal"]})
 
     def resume(self):
         row = self.current()

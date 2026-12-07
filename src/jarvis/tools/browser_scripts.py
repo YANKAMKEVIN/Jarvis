@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from jarvis.tools.applescript import escape_applescript
+
 TAB_RECORD_SEPARATOR = "__JARVIS_TAB__"
 
 # Per-browser AppleScript property names. Safari and Chrome expose the same
@@ -156,4 +158,4 @@ class BrowserScriptsMixin:
 
     @staticmethod
     def _escape(value: str) -> str:
-        return value.replace("\\", "\\\\").replace('"', '\\"')
+        return escape_applescript(value)

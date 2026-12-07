@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from jarvis.tools.applescript import quote_applescript
 from jarvis.tools.keyboard_keys import (
     HOTKEY_KEY_ALIASES as HOTKEY_KEY_ALIASES,
     KEY_ALIASES as KEY_ALIASES,
@@ -352,8 +353,7 @@ class KeyboardTools:
 
     @staticmethod
     def _applescript_string(value: str) -> str:
-        escaped = value.replace("\\", "\\\\").replace('"', '\\"')
-        return f'"{escaped}"'
+        return quote_applescript(value)
 
     @staticmethod
     def _error_code_from_output(output: str) -> str:

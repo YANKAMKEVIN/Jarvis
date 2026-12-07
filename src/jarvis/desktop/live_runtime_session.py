@@ -42,6 +42,11 @@ class LiveRuntimeSession:
                 if self.stop_requested.is_set():
                     return
             options = {}
+            self.model = _live_runtime.choose_live_model()
+            from jarvis.live.config import get_live_config
+
+            if self.model != get_live_config().model:
+                options["model"] = self.model
             if self.voice_override is not None:
                 options["voice"] = self.voice_override
             if wake:
@@ -85,6 +90,7 @@ class LiveRuntimeSession:
                 c.audio.play_cue("ready")
             self.state("muted" if self.mute_requested.is_set() or self._standby() else "listening")
             phase = "session"
+            await self._queue_missed_reminders()
             from jarvis.live.prompts import INSIGHT_ANNOUNCEMENT
 
             if not self.ptt_mode_requested.is_set() and self.wake_listener is None:
@@ -137,6 +143,8 @@ class LiveRuntimeSession:
                     if not sounds:
                         c.audio.clear_cue()
                 now = asyncio.get_running_loop().time()
+                if self.ready:
+                    self._deliver_typed(c.session)
                 try:
                     routine = self.routine_requests.get_nowait()
                 except Empty:
@@ -157,6 +165,7 @@ class LiveRuntimeSession:
                             tasks.cancel(task_id) if task_id is not None else tasks.cancel()
                 if now >= next_task_poll:
                     self._task_progress()
+                    self._pending_progress()
                     next_task_poll = now + 0.25
                 if now >= next_meter:
                     incoming, outgoing = (
@@ -236,7 +245,8 @@ class LiveRuntimeSession:
         except (VoiceSetupError, AudioDeviceError) as error:
             caught_audio_error = error
             error_message = str(error)
-        except Exception:
+        except Exception as error:
+            self.last_error = getattr(self, "last_error", None) or error
             error_message = {
                 "setup": "Le vocal n’a pas pu être préparé. Vérifiez les dépendances et les autorisations macOS.",
                 "connection": "Connexion Gemini impossible. Vérifiez la clé, le modèle et l’accès Internet.",
@@ -244,6 +254,10 @@ class LiveRuntimeSession:
                 "session": "La session vocale a rencontré un problème. Vérifiez la connexion et les périphériques audio.",
             }[phase]
         finally:
+            if self.ready:
+                from jarvis.schedule.missed import record_session_end
+
+                record_session_end()
             self.closing = True
             self.ready = False
             if self.wake_listener is not None:
@@ -286,6 +300,15 @@ class LiveRuntimeSession:
                             error_message
                             or "La session vocale n’a pas pu être fermée correctement. Vérifiez les actions en cours."
                         )
+            if self.last_pending_snapshot and self.last_pending_snapshot.get("actions"):
+                self.emit({"type": "pending_actions", "actions": []})
+            unknown = (
+                self._unknown_model_message()
+                if phase in {"connection", "session"} and error_message
+                else None
+            )
+            if unknown:
+                error_message = unknown
             if self.failed and not error_message:
                 error_message = (
                     "La connexion Gemini s’est interrompue. Vérifiez la clé, le modèle et Internet."

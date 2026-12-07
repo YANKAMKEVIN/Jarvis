@@ -59,19 +59,27 @@ class ToolRegistry(ToolResultDebug, RegistryRuntime):
 
         @functools.wraps(inner)
         async def wrapper(*args, **kwargs):
-            log_event("tool", name)
             if not allowed and getattr(self, "read_only_mode", False):
+                log_event("tool", name, level="refused")
                 return ToolResult.failure(
                     action=name,
                     message=(
-                        "Mode securite actif (lecture seule) : cette action "
+                        "Mode sécurité actif (lecture seule) : cette action "
                         "modifierait le Mac ou enverrait quelque chose vers "
-                        "l'exterieur, donc elle est bloquee et rien n'a ete fait. "
-                        "Dis « quitte le mode securite » pour la reactiver."
+                        "l'exterieur, donc elle est bloquée et rien n'a été fait. "
+                        "Dis « quitte le mode sécurité » pour la reactiver."
                     ),
                     error_code="read_only_mode",
                 ).to_livekit_dict()
-            return await inner(*args, **kwargs)
+            outcome = "error"
+            try:
+                result = await inner(*args, **kwargs)
+                if not isinstance(result, dict) or result.get("ok") is not False:
+                    outcome = "ok"
+                return result
+            finally:
+                # Name and outcome only, never arguments: the Journal tab filters on it.
+                log_event("tool", name, level=outcome)
 
         return function_tool(name=name, description=tool.info.description)(wrapper)
 
