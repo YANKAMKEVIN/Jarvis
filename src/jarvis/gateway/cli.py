@@ -4,6 +4,7 @@ jarvis-gateway serve      start the gateway (shows a QR code if no phone is pair
 jarvis-gateway pair       show a new pairing QR code (valid five minutes)
 jarvis-gateway devices    list paired phones
 jarvis-gateway revoke ID  unpair a phone
+jarvis-gateway autostart  install, uninstall or check the start-with-the-Mac agent
 """
 
 from __future__ import annotations
@@ -98,6 +99,17 @@ def revoke_device(directory: Path, device_id: str, out: Printer) -> int:
     return 1
 
 
+def run_autostart(action: str, port: int, out: Printer) -> int:
+    from jarvis.gateway import autostart
+
+    plan = autostart.AutostartPlan.current(port)
+    if action == "install":
+        return autostart.install(plan, out)
+    if action == "uninstall":
+        return autostart.uninstall(plan, out)
+    return autostart.status(plan, out)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="jarvis-gateway", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -111,6 +123,9 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("devices", help="liste les telephones appaires")
     revoke = commands.add_parser("revoke", help="revoque un telephone")
     revoke.add_argument("device_id")
+    autostart = commands.add_parser("autostart", help="demarrage automatique avec le Mac")
+    autostart.add_argument("action", choices=("install", "uninstall", "status"))
+    autostart.add_argument("--port", type=int, default=default_port())
     return parser
 
 
@@ -123,6 +138,8 @@ def main(argv: Sequence[str] | None = None, out: Printer = print) -> int:
         return show_devices(directory, out)
     if args.command == "revoke":
         return revoke_device(directory, args.device_id, out)
+    if args.command == "autostart":
+        return run_autostart(args.action, args.port, out)
     from jarvis.gateway.runner import serve
 
     return serve(directory, args.host, args.port, out, demo=args.demo)

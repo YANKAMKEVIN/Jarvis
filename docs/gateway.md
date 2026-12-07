@@ -28,6 +28,22 @@ téléphone n'est appairé. Le port se règle avec `--port` ou
 (`JARVIS_PLANNER_BACKEND`, lu comme pour l'app de bureau dans `desktop.env`
 puis `.env`).
 
+### Démarrage automatique avec le Mac
+
+```bash
+jarvis-gateway autostart install    # écrit l'agent launchd et démarre la passerelle
+jarvis-gateway autostart status     # installé ? chargé ?
+jarvis-gateway autostart uninstall  # arrête la passerelle et retire l'agent
+```
+
+L'agent `com.jarvis.gateway` vit dans la session de l'utilisateur, démarre à
+l'ouverture de session et relance la passerelle dix secondes après un plantage.
+Il utilise l'interpréteur Python qui a lancé l'installation, ne contient aucun
+secret, et écrit dans `~/Library/Logs/Jarvis/gateway.log`. Arrêtez la
+passerelle lancée à la main avant d'installer : le port ne se partage pas.
+macOS redemande une fois les autorisations (Automatisation, Accessibilité)
+pour Python, puisque ce n'est plus le Terminal qui pilote les apps.
+
 Les fichiers de la passerelle sont dans
 `~/Library/Application Support/Jarvis/gateway/` (ou `JARVIS_GATEWAY_DIR`),
 lisibles par leur propriétaire uniquement :
