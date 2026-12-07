@@ -10,7 +10,7 @@ from queue import Empty, Full, Queue
 from threading import Event, Thread
 
 from jarvis.memory.guard import contains_secret
-from jarvis.storage_privacy import checkpoint_erasure, private_deletes
+from jarvis.storage_privacy import checkpoint_erasure, open_private_db
 
 RETENTION = 30 * 24 * 3600
 
@@ -62,13 +62,7 @@ class ResultHistoryStore:
         )
 
     def connect(self):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        os.chmod(self.path.parent, 0o700)
-        if not self.path.exists():
-            self.path.touch(mode=0o600)
-        os.chmod(self.path, 0o600)
-        conn = private_deletes(sqlite3.connect(self.path, timeout=1))
-        conn.row_factory = sqlite3.Row
+        conn = open_private_db(self.path, timeout=1)
         conn.execute(
             "CREATE TABLE IF NOT EXISTS results (id TEXT PRIMARY KEY, at REAL NOT NULL, tool TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, paths TEXT NOT NULL, ok INTEGER NOT NULL)"
         )

@@ -6,7 +6,7 @@ from contextlib import closing
 from pathlib import Path
 
 from jarvis.capabilities.results import ToolResult
-from jarvis.storage_privacy import checkpoint_erasure, private_deletes
+from jarvis.storage_privacy import checkpoint_erasure, open_private_db
 
 
 class ChecklistsCapability:
@@ -20,10 +20,7 @@ class ChecklistsCapability:
         )
 
     def _connect(self):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        connection = private_deletes(sqlite3.connect(self.path, timeout=5))
-        os.chmod(self.path, 0o600)
-        connection.row_factory = sqlite3.Row
+        connection = open_private_db(self.path)
         connection.execute("PRAGMA foreign_keys=ON")
         connection.executescript(
             "CREATE TABLE IF NOT EXISTS lists(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL);"
