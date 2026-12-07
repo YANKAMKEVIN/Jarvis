@@ -22,6 +22,7 @@ import platform.Security.SecCertificateCopyData
 import platform.Security.SecTrustGetCertificateAtIndex
 import platform.Security.SecTrustGetCertificateCount
 
+@OptIn(ExperimentalForeignApi::class)
 actual fun platformPinnedClientFactory(): PinnedClientFactory = PinnedClientFactory { fingerprint ->
     HttpClient(Darwin) {
         engine {
