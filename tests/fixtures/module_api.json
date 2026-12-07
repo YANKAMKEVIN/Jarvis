@@ -607,6 +607,7 @@
     "get_date": "function",
     "get_media_state": "function",
     "get_system_info": "function",
+    "get_time": "function",
     "get_volume": "function",
     "is_app_running": "function",
     "lock_screen": "function",
