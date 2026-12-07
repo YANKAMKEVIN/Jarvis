@@ -39,7 +39,10 @@
     <string name="composer_answer_hint">Ta réponse</string>
     <string name="composer_send">Envoyer</string>
     <string name="composer_mic">Parler à Jarvis</string>
-    <string name="dictation_prompt">Dis ta demande à Jarvis</string>
+    <string name="listening_starting">J’ouvre le micro…</string>
+    <string name="listening_title">Je t’écoute</string>
+    <string name="listening_hint">Parle, j’envoie dès que tu as fini.</string>
+    <string name="listening_cancel">Annuler</string>
     <string name="spoken_confirmation">J’ai besoin de ton accord. Regarde l’écran.</string>
 
     <string name="status_running">En cours</string>
@@ -78,6 +81,8 @@
     <string name="error_unreachable">Ton Mac ne répond pas. Vérifie qu’il est allumé et que la passerelle tourne.</string>
     <string name="error_text_too_long">Ta demande est trop longue : 500 caractères au plus.</string>
     <string name="error_no_dictation">La dictée vocale n’est pas disponible sur ce téléphone. Écris ta demande.</string>
+    <string name="error_microphone_denied">Sans accès au micro, je ne peux pas t’écouter. Autorise-le dans les réglages du téléphone, ou écris ta demande.</string>
+    <string name="error_listening_failed">Je n’ai pas réussi à t’écouter. Réessaie, ou écris ta demande.</string>
     <string name="error_unexpected">Quelque chose n’a pas marché. Réessaie.</string>
     <string name="notice_dismiss">Fermer</string>
 </resources>

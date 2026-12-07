@@ -358,13 +358,22 @@ class ConversationViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `dit quand le telephone n'a pas de dictee`() = runTest {
+    fun `dit pourquoi l'ecoute n'a pas pu se faire`() = runTest {
         val viewModel = viewModel()
+        val shown = listOf(
+            ConversationEvent.DictationUnavailable,
+            ConversationEvent.MicrophoneDenied,
+            ConversationEvent.DictationFailed,
+        ).map { event ->
+            viewModel.onEvent(event)
+            advanceUntilIdle()
+            viewModel.state.value.error
+        }
 
-        viewModel.onEvent(ConversationEvent.DictationUnavailable)
-        advanceUntilIdle()
-
-        assertEquals(ConversationErrorUi.NoDictation, viewModel.state.value.error)
+        assertEquals(
+            listOf(ConversationErrorUi.NoDictation, ConversationErrorUi.MicrophoneDenied, ConversationErrorUi.ListeningFailed),
+            shown,
+        )
     }
 
     @Test

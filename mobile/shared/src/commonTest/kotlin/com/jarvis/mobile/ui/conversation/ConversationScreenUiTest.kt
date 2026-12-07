@@ -1,5 +1,8 @@
 package com.jarvis.mobile.ui.conversation
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -206,5 +209,17 @@ class ConversationScreenUiTest {
         setScreen { ConversationScreenContent(state().copy(error = ConversationErrorUi.NoDictation), events::add) }
 
         onNodeWithText("La dictée vocale n’est pas disponible sur ce téléphone. Écris ta demande.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `dit quand le micro est refuse ou que l'ecoute echoue`() = runComposeUiTest {
+        var error: ConversationErrorUi by mutableStateOf(ConversationErrorUi.MicrophoneDenied)
+        setScreen { ConversationScreenContent(state().copy(error = error), events::add) }
+
+        onNodeWithText("Sans accès au micro, je ne peux pas t’écouter. Autorise-le dans les réglages du téléphone, ou écris ta demande.")
+            .assertIsDisplayed()
+
+        error = ConversationErrorUi.ListeningFailed
+        onNodeWithText("Je n’ai pas réussi à t’écouter. Réessaie, ou écris ta demande.").assertIsDisplayed()
     }
 }
