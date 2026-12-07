@@ -118,6 +118,7 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
                 due_at=row["due_at"],
                 app=row["app"],
                 recurrence=row["recurrence"],
+                **registry._scheduler_agent_warning(),
             )
 
         async with registry.confirmation_lock:
@@ -257,6 +258,7 @@ def build(registry: "ToolRegistry") -> dict[str, Any]:
             reminder_id=row["id"],
             due_at=row["due_at"],
             recurrence=row["recurrence"],
+            **registry._scheduler_agent_warning(),
         ).to_livekit_dict()
 
     @function_tool(

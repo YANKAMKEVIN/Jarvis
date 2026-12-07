@@ -63,6 +63,9 @@ class _JarvisLoader(QObject):
                 "wakes_week": journal.count("wake", since=now - WEEK),
                 "alerts_week": journal.count("alert", since=now - WEEK),
             }
+            from jarvis.schedule.agent import scheduler_agent_missing
+
+            counts["scheduler_missing"] = int(scheduler_agent_missing())
             try:
                 sessions = UsageCapability().recent_sessions(6).data.get("sessions", [])
             except Exception:

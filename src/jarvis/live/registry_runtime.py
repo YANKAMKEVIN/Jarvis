@@ -60,6 +60,18 @@ class RegistryRuntime(RegistryCapabilities):
     def set_task_notifier(self, notifier) -> None:
         self.task_notifier = notifier
 
+    def _scheduler_agent_warning(self) -> dict:
+        """Extra result fields when the launchd delivery agent is missing."""
+        try:
+            missing = bool(self.scheduler_agent_missing())
+        except Exception:
+            missing = False
+        if not missing:
+            return {}
+        from jarvis.schedule.agent import MISSING_MESSAGE
+
+        return {"scheduler_agent_missing": True, "warning": MISSING_MESSAGE}
+
     def note_user_turn(self) -> None:
         """The user spoke or typed: prepared actions may now be confirmed."""
         self.pending_actions.note_user_turn()

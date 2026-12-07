@@ -85,6 +85,7 @@ class RegistryCapabilities:
         context_store=None,
         pending_actions=None,
         planner_model=None,
+        scheduler_agent_missing=None,
     ):
         self.audio = audio_capability if audio_capability is not None else AudioCapability()
         self.apps = app_capability if app_capability is not None else AppCapability()
@@ -181,6 +182,9 @@ class RegistryCapabilities:
             if document_capability is not None
             else DocumentCapability(self.files.filesystem_tools, model=planner_model)
         )
+        if scheduler_agent_missing is None:
+            from jarvis.schedule.agent import scheduler_agent_missing
+        self.scheduler_agent_missing = scheduler_agent_missing
         self.pending_actions = (
             pending_actions if pending_actions is not None else PendingActionStore()
         )
