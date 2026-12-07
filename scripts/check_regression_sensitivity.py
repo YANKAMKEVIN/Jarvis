@@ -129,14 +129,14 @@ MUTATIONS = [
         "jarvis/tools/filesystem.py",
         "if suffix in EXECUTABLE_SUFFIXES or runnable:",
         "if False:",
-        "tests/test_filesystem_tools.py::FileSystemToolsTest::test_open_file_refuses_executable_types_without_running_open",
+        "tests/test_filesystem_safety.py::FileSystemSafetyTest::test_open_file_refuses_executable_types_without_running_open",
     ),
     (
         "ssh_folder_readable",
         "jarvis/tools/filesystem_common.py",
         "if any(part in SENSITIVE_DIRECTORIES for part in lowered[:-1]):",
         "if False:",
-        "tests/test_filesystem_tools.py::FileSystemToolsTest::test_read_text_refuses_credential_files",
+        "tests/test_filesystem_safety.py::FileSystemSafetyTest::test_read_text_refuses_credential_files",
     ),
     (
         "local_url_summarized",
@@ -150,7 +150,7 @@ MUTATIONS = [
         "jarvis/live/policy.py",
         "SAFE_MODE_ALLOWED = frozenset(\n    {",
         'SAFE_MODE_ALLOWED = frozenset(\n    {"call_mcp_tool",',
-        "tests/test_mcp_skills.py::test_safe_mode_blocks_mcp_calls_but_not_listing",
+        "tests/test_mcp_skills_more.py::test_safe_mode_blocks_mcp_calls_but_not_listing",
     ),
 ]
 

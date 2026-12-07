@@ -1,6 +1,7 @@
 """Every targeted mutation still finds its anchor, before the slow CI step does."""
 
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
@@ -23,7 +24,13 @@ def test_anchor_is_unique_and_target_exists(mutation):
         f"Mutation anchor changed: {name} (update scripts/check_regression_sensitivity.py)"
     )
     assert before != after
-    assert (ROOT / target.split("::")[0]).is_file()
+    test_file = ROOT / target.split("::")[0]
+    assert test_file.is_file(), target
+    # The targeted test must still exist there (tests get split and moved).
+    name = target.split("::")[-1]
+    assert re.search(rf"(def|class) {name}\b", test_file.read_text()) or re.search(
+        rf"^{name} = ", test_file.read_text(), re.M
+    ), target
 
 
 def test_november_protections_are_covered():
