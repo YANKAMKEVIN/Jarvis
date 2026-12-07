@@ -6,7 +6,7 @@ style:
     excludeCommentStatements: true
   MagicNumber:
     # Thresholds and layout values are named where they carry meaning; test data never is.
-    excludes: ['**/commonTest/**', '**/jvmTest/**', '**/test/**', '**/designsystem/**']
+    excludes: ['**/commonTest/**', '**/jvmTest/**', '**/testFakes/**', '**/test/**', '**/designsystem/**']
     ignorePropertyDeclaration: true
     ignoreCompanionObjectPropertyDeclaration: true
     ignoreNamedArgument: true

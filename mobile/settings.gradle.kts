@@ -33,3 +33,4 @@ plugins {
 }
 
 include(":core:gateway")
+include(":core:presentation")

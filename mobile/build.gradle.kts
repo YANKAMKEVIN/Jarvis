@@ -20,8 +20,8 @@ detekt {
     )
 }
 
-// Coverage of the domain and data layers (JVM tests). The CI fails below the bound.
-val coveredModules = listOf(":core:gateway")
+// Coverage of the domain, data and presentation layers (JVM tests). The CI fails below the bound.
+val coveredModules = listOf(":core:gateway", ":core:presentation")
 
 dependencies {
     coveredModules.forEach { kover(project(it)) }
@@ -47,7 +47,7 @@ kover {
             }
         }
         verify {
-            rule("Line coverage of the domain and data layers") {
+            rule("Line coverage of the domain, data and presentation layers") {
                 minBound(90)
             }
         }
