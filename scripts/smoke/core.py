@@ -153,6 +153,23 @@ def call_ok(ctx: Context, tool: str, *args, **kwargs) -> dict:
     return result
 
 
+def confirm_as_user(ctx: Context, token: str) -> dict:
+    """Confirm a prepared action the way the product allows it: after the user spoke.
+
+    confirm_action is first called with nobody having spoken, and must be
+    refused with the token left pending (a model cannot confirm on its own).
+    The user's turn is then recorded, as the voice runtime does on a
+    transcript, and the same token must confirm.
+    """
+    refused = call(ctx, "confirm_action", token)
+    expect(
+        refused.get("error_code") == "confirmation_needs_user_turn",
+        f"confirm_action accepte sans tour de l'utilisateur : {refused}",
+    )
+    ctx.registry.note_user_turn()
+    return call_ok(ctx, "confirm_action", token)
+
+
 def _check_png(path: Path) -> None:
     expect(path.exists(), f"{path} absent")
     expect(path.stat().st_size > 1000, f"{path} trop petit ({path.stat().st_size} o)")
