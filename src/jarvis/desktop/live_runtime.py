@@ -24,7 +24,9 @@ from jarvis.desktop.live_runtime_events import LiveRuntimeEventsMixin
 from jarvis.desktop.live_runtime_session import LiveRuntimeSession
 from jarvis.desktop.live_setup import (  # noqa: F401 -- re-exported
     DEFAULT_TURN_SILENCE_MS,
+    UNAVAILABLE_MODELS,
     VoiceSetupError,
+    choose_live_model,
     create_components,
     desktop_turn_detection_config,
     introduced_marker_path,

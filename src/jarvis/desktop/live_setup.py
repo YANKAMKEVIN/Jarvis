@@ -167,7 +167,23 @@ def long_session_options():
     }
 
 
-def create_components(voice=None, long_session=False):
+# Models the API refused as unknown during this run of the app: the next
+# connection (manual or automatic reconnection) tries the next fallback.
+UNAVAILABLE_MODELS = set()
+
+
+def choose_live_model(configured=None):
+    """The configured model, else the first fallback not refused yet."""
+    from jarvis.live.config import fallback_live_models, get_live_config
+
+    configured = configured or get_live_config().model
+    for model in (configured, *fallback_live_models()):
+        if model not in UNAVAILABLE_MODELS:
+            return model
+    return configured
+
+
+def create_components(voice=None, long_session=False, model=None):
     try:
         from livekit.agents import Agent, AgentSession
         from livekit.plugins import google
@@ -185,10 +201,12 @@ def create_components(voice=None, long_session=False):
     setup_step("logging", install_livekit_pii_log_filter)
     try:
         config = get_live_config()
-        if voice is not None:
-            from dataclasses import replace
+        from dataclasses import replace
 
+        if voice is not None:
             config = replace(config, voice=voice)
+        if model is not None:
+            config = replace(config, model=model)
     except (ValueError, TypeError):
         raise VoiceSetupError(
             "Configuration Gemini invalide. Vérifiez le modèle, la voix et la température."

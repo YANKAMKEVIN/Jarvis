@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 
+from jarvis.desktop.live_setup import UNAVAILABLE_MODELS, choose_live_model
 from jarvis.desktop.presentation import project_activity, project_task
 from jarvis.live.confirmation import note_user_turn_from_text
 
@@ -96,6 +97,7 @@ class LiveRuntimeEventsMixin:
         self._note_user_turn(getattr(event, "transcript", ""))
 
     def _error(self, event):
+        self.last_error = getattr(event, "error", None)
         if (
             not self.closing
             and not self.stop_requested.is_set()
@@ -142,6 +144,24 @@ class LiveRuntimeEventsMixin:
         if snapshot != self.last_pending_snapshot:
             self.last_pending_snapshot = snapshot
             self.emit(snapshot)
+
+    def _unknown_model_message(self):
+        from jarvis.live.config import is_unknown_model_error
+
+        model = getattr(self, "model", None)
+        if not model or not is_unknown_model_error(getattr(self, "last_error", None)):
+            return None
+        UNAVAILABLE_MODELS.add(model)
+        following = choose_live_model()
+        if following in UNAVAILABLE_MODELS:
+            return (
+                f"Le modèle Gemini Live « {model} » n’existe plus et aucun modèle de secours n’a répondu. "
+                "Choisissez-en un autre avec JARVIS_GEMINI_LIVE_MODEL."
+            )
+        return (
+            f"Le modèle Gemini Live « {model} » n’est plus disponible (modèle preview retiré ?). "
+            f"Reconnecter essaiera « {following} ». Pour le fixer : JARVIS_GEMINI_LIVE_MODEL."
+        )
 
     def _closed(self, event):
         if not self.closing and not self.stop_requested.is_set():

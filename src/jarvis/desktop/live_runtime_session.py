@@ -42,6 +42,11 @@ class LiveRuntimeSession:
                 if self.stop_requested.is_set():
                     return
             options = {}
+            self.model = _live_runtime.choose_live_model()
+            from jarvis.live.config import get_live_config
+
+            if self.model != get_live_config().model:
+                options["model"] = self.model
             if self.voice_override is not None:
                 options["voice"] = self.voice_override
             if wake:
@@ -240,7 +245,8 @@ class LiveRuntimeSession:
         except (VoiceSetupError, AudioDeviceError) as error:
             caught_audio_error = error
             error_message = str(error)
-        except Exception:
+        except Exception as error:
+            self.last_error = getattr(self, "last_error", None) or error
             error_message = {
                 "setup": "Le vocal n’a pas pu être préparé. Vérifiez les dépendances et les autorisations macOS.",
                 "connection": "Connexion Gemini impossible. Vérifiez la clé, le modèle et l’accès Internet.",
@@ -296,6 +302,13 @@ class LiveRuntimeSession:
                         )
             if self.last_pending_snapshot and self.last_pending_snapshot.get("actions"):
                 self.emit({"type": "pending_actions", "actions": []})
+            unknown = (
+                self._unknown_model_message()
+                if phase in {"connection", "session"} and error_message
+                else None
+            )
+            if unknown:
+                error_message = unknown
             if self.failed and not error_message:
                 error_message = (
                     "La connexion Gemini s’est interrompue. Vérifiez la clé, le modèle et Internet."
