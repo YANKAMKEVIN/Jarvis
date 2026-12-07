@@ -553,6 +553,7 @@
  },
  "jarvis.tools.macos": {
   "names": [
+   "AppForegroundMixin",
    "AppleScriptRunner",
    "MEDIA_OBSERVATION_ATTEMPTS",
    "MEDIA_OBSERVATION_INTERVAL_SECONDS",
@@ -581,13 +582,16 @@
    "MacOSTools": {
     "_active_media_app": "function",
     "_active_media_context": "function",
+    "_bundle_id": "staticmethod",
     "_escape_applescript": "staticmethod",
+    "_frontmost_bundle_id": "staticmethod",
     "_get_core_graphics_framework": "staticmethod",
     "_get_display_brightness": "function",
     "_get_display_services_framework": "staticmethod",
     "_main_display_id": "function",
     "_main_screen_usable_frame": "function",
     "_media_state_after_command": "function",
+    "_observe_frontmost": "function",
     "_observe_window_ready_for_action": "function",
     "_observe_window_state_until": "function",
     "_observe_window_transition": "function",
@@ -615,6 +619,7 @@
     "_window_geometry_complete": "staticmethod",
     "_window_geometry_stable": "staticmethod",
     "_window_rect_matches": "staticmethod",
+    "bring_app_forward": "function",
     "close_app": "function",
     "focus_window": "function",
     "get_active_window": "function",
