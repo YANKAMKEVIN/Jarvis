@@ -104,6 +104,26 @@ class LiveRuntime(
             return False
         return True
 
+    async def _queue_missed_reminders(self):
+        """Reminders delivered since the last session, said once Jarvis is idle."""
+        from jarvis.schedule.missed import (
+            missed_announcement,
+            missed_reminders,
+            read_last_session_end,
+        )
+
+        store = getattr(self.components.assistant.registry, "reminder_store", None)
+        if store is None:
+            return None
+        try:
+            rows = await asyncio.to_thread(missed_reminders, store, read_last_session_end())
+        except Exception:
+            return None  # Never block the session on the reminder store.
+        instructions = missed_announcement(rows)
+        if instructions is not None:
+            await self._announce_task(instructions)
+        return instructions
+
     async def _announce_task(self, instructions):
         while len(self.task_announcements) >= 10:
             if self.stop_requested.is_set() or self.closing:

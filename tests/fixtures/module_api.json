@@ -377,6 +377,7 @@
     "_load_wake_listener": "function",
     "_note_user_turn": "function",
     "_pending_progress": "function",
+    "_queue_missed_reminders": "function",
     "_registry_activity": "function",
     "_standby": "function",
     "_start": "function",

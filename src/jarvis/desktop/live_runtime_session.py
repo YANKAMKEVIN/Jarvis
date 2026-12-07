@@ -85,6 +85,7 @@ class LiveRuntimeSession:
                 c.audio.play_cue("ready")
             self.state("muted" if self.mute_requested.is_set() or self._standby() else "listening")
             phase = "session"
+            await self._queue_missed_reminders()
             from jarvis.live.prompts import INSIGHT_ANNOUNCEMENT
 
             if not self.ptt_mode_requested.is_set() and self.wake_listener is None:
@@ -247,6 +248,10 @@ class LiveRuntimeSession:
                 "session": "La session vocale a rencontré un problème. Vérifiez la connexion et les périphériques audio.",
             }[phase]
         finally:
+            if self.ready:
+                from jarvis.schedule.missed import record_session_end
+
+                record_session_end()
             self.closing = True
             self.ready = False
             if self.wake_listener is not None:
