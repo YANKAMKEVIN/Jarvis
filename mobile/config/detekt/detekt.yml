@@ -13,11 +13,19 @@ style:
     ignoreAnnotated: ['Composable', 'Preview']
   ReturnCount:
     max: 3
+  UnusedPrivateFunction:
+    # Previews are only called by the IDE.
+    ignoreAnnotated: ['Preview']
 naming:
   FunctionNaming:
     # Composables are named like types; tests may use sentences.
     ignoreAnnotated: ['Composable', 'Test']
-    excludes: ['**/commonTest/**', '**/jvmTest/**', '**/iosTest/**']
+    # MainViewController is named like the UIKit type it builds, as Swift expects to call it.
+    excludes: ['**/commonTest/**', '**/jvmTest/**', '**/iosTest/**', '**/MainViewController.kt']
 complexity:
   TooManyFunctions:
     ignorePrivate: true
+  LongParameterList:
+    # A stateless composable takes its state and one callback per gesture.
+    ignoreAnnotated: ['Composable']
+    ignoreDefaultParameters: true

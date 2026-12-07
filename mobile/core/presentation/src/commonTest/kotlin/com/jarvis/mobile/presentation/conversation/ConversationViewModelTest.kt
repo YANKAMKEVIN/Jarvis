@@ -218,4 +218,29 @@ class ConversationViewModelTest : MainDispatcherTest() {
         assertEquals(1, pairing.unpaired)
         assertTrue("clear" in conversation.calls)
     }
+
+    @Test
+    fun `repart de zero avec un Mac relie de nouveau`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onEvent(ConversationEvent.DraftChanged("Ouvre Safari"))
+        advanceUntilIdle()
+        viewModel.onEvent(ConversationEvent.UnpairClicked)
+        advanceUntilIdle()
+        assertEquals("", viewModel.state.value.draft)
+
+        pairing.gateway.value = GATEWAY
+        advanceUntilIdle()
+
+        assertEquals(2, conversation.calls.count { it == "sync" })
+        assertEquals("Mac de Kevin", viewModel.state.value.gatewayName)
+    }
+
+    @Test
+    fun `ne synchronise pas sans Mac relie`() = runTest {
+        pairing.gateway.value = null
+        viewModel()
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), conversation.calls)
+    }
 }
