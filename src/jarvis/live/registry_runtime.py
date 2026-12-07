@@ -25,7 +25,7 @@ class RegistryRuntime(RegistryCapabilities):
         """Stop session-owned background work cooperatively before shutdown."""
         self.task_notifier = None
         if hasattr(self, "timers"):
-            await self.timers.aclose()
+            await self.timers.aclose(handoff=self._timer_to_reminder)
         if self.tasks is not None:
             self.tasks.cancel_all()
         pending = [
