@@ -39,6 +39,7 @@ avec confirmation avant tout envoi.
 - [Lancer Jarvis](#lancer-jarvis)
 - [Gemini Live sans la fenêtre](#gemini-live-sans-la-fenêtre-agent-livekit)
 - [Interface de bureau](#interface-de-bureau-première-version)
+- [Passerelle mobile](#passerelle-mobile)
 - [Tests](#tests)
 - [Diagnostic Accessibility](#diagnostic-accessibility)
 - [Principes de conception](#principes-de-conception)
@@ -259,6 +260,13 @@ PYTHONPATH=src .venv/bin/python -m jarvis.live.agent
 
 Les logs appliquent un filtre PII et l'enregistrement LiveKit est configuré avec
 rédaction.
+
+## Passerelle mobile
+
+`jarvis-gateway serve` ouvre une passerelle chiffrée pour l'app mobile Jarvis :
+appairage par QR code, un jeton révocable par téléphone, demandes écrites
+traitées comme des missions et actions sortantes toujours confirmées par le
+propriétaire. Détails, sécurité et API : [docs/gateway.md](docs/gateway.md).
 
 ## Tests
 
