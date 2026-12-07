@@ -118,6 +118,9 @@ SAFE_MODE_ALLOWED = frozenset(
         "list_mcp_tools",
         "list_skills",
         "use_skill",
+        # MCP resources are reads (no call, no side effect): allowed.
+        "list_mcp_resources",
+        "read_mcp_resource",
         "list_scheduled_messages",
         "cancel_scheduled_message",
         "cancel_action",

@@ -80,6 +80,8 @@ READ = frozenset(
         "list_mcp_tools",
         "list_skills",
         "use_skill",
+        "list_mcp_resources",
+        "read_mcp_resource",
     }
 )
 
