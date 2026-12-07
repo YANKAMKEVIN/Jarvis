@@ -11,6 +11,12 @@ from jarvis.desktop.tray import presence
 class CompanionMenuMixin:
     """Methods of CompanionWindow; relies on the attributes it sets up."""
 
+    def hold_label(self):
+        from jarvis.desktop.hotkey import DEFAULT_HOLD_COMBO, SPACE_COMBOS
+
+        key = getattr(getattr(self.shell, "hold_hotkey", None), "combo_key", DEFAULT_HOLD_COMBO)
+        return SPACE_COMBOS.get(key, SPACE_COMBOS[DEFAULT_HOLD_COMBO])[1]
+
     def make_menu(self):
         menu = QMenu(self)
         menu.actions_by_id = {}
@@ -70,7 +76,7 @@ class CompanionMenuMixin:
         recovery.setCheckable(True)
         recovery.setChecked(self.shell.recovery.enabled)
         recovery.triggered.connect(self.shell.set_auto_reconnect)
-        hold = action("ptt", "Maintenir pour parler · ⌘⌥Espace")
+        hold = action("ptt", "Maintenir pour parler · " + self.hold_label())
         hold.setCheckable(True)
         hold.setChecked(self.controller.ptt_enabled)
         hold.triggered.connect(self.shell.set_push_to_talk)

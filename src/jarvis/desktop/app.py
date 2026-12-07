@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QBoxLayout,
     QCheckBox,
+    QComboBox,
     QFrame,
     QGraphicsOpacityEffect,
     QHBoxLayout,
@@ -150,6 +151,7 @@ class DesktopShell(
             self.show_compact,
             parent=controller,
             demo=controller.demo or app.platformName() == "offscreen",
+            combo_key=self.hotkey_combo("show"),
         )
         self.hotkey.changed.connect(self.hotkey_changed)
         self.hotkey.set_enabled(controller.hotkey_enabled)
@@ -161,6 +163,7 @@ class DesktopShell(
             controller.end_push_to_talk,
             parent=controller,
             demo=controller.demo or app.platformName() == "offscreen",
+            combo_key=self.hotkey_combo("hold"),
         )
         self.hold_hotkey.changed.connect(self.hold_hotkey_changed)
         self.hold_hotkey.set_enabled(controller.ptt_enabled)

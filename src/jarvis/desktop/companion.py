@@ -348,7 +348,7 @@ class CompanionWindow(CompanionMenuMixin, OrbWindow):
             if c.ptt_enabled:
                 registered = getattr(getattr(self.shell, "hold_hotkey", None), "active", False)
                 label = (
-                    "Maintenir pour parler · ⌘⌥Espace"
+                    "Maintenir pour parler · " + self.hold_label()
                     if registered
                     else "Maintenir ce bouton pour parler · Espace sur le compagnon"
                 )
