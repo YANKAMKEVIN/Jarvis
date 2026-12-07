@@ -15,6 +15,7 @@ from smoke.core import (
     app_running,
     call,
     call_ok,
+    confirm_as_user,
     expect,
     frontmost_app,
     osascript,
@@ -296,7 +297,7 @@ def group_telegram(ctx: Context, step) -> None:
             "Messages enregistres",
         )
         expect(prepared.get("recipient_verified") is True, "destinataire non verifie")
-        confirmed = call_ok(ctx, "confirm_action", prepared["token"])
+        confirmed = confirm_as_user(ctx, prepared["token"])
         result = confirmed.get("result", confirmed)
         expect(result.get("state_confirmed") is True, f"envoi non confirme par Telegram : {result}")
         expect(isinstance(result.get("message_id"), int), "identifiant de message absent")

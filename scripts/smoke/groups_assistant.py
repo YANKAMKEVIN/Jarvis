@@ -11,6 +11,7 @@ from smoke.core import (
     Skipped,
     call,
     call_ok,
+    confirm_as_user,
     expect,
 )
 
@@ -53,7 +54,7 @@ def group_memory(ctx: Context, step) -> None:
             not rows("SELECT 1 FROM memories WHERE subject = 'Marie'"),
             "enregistre avant confirmation",
         )
-        call_ok(ctx, "confirm_action", result["token"])
+        confirm_as_user(ctx, result["token"])
         expect(
             rows("SELECT source FROM memories WHERE subject = 'Marie'") == [("inferred",)],
             "non enregistre apres confirmation",
@@ -97,7 +98,7 @@ def group_missions(ctx: Context, step) -> None:
 
     def purge():
         prep = call_ok(ctx, "clear_personal_data", "missions")
-        confirmed = call_ok(ctx, "confirm_action", prep["token"])
+        confirmed = confirm_as_user(ctx, prep["token"])
         expect(
             confirmed.get("cleared", {}).get("missions", 0) >= 1,
             f"missions non effacees : {confirmed}",
@@ -187,7 +188,7 @@ def group_context(ctx: Context, step) -> None:
     def clear_confirmed():
         prep = call_ok(ctx, "clear_personal_data", "context")
         expect(prep.get("requires_confirmation") is True, "pas de confirmation")
-        done = call_ok(ctx, "confirm_action", prep["token"])
+        done = confirm_as_user(ctx, prep["token"])
         expect(done.get("total_cleared", 0) >= 1, f"rien efface : {done}")
         after = call_ok(ctx, "recall_context")
         expect(after.get("count") == 0, "le contexte n'a pas ete efface")

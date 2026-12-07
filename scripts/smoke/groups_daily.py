@@ -8,6 +8,7 @@ from smoke.core import (
     Skipped,
     call,
     call_ok,
+    confirm_as_user,
     expect,
 )
 
@@ -68,7 +69,7 @@ def group_scheduled(ctx: Context, step) -> None:
         prep = call_ok(ctx, "schedule_message", "ContactSmokeTest", "ne pas envoyer", when)
         expect(prep.get("requires_confirmation") is True, "pas de confirmation requise")
         expect(bool(prep.get("token")), "token absent")
-        confirmed = call_ok(ctx, "confirm_action", prep["token"])
+        confirmed = confirm_as_user(ctx, prep["token"])
         expect(confirmed.get("scheduled_id") is not None, f"non planifie : {confirmed}")
         state["id"] = confirmed["scheduled_id"]
 

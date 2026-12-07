@@ -232,6 +232,13 @@ def main() -> int:
         choices=sorted(GROUPS),
         help="groupe a lancer (repetable) ; defaut : tous sauf ceux sur demande",
     )
+    parser.add_argument(
+        "--skip-group",
+        action="append",
+        default=[],
+        choices=sorted(GROUPS),
+        help="groupe a ne pas lancer (repetable)",
+    )
     parser.add_argument("--list", action="store_true", help="liste les groupes")
     parser.add_argument("--json", type=Path, help="ecrit le rapport JSON ici")
     parser.add_argument(
@@ -246,6 +253,7 @@ def main() -> int:
         return 0
 
     groups = args.group or [name for name in GROUPS if name not in ON_DEMAND]
+    groups = [name for name in groups if name not in args.skip_group]
 
     # Must be inside $HOME (FilesCapability refuses anything outside).
     workdir = Path.home() / f"jarvis-smoke-{time.strftime('%Y%m%d-%H%M%S')}"

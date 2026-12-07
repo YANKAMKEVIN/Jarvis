@@ -14,8 +14,10 @@ Usage:
     .venv/bin/python scripts/qa_nightly.py uninstall
     .venv/bin/python scripts/qa_nightly.py show
 
-Groups that need an unlocked screen are reported as not covered when the Mac is
-locked; they are never counted as passed. Exit code 1 on any failure or
+Groups that drive the keyboard, the mouse or apps only run when nobody has
+touched the Mac for ten minutes (--ui auto, the default): the recipe never takes
+the controls from someone at work. Skipped or locked-out groups are reported as
+not covered; they are never counted as passed. Exit code 1 on any failure or
 regression, so a scheduler or CI runner can alert.
 """
 
@@ -34,6 +36,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from nightly import launchd  # noqa: E402
+from nightly.idle import UI_GROUPS, idle_seconds, ui_allowed  # noqa: E402
 from nightly.report import Report, regressions, render_markdown, summarize  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
@@ -43,16 +46,18 @@ KEEP_REPORTS = 30
 RUN_TIMEOUT_SECONDS = 45 * 60
 
 Step = dict[str, Any]
-Runner = Callable[[Sequence[str]], list[Step]]
+Runner = Callable[[Sequence[str], Sequence[str]], list[Step]]
 
 
-def smoke_runner(groups: Sequence[str]) -> list[Step]:
+def smoke_runner(groups: Sequence[str], skipped: Sequence[str] = ()) -> list[Step]:
     """Run the smoke test once in a subprocess; a crash becomes one failed step."""
     with tempfile.TemporaryDirectory(prefix="jarvis-qa-") as directory:
         report = Path(directory) / "smoke.json"
         command = [sys.executable, str(SMOKE), "--yes", "--json", str(report)]
         for group in groups:
             command += ["--group", group]
+        for group in skipped:
+            command += ["--skip-group", group]
         env = dict(os.environ, PYTHONPATH=str(REPO / "src"))
         try:
             proc = subprocess.run(
@@ -72,10 +77,22 @@ def _crash(detail: str) -> Step:
     return {"group": "(recette)", "name": "lancement", "status": "fail", "detail": detail}
 
 
-def collect(runner: Runner, groups: Sequence[str], repeat: int) -> list[list[Step]]:
+def collect(
+    runner: Runner, groups: Sequence[str], repeat: int, skipped: Sequence[str] = ()
+) -> list[list[Step]]:
+    """Run the smoke test `repeat` times; skipped groups appear as not covered."""
     if repeat < 1:
         raise ValueError("--repeat doit valoir au moins 1.")
-    return [runner(groups) for _ in range(repeat)]
+    wanted = [group for group in skipped if not groups or group in groups]
+    kept = [group for group in groups if group not in wanted]
+    if groups and not kept:
+        return [[_not_covered(group) for group in wanted] for _ in range(repeat)]
+    return [runner(kept, wanted) + [_not_covered(group) for group in wanted] for _ in range(repeat)]
+
+
+def _not_covered(group: str) -> Step:
+    detail = "Mac en cours d'utilisation : groupe qui pilote clavier, souris ou apps non lancé"
+    return {"group": group, "name": "(groupe)", "status": "skip", "detail": detail}
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:
@@ -120,10 +137,16 @@ def notify(title: str, message: str) -> None:
     subprocess.run(["osascript", "-e", script], capture_output=True, timeout=10, check=False)
 
 
-def run(args: argparse.Namespace, runner: Runner = smoke_runner, today: str | None = None) -> int:
+def run(
+    args: argparse.Namespace,
+    runner: Runner = smoke_runner,
+    today: str | None = None,
+    idle: Callable[[], float | None] = idle_seconds,
+) -> int:
     day = today or date.today().isoformat()
     out = Path(args.out)
-    report = summarize(collect(runner, args.group or [], args.repeat), day)
+    skipped = () if ui_allowed(args.ui, idle()) else UI_GROUPS
+    report = summarize(collect(runner, args.group or [], args.repeat, skipped), day)
     found = regressions(previous_report(out, day), report)
     save(out, report, found)
     print(render_markdown(report, found))
@@ -176,6 +199,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     run_parser = sub.add_parser("run", help="lance la recette maintenant")
     run_parser.add_argument("--repeat", type=int, default=1, help="nombre de passages")
     run_parser.add_argument("--group", action="append", help="groupe à lancer (répétable)")
+    run_parser.add_argument(
+        "--ui",
+        choices=("auto", "always", "never"),
+        default="auto",
+        help="groupes qui pilotent le Mac : auto = seulement si personne ne l'utilise",
+    )
     install_parser = sub.add_parser("install", help="planifie la recette chaque jour")
     install_parser.add_argument("--hour", type=int, default=3)
     install_parser.add_argument("--minute", type=int, default=0)
