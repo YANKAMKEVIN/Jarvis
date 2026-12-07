@@ -182,6 +182,19 @@ class ControllerJobsMixin:
             self.changed.emit()
         return accepted
 
+    def send_text(self, text):
+        """Typed message for the Live session, for places where one cannot speak."""
+        worker = self.voice_worker
+        if self.demo or worker is None or not hasattr(worker, "send_text"):
+            return False
+        accepted = worker.send_text(text)
+        if accepted is False:
+            self.request_status = "Message non envoyé : texte vide, trop long ou file pleine."
+            self.tool_notice = self.request_status
+            self.tool_timer.start()
+        self.changed.emit()
+        return accepted is not False
+
     def resolve_pending(self, token, confirm):
         """Card buttons: a click confirms or cancels exactly this prepared action."""
         worker = self.voice_worker

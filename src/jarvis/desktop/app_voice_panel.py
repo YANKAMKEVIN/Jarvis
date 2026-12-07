@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QGraphicsOpacityEffect,
     QHBoxLayout,
+    QLineEdit,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -131,6 +132,17 @@ class VoicePanel(VoicePanelRender, QWidget):
         )
         controls.addWidget(self.interrupt_button)
         layout.addWidget(self.controls)
+        # Typing replaces the microphone where one cannot speak. The demo keeps
+        # no text input at all: it never reaches a session.
+        self.text_input = None
+        if not controller.demo:
+            self.text_input = QLineEdit()
+            self.text_input.setObjectName("typedMessage")
+            self.text_input.setPlaceholderText("Écrire à Jarvis… (Entrée pour envoyer)")
+            self.text_input.setAccessibleName("Écrire un message à Jarvis")
+            self.text_input.setMaxLength(2000)
+            self.text_input.returnPressed.connect(self.send_typed)
+            layout.addWidget(self.text_input)
         self.voice_notice = label("", "subtitle")
         self.voice_notice.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.voice_notice)
@@ -155,6 +167,7 @@ class VoicePanel(VoicePanelRender, QWidget):
             self.pending_card,
             self.peek,
             self.controls,
+            *([self.text_input] if self.text_input is not None else []),
             self.voice_notice,
             self.footnote,
         ):
@@ -214,6 +227,11 @@ class VoicePanel(VoicePanelRender, QWidget):
             shell.show_settings()
         elif self.controller.voice_worker is None:
             self.controller.start_voice()
+
+    def send_typed(self):
+        text = self.text_input.text().strip() if self.text_input is not None else ""
+        if text and self.controller.send_text(text):
+            self.text_input.clear()
 
     def resolve_pending(self, confirm):
         rows = self.controller.pending_actions

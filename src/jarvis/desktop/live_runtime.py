@@ -16,7 +16,10 @@ from types import SimpleNamespace
 
 from jarvis.activity import log_event
 from jarvis.desktop.devices import AudioDeviceError
-from jarvis.desktop.live_runtime_controls import LiveRuntimeControlsMixin
+from jarvis.desktop.live_runtime_controls import (  # noqa: F401 -- re-exported
+    MAX_TYPED_CHARS,
+    LiveRuntimeControlsMixin,
+)
 from jarvis.desktop.live_runtime_events import LiveRuntimeEventsMixin
 from jarvis.desktop.live_runtime_session import LiveRuntimeSession
 from jarvis.desktop.live_setup import (  # noqa: F401 -- re-exported
@@ -90,6 +93,7 @@ class LiveRuntime(
         self.closing = False
         self.announcements = Queue(maxsize=32)
         self.routine_requests = Queue(maxsize=10)
+        self.typed_messages = Queue(maxsize=5)
 
     def _admit(self, queue, value):
         if self.stop_requested.is_set() or self.closing:

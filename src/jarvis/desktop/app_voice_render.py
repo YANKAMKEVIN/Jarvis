@@ -74,7 +74,7 @@ class VoicePanelRender:
         self.hint.setText(
             "Appuyez sur Échap ou cliquez sur Interrompre pour reprendre la parole."
             if state == "speaking"
-            else "Parlez naturellement, vos demandes restent vocales."
+            else "Parlez naturellement, ou écrivez votre demande ci-dessous."
             if active
             else "Une question, une idée, une action. Dites-le à Jarvis."
         )
@@ -124,6 +124,9 @@ class VoicePanelRender:
             and state not in {"starting", "stopping"}
             and not (state == "error" and active)
         )
+        if self.text_input is not None:
+            self.text_input.setVisible(active)
+            self.text_input.setEnabled(active and state not in {"starting", "stopping", "error"})
         for control in (self.mic_button, self.interrupt_button):
             control.setVisible(active and not (control is self.mic_button and c.ptt_enabled))
             control.setEnabled(active and state not in {"starting", "stopping", "error"})

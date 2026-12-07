@@ -137,6 +137,8 @@ class LiveRuntimeSession:
                     if not sounds:
                         c.audio.clear_cue()
                 now = asyncio.get_running_loop().time()
+                if self.ready:
+                    self._deliver_typed(c.session)
                 try:
                     routine = self.routine_requests.get_nowait()
                 except Empty:

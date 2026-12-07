@@ -5,9 +5,12 @@ from __future__ import annotations
 import asyncio
 import time
 import uuid
+from queue import Empty
 
 from jarvis.desktop.live_setup import VoiceSetupError
 from jarvis.desktop.presentation import project_activity
+
+MAX_TYPED_CHARS = 2000
 
 
 class LiveRuntimeControlsMixin:
@@ -19,6 +22,26 @@ class LiveRuntimeControlsMixin:
 
     def request_action(self, name, arguments):
         return self._admit(self.desktop_requests, (name, dict(arguments)))
+
+    def send_text(self, text):
+        """Queue a typed message for the Live session (no microphone needed)."""
+        if not isinstance(text, str):
+            return False
+        text = text.strip()
+        if not text or len(text) > MAX_TYPED_CHARS:
+            return False
+        return self._admit(self.typed_messages, text)
+
+    def _deliver_typed(self, session):
+        try:
+            text = self.typed_messages.get_nowait()
+        except Empty:
+            return False
+        # Typing is a user turn, like speaking: it can answer a confirmation.
+        self._note_user_turn(text)
+        self.emit(self.turn_progress.received())
+        session.generate_reply(user_input=text)
+        return True
 
     def resolve_pending(self, token, confirm):
         """Confirm or cancel a prepared action from its card buttons."""
