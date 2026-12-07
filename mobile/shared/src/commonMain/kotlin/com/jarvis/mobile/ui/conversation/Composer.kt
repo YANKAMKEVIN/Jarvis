@@ -23,9 +23,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.jarvis.mobile.designsystem.JarvisTheme
+import com.jarvis.mobile.designsystem.icons.MicIcon
 import com.jarvis.mobile.resources.Res
 import com.jarvis.mobile.resources.composer_answer_hint
 import com.jarvis.mobile.resources.composer_hint
+import com.jarvis.mobile.resources.composer_mic
 import com.jarvis.mobile.resources.composer_send
 import org.jetbrains.compose.resources.stringResource
 
@@ -38,6 +40,7 @@ internal fun Composer(
     onDraftChange: (String) -> Unit,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
+    onMicClick: (() -> Unit)? = null,
 ) {
     val colors = JarvisTheme.colors
     val spacing = JarvisTheme.spacing
@@ -68,16 +71,23 @@ internal fun Composer(
                 unfocusedPlaceholderColor = colors.textMuted,
             ),
         )
+        // With nothing typed the same place offers the microphone, as messaging apps do.
+        val speaks = draft.isBlank() && onMicClick != null
+        val isEnabled = speaks || canSend
         IconButton(
-            onClick = onSend,
+            onClick = { if (speaks) onMicClick?.invoke() else onSend() },
             modifier = Modifier
                 .padding(bottom = 4.dp)
                 .size(spacing.touchTarget)
-                .background(if (canSend) accent else colors.surfaceRaised, JarvisTheme.shapes.pill),
-            enabled = canSend,
+                .background(if (isEnabled) accent else colors.surfaceRaised, JarvisTheme.shapes.pill),
+            enabled = isEnabled,
             colors = IconButtonDefaults.iconButtonColors(contentColor = colors.onAccent, disabledContentColor = colors.textMuted),
         ) {
-            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.composer_send))
+            if (speaks) {
+                Icon(MicIcon, contentDescription = stringResource(Res.string.composer_mic))
+            } else {
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.composer_send))
+            }
         }
     }
 }

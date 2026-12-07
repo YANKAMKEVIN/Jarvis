@@ -153,4 +153,16 @@ class ConversationUiStateMapperTest {
         assertEquals(ConversationErrorUi.Unexpected, AppError.Rejected("blocked", " ").toConversationError())
         assertEquals(ConversationErrorUi.Unexpected, AppError.EmptyText.toConversationError())
     }
+
+    @Test
+    fun `dit a voix haute la reponse ou la question et rien sans mots`() {
+        assertEquals(SpokenUi.Words("Fait."), exchange("m1", ExchangeState.COMPLETED).copy(reply = " Fait. ").toSpoken())
+        assertEquals(SpokenUi.Words("Impossible."), exchange("m1", ExchangeState.FAILED).copy(reply = "Impossible.").toSpoken())
+        assertEquals(SpokenUi.Words("Quel Paul ?"), exchange("m1", ExchangeState.NEEDS_CLARIFICATION).copy(question = "Quel Paul ?").toSpoken())
+        assertEquals(SpokenUi.ConfirmationNeeded, exchange("m1", ExchangeState.NEEDS_CONFIRMATION).toSpoken())
+        assertNull(exchange("m1", ExchangeState.COMPLETED).copy(reply = "  ").toSpoken())
+        assertNull(exchange("m1", ExchangeState.FAILED).toSpoken())
+        assertNull(exchange("m1", ExchangeState.RUNNING).copy(reply = "En cours").toSpoken())
+        assertNull(exchange("m1", ExchangeState.CANCELLED).copy(reply = "Annule").toSpoken())
+    }
 }

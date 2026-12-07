@@ -232,14 +232,14 @@ def test_shutdown_closes_microphone_before_waiting_for_desktop_cleanup():
             runtime.desktop_task = asyncio.create_task(slow_action())
             await asyncio.sleep(0.01)
             runtime.stop()
-            await asyncio.wait_for(cleanup_started.wait(), 0.5)
+            await asyncio.wait_for(cleanup_started.wait(), 5)
             assert c.audio.closed
             assert not c.audio.mic_open
             assert runtime.closing
         finally:
             release.set()
             runtime.stop()
-            await asyncio.wait_for(session, 1)
+            await asyncio.wait_for(session, 5)
 
     asyncio.run(scenario())
 

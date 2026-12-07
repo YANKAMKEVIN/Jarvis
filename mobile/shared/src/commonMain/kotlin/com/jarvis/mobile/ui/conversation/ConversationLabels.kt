@@ -8,6 +8,7 @@ import com.jarvis.mobile.resources.Res
 import com.jarvis.mobile.resources.connection_connecting
 import com.jarvis.mobile.resources.connection_offline
 import com.jarvis.mobile.resources.connection_online
+import com.jarvis.mobile.resources.error_no_dictation
 import com.jarvis.mobile.resources.error_text_too_long
 import com.jarvis.mobile.resources.error_unexpected
 import com.jarvis.mobile.resources.error_unreachable
@@ -55,6 +56,7 @@ internal fun StepUi.label(): String = stringResource(
 internal fun ConversationErrorUi.message(): String = when (this) {
     ConversationErrorUi.Unreachable -> stringResource(Res.string.error_unreachable)
     ConversationErrorUi.TextTooLong -> stringResource(Res.string.error_text_too_long)
+    ConversationErrorUi.NoDictation -> stringResource(Res.string.error_no_dictation)
     ConversationErrorUi.Unexpected -> stringResource(Res.string.error_unexpected)
     is ConversationErrorUi.Refused -> message
 }
