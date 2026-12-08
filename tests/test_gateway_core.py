@@ -254,5 +254,46 @@ class NetworkTest(unittest.TestCase):
         self.assertEqual(network.reachable_hosts(lambda: None, lambda: None), [])
 
 
+class AddressBookTest(unittest.TestCase):
+    def setUp(self):
+        self.now = 0.0
+        self.lookups = 0
+        self.hosts = ["100.64.0.7", "192.168.1.15"]
+
+    def lookup(self):
+        self.lookups += 1
+        return list(self.hosts)
+
+    def book(self):
+        return network.AddressBook(lookup=self.lookup, ttl_seconds=60.0, clock=lambda: self.now)
+
+    def test_looks_up_once_per_minute(self):
+        book = self.book()
+
+        async def scenario():
+            first = await book.current()
+            self.now = 59.0
+            self.hosts = ["100.64.0.7", "192.168.1.124"]
+            cached = await book.current()
+            self.now = 60.0
+            fresh = await book.current()
+            return first, cached, fresh
+
+        first, cached, fresh = asyncio.run(scenario())
+        self.assertEqual(first, ["100.64.0.7", "192.168.1.15"])
+        self.assertEqual(cached, first)
+        self.assertEqual(fresh, ["100.64.0.7", "192.168.1.124"])
+        self.assertEqual(self.lookups, 2)
+
+    def test_callers_get_their_own_copy(self):
+        book = self.book()
+
+        async def scenario():
+            (await book.current()).clear()
+            return await book.current()
+
+        self.assertEqual(asyncio.run(scenario()), ["100.64.0.7", "192.168.1.15"])
+
+
 if __name__ == "__main__":
     unittest.main()

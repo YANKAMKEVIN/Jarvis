@@ -81,11 +81,13 @@ class GatewayContractTest {
         // The code is single use.
         assertEquals(AppResult.Failure(AppError.InvalidCode), impostor.pair(pairingLink, "Rejeu"))
 
-        val conversation = ConversationRepositoryImpl(api, GatewaySession(prober) { pairing.gateway.value })
+        val conversation = ConversationRepositoryImpl(api, GatewaySession(prober, pairing::updateHosts) { pairing.gateway.value })
         val scope = CoroutineScope(Dispatchers.Default)
         scope.launch { conversation.sync() }
         try {
             conversation.connection.first { it == ConnectionState.ONLINE }
+            // The Mac announced its addresses to the paired phone; the one that answered is kept.
+            assertTrue(pairingLink.hosts.first() in pairing.gateway.value?.hosts.orEmpty())
 
             val plain = sent(conversation.send("Ouvre Safari"))
             assertEquals(ExchangeState.COMPLETED, conversation.settled(plain.id).state)

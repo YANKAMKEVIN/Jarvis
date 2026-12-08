@@ -8,6 +8,7 @@ from pathlib import Path
 from gateway_fakes import Harness, settle
 from jarvis.gateway.devices import MAX_DEVICES
 from jarvis.gateway.events import EventLog
+from jarvis.gateway.network import AddressBook
 from jarvis.gateway.protocol import Confirmation, Outcome
 from jarvis.gateway.ratelimit import FailureLimiter
 
@@ -34,6 +35,26 @@ class AuthenticationTest(unittest.TestCase):
             return await h.call("GET", "/v1/hello", headers={})
 
         self.assertEqual(run(scenario), (200, {"protocol": 1, "name": "Mac de test"}))
+
+    def test_hello_tells_a_paired_phone_where_the_mac_is_now(self):
+        addresses = AddressBook(lookup=lambda: ["100.64.0.7", "192.168.1.124"])
+
+        async def scenario(h):
+            return await h.call("GET", "/v1/hello")
+
+        status, body = run(scenario, addresses=addresses)
+        self.assertEqual(status, 200)
+        self.assertEqual(body["hosts"], ["100.64.0.7", "192.168.1.124"])
+
+    def test_hello_keeps_the_addresses_from_an_unknown_token(self):
+        addresses = AddressBook(lookup=lambda: ["100.64.0.7"])
+
+        async def scenario(h):
+            return await h.call("GET", "/v1/hello", headers={"Authorization": "Bearer inconnu"})
+
+        self.assertEqual(
+            run(scenario, addresses=addresses), (200, {"protocol": 1, "name": "Mac de test"})
+        )
 
     def test_every_other_route_requires_a_paired_device(self):
         async def scenario(h):

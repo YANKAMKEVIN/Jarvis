@@ -70,6 +70,7 @@ async def start_site(
         DeviceStore(directory / "devices.json"),
         PairingCodes(directory / "pairing.json"),
         server_name=server_name,
+        addresses=network.AddressBook(),
     )
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()

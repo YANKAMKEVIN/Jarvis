@@ -45,7 +45,7 @@ private val dataModule = module {
     single<PairingRepository> { PairingRepositoryImpl(get(), get(), get()) }
     single {
         val pairing = get<PairingRepository>()
-        GatewaySession(get()) { pairing.gateway.value }
+        GatewaySession(get(), pairing::updateHosts) { pairing.gateway.value }
     }
     single<ConversationRepository> { ConversationRepositoryImpl(get(), get()) }
 }

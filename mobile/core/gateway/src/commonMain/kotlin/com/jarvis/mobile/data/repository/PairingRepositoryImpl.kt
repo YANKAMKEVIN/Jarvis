@@ -49,6 +49,14 @@ class PairingRepositoryImpl(
         return AppResult.Success(gateway)
     }
 
+    override suspend fun updateHosts(hosts: List<String>) {
+        val gateway = state.value ?: return
+        if (hosts.isEmpty() || hosts == gateway.hosts) return
+        val updated = gateway.copy(hosts = hosts)
+        store.write(updated)
+        state.value = updated
+    }
+
     override suspend fun unpair() {
         val gateway = state.value
         // Forget locally first: the phone must stop holding the token even if the Mac is off.

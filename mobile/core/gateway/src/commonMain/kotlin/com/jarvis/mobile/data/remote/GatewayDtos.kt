@@ -4,8 +4,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
+/** [hosts] lists the Mac's current addresses, only for a paired phone (empty otherwise). */
 @Serializable
-data class HelloDto(val protocol: Int, val name: String = "")
+data class HelloDto(val protocol: Int, val name: String = "", val hosts: List<String> = emptyList())
 
 @Serializable
 data class PairRequestDto(val code: String, @SerialName("device_name") val deviceName: String)
