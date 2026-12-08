@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import shutil
 import socket
 import subprocess
+import time
 from collections.abc import Callable
 
 TAILSCALE_NETWORK = ipaddress.ip_network("100.64.0.0/10")
@@ -68,3 +70,30 @@ def reachable_hosts(
         if address and address not in hosts:
             hosts.append(address)
     return hosts
+
+
+class AddressBook:
+    """The Mac's current addresses, looked up off the event loop and at most once a minute.
+
+    The home router can give the Mac another address overnight: a paired phone learns the new
+    one from here, through Tailscale, instead of having to pair again.
+    """
+
+    def __init__(
+        self,
+        lookup: Callable[[], list[str]] = reachable_hosts,
+        ttl_seconds: float = 60.0,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._lookup = lookup
+        self._ttl = ttl_seconds
+        self._clock = clock
+        self._hosts: list[str] | None = None
+        self._looked_up_at = 0.0
+
+    async def current(self) -> list[str]:
+        now = self._clock()
+        if self._hosts is None or now - self._looked_up_at >= self._ttl:
+            self._hosts = await asyncio.to_thread(self._lookup)
+            self._looked_up_at = now
+        return list(self._hosts)

@@ -15,6 +15,7 @@ from aiohttp import WSMsgType, web
 
 from jarvis.gateway.devices import Device, DeviceLimitReached, DeviceStore
 from jarvis.gateway.events import Event
+from jarvis.gateway.network import AddressBook
 from jarvis.gateway.pairing import PairingCodes
 from jarvis.gateway.protocol import PROTOCOL_VERSION
 from jarvis.gateway.ratelimit import FailureLimiter
@@ -29,6 +30,7 @@ DEVICES = web.AppKey("devices", DeviceStore)
 PAIRING = web.AppKey("pairing", PairingCodes)
 LIMITER = web.AppKey("limiter", FailureLimiter)
 SERVER_NAME = web.AppKey("server_name", str)
+ADDRESSES = web.AppKey("addresses", AddressBook)
 DEVICE = web.RequestKey("device", Device)
 
 Handler = Callable[[web.Request], Awaitable[web.StreamResponse]]
@@ -84,7 +86,11 @@ async def guard(request: web.Request, handler: Handler) -> web.StreamResponse:
 
 
 async def hello(request: web.Request) -> web.Response:
-    return web.json_response({"protocol": PROTOCOL_VERSION, "name": request.app[SERVER_NAME]})
+    payload: dict[str, Any] = {"protocol": PROTOCOL_VERSION, "name": request.app[SERVER_NAME]}
+    # Only a paired phone learns where else to find the Mac; a stranger gets nothing more.
+    if request.app[DEVICES].authenticate(bearer_token(request)) is not None:
+        payload["hosts"] = await request.app[ADDRESSES].current()
+    return web.json_response(payload)
 
 
 async def pair(request: web.Request) -> web.Response:
@@ -221,6 +227,7 @@ def create_app(
     pairing: PairingCodes,
     server_name: str = "Jarvis",
     limiter: FailureLimiter | None = None,
+    addresses: AddressBook | None = None,
 ) -> web.Application:
     app = web.Application(middlewares=[guard], client_max_size=MAX_BODY_BYTES)
     app[SERVICE] = service
@@ -228,6 +235,7 @@ def create_app(
     app[PAIRING] = pairing
     app[LIMITER] = limiter if limiter is not None else FailureLimiter()
     app[SERVER_NAME] = server_name
+    app[ADDRESSES] = addresses if addresses is not None else AddressBook(lookup=list)
     app.add_routes(
         [
             web.get("/v1/hello", hello),

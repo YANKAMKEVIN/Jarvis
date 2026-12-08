@@ -20,6 +20,9 @@ import kotlinx.serialization.json.encodeToJsonElement
 /** A scriptable Mac: reachable hosts, canned answers, and a record of every call. */
 class FakeGatewayApi : GatewayApi {
     var reachableHosts = setOf("home", "tailscale")
+
+    /** What the Mac says its addresses are now, to a paired phone. */
+    var announcedHosts = emptyList<String>()
     var failure: AppError? = null
     var pairResult = PairedDto(token = "token-1", name = "Mac de Kevin")
     var listing = ExchangeListDto()
@@ -44,7 +47,7 @@ class FakeGatewayApi : GatewayApi {
     override suspend fun hello(endpoint: Endpoint): HelloDto {
         calls += "hello@${endpoint.host}"
         if (endpoint.host !in reachableHosts) throw GatewayException(AppError.Unreachable)
-        return HelloDto(protocol = 1, name = "Mac de Kevin")
+        return HelloDto(protocol = 1, name = "Mac de Kevin", hosts = if (endpoint.token != null) announcedHosts else emptyList())
     }
 
     override suspend fun pair(endpoint: Endpoint, code: String, deviceName: String): PairedDto {

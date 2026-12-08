@@ -84,7 +84,7 @@ routes sauf `hello` et `pair` exigent `Authorization: Bearer <jeton>`.
 
 | Méthode et chemin | Rôle |
 | --- | --- |
-| `GET /v1/hello` | Nom du Mac et version du protocole (test de joignabilité) |
+| `GET /v1/hello` | Nom du Mac et version du protocole (test de joignabilité). Pour un téléphone appairé, aussi ses adresses actuelles (`hosts`) : si la box change l’adresse du Mac, l’app l’apprend via Tailscale sans réappairage |
 | `POST /v1/pair` | `{code, device_name}` → `{token, device, protocol, name}` |
 | `DELETE /v1/device` | Le téléphone se désappaire |
 | `GET /v1/status` | Mode sécurité, demandes en cours, dernier numéro d'événement |

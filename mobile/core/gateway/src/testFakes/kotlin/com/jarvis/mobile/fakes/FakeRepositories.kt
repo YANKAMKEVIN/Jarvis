@@ -31,6 +31,10 @@ class FakePairingRepository : PairingRepository {
         return pairResult.also { if (it is AppResult.Success) gateway.value = it.value }
     }
 
+    override suspend fun updateHosts(hosts: List<String>) {
+        gateway.value = gateway.value?.copy(hosts = hosts)
+    }
+
     override suspend fun unpair() {
         unpaired++
         gateway.value = null

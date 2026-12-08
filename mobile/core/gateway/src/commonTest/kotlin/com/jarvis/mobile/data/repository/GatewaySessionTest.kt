@@ -15,7 +15,13 @@ import kotlin.test.assertNull
 class GatewaySessionTest {
     private val api = FakeGatewayApi()
     private var paired: PairedGateway? = GATEWAY
-    private val session = GatewaySession(EndpointProber(api)) { paired }
+    private val learned = mutableListOf<List<String>>()
+    private val session = GatewaySession(EndpointProber(api), ::learn) { paired }
+
+    private fun learn(hosts: List<String>) {
+        learned += hosts
+        paired = paired?.copy(hosts = hosts)
+    }
 
     private suspend fun hostUsed(): String = session.call { it.host }
 
@@ -118,5 +124,38 @@ class GatewaySessionTest {
 
         assertNull(EndpointProber(api).firstReachable(GATEWAY.endpoints()))
         assertNull(EndpointProber(api).firstReachable(emptyList()))
+    }
+
+    @Test
+    fun `quand la box change l'adresse du Mac l'app l'apprend par Tailscale`() = runTest {
+        api.reachableHosts = setOf("tailscale")
+        api.announcedHosts = listOf("tailscale", "nouvelle-box")
+
+        assertEquals("tailscale", hostUsed())
+
+        assertEquals(listOf(listOf("tailscale", "nouvelle-box")), learned)
+        assertEquals(listOf("tailscale", "nouvelle-box"), paired?.hosts)
+    }
+
+    @Test
+    fun `l'adresse qui a repondu reste connue meme si le Mac l'oublie`() = runTest {
+        api.reachableHosts = setOf("home")
+        api.announcedHosts = listOf("autre-tailscale", " ")
+
+        hostUsed()
+
+        assertEquals(listOf("autre-tailscale", "home"), paired?.hosts)
+    }
+
+    @Test
+    fun `sans annonce ou avec les memes adresses rien n'est enregistre`() = runTest {
+        api.reachableHosts = setOf("home")
+        hostUsed()
+        api.announcedHosts = GATEWAY.hosts
+        session.call { it }
+        paired = GATEWAY.copy(token = "token-2")
+        hostUsed()
+
+        assertEquals(emptyList(), learned)
     }
 }

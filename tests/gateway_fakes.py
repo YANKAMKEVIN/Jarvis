@@ -84,13 +84,18 @@ async def until(predicate, timeout=5.0):
 class Harness:
     """The gateway app behind an in-process test client, with one paired phone."""
 
-    def __init__(self, tempdir, backend=None, limiter=None):
+    def __init__(self, tempdir, backend=None, limiter=None, addresses=None):
         self.backend = backend if backend is not None else FakeBackend()
         self.service = GatewayService(self.backend, progress_interval=0.01)
         self.devices = DeviceStore(tempdir / "devices.json")
         self.pairing = PairingCodes(tempdir / "pairing.json")
         self.app = create_app(
-            self.service, self.devices, self.pairing, server_name="Mac de test", limiter=limiter
+            self.service,
+            self.devices,
+            self.pairing,
+            server_name="Mac de test",
+            limiter=limiter,
+            addresses=addresses,
         )
         self.client = None
         self.token = None

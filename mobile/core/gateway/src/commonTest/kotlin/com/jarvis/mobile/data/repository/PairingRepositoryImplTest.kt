@@ -110,4 +110,28 @@ class PairingRepositoryImplTest {
 
         assertEquals(emptyList(), api.calls)
     }
+
+    @Test
+    fun `les nouvelles adresses du Mac sont gardees pour la prochaine fois`() = runTest {
+        api.reachableHosts = setOf("home")
+        repository.pair(link, "Galaxy S24")
+
+        repository.updateHosts(listOf("tailscale", "nouvelle-box"))
+
+        assertEquals(listOf("tailscale", "nouvelle-box"), repository.gateway.value?.hosts)
+        assertEquals(listOf("tailscale", "nouvelle-box"), GatewayStore(secure).read()?.hosts)
+    }
+
+    @Test
+    fun `sans appairage ou sans adresse rien n'est ecrit`() = runTest {
+        repository.updateHosts(listOf("tailscale"))
+        assertNull(repository.gateway.value)
+        assertNull(GatewayStore(secure).read())
+
+        api.reachableHosts = setOf("home")
+        repository.pair(link, "Galaxy S24")
+        repository.updateHosts(emptyList())
+
+        assertEquals(listOf("tailscale", "home"), GatewayStore(secure).read()?.hosts)
+    }
 }
