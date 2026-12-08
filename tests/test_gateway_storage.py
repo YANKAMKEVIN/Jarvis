@@ -100,6 +100,37 @@ class DeviceStoreTest(TempDirTest):
         self.assertIsNotNone(reopened.authenticate(token_b))
         self.assertEqual([d.name for d in reopened.list()], ["B"])
 
+    def test_revocation_from_another_process_applies_to_the_running_gateway(self):
+        clock = Clock()
+        running = self.store(clock)
+        revoked, token_a = running.add("Ancien")
+        _, token_b = running.add("S24")
+        self.assertIsNotNone(running.authenticate(token_a))
+
+        self.assertTrue(self.store().revoke(revoked.id))  # `jarvis-gateway revoke`
+
+        self.assertIsNone(running.authenticate(token_a))
+        clock.now += devices_module.LAST_SEEN_GRANULARITY_SECONDS
+        self.assertIsNotNone(running.authenticate(token_b))  # rewrites the file
+        self.assertEqual([d.name for d in self.store().list()], ["S24"])
+
+    def test_a_device_added_elsewhere_is_known_without_restart(self):
+        running = self.store()
+        running.list()
+
+        _, token = self.store().add("Nouveau")
+
+        self.assertEqual(running.authenticate(token).name, "Nouveau")
+
+    def test_a_deleted_file_means_nobody_is_trusted_any_more(self):
+        running = self.store()
+        _, token = running.add("S24")
+
+        (self.dir / "devices.json").unlink()
+
+        self.assertIsNone(running.authenticate(token))
+        self.assertEqual(running.list(), [])
+
     def test_last_seen_is_saved_at_most_every_few_minutes(self):
         clock = Clock()
         store = self.store(clock)

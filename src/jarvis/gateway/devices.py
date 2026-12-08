@@ -58,13 +58,35 @@ def clean_name(name: object) -> str:
 
 
 class DeviceStore:
+    """The paired devices, kept in step with the file.
+
+    `jarvis-gateway revoke` runs in another process while the gateway serves:
+    every operation first rereads the file if it changed on disk, so a
+    revocation takes effect at once and is never overwritten from memory.
+    """
+
     def __init__(self, path: Path, clock: Callable[[], float] | None = None):
         self.path = path
         self._clock = clock if clock is not None else time.time
         self._devices: dict[str, Device] = {}
+        self._signature: tuple[int, int, int] | None = None
         self._load()
 
+    def _disk_signature(self) -> tuple[int, int, int] | None:
+        try:
+            stat = self.path.stat()
+        except OSError:
+            return None
+        return (stat.st_ino, stat.st_mtime_ns, stat.st_size)
+
+    def _sync(self) -> None:
+        if self._disk_signature() != self._signature:
+            self._load()
+
     def _load(self) -> None:
+        # Whatever happens below, nothing from a previous reading survives it.
+        self._devices = {}
+        self._signature = self._disk_signature()
         try:
             raw = json.loads(self.path.read_text("utf-8"))
         except FileNotFoundError:
@@ -88,6 +110,7 @@ class DeviceStore:
             self.path.replace(self.path.with_name(self.path.name + ".corrupt"))
         except OSError:
             pass
+        self._signature = self._disk_signature()
 
     def _save(self) -> None:
         payload = {
@@ -95,9 +118,11 @@ class DeviceStore:
             "devices": [asdict(device) for device in self._devices.values()],
         }
         write_private(self.path, json.dumps(payload, indent=2).encode("utf-8"))
+        self._signature = self._disk_signature()
 
     def add(self, name: object) -> tuple[Device, str]:
         """Register a device and return it with its token (shown only once)."""
+        self._sync()
         if len(self._devices) >= MAX_DEVICES:
             raise DeviceLimitReached()
         token = secrets.token_urlsafe(32)
@@ -114,6 +139,7 @@ class DeviceStore:
     def authenticate(self, token: object) -> Device | None:
         if not isinstance(token, str) or not token:
             return None
+        self._sync()
         digest = hash_token(token)
         found: Device | None = None
         # Compare against every device so timing does not reveal which matched.
@@ -129,12 +155,14 @@ class DeviceStore:
         return found
 
     def revoke(self, device_id: str) -> bool:
+        self._sync()
         if self._devices.pop(device_id, None) is None:
             return False
         self._save()
         return True
 
     def list(self) -> list[Device]:
+        self._sync()
         return sorted(self._devices.values(), key=lambda device: device.created_at)
 
 
